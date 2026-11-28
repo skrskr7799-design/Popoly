@@ -1355,3 +1355,21 @@ Object.assign(ru, {
  "Direct management of the acquisition target is not yet available.":"Прямое управление приобретаемой компанией появится после интеграции.",
  "Complete the active monthly plan before closing acquisitions.":"Завершите месячный план до закрытия сделки."
 });
+
+Object.assign(ru,{
+ "GROUP PORTFOLIO":"ПОРТФЕЛЬ ХОЛДИНГА","Controlled companies":"Подконтрольные компании","Consolidated cash — not pooled":"Консолидированные средства — не общий счёт","Consolidated debt":"Консолидированный долг","Consolidated revenue estimate":"Прогноз выручки группы",
+ "Controlled entities are included in full; minority investments are excluded. Consolidated cash is not available holding cash.":"Подконтрольные компании включены полностью; миноритарные инвестиции исключены. Консолидированные средства не равны доступным средствам холдинга.",
+ "Controlled":"Под контролем","Independent":"Независимая","Controlled subsidiary":"Подконтрольная дочерняя компания","Management authority active":"Полномочия управления действуют","No direct management authority":"Нет полномочий прямого управления",
+ "NodeWorks uses the existing strategy, commercial and finance workspaces.":"Для NodeWorks действуют существующие разделы стратегии, контрактов и финансов.",
+ "Subsidiary decisions":"Решения дочерней компании","Non-dilutive capital support":"Взнос в капитал без эмиссии","Subsidiary dividend":"Дивиденды дочерней компании","Fund subsidiary resilience upgrade":"Финансировать повышение надёжности","Conserve workload at 1 MW":"Сократить нагрузку до 1 МВт","Restore contracted workload":"Восстановить договорную нагрузку",
+ "The contribution does not issue shares; minority owners also benefit.":"Взнос не увеличивает число акций; миноритарии также получают экономическую выгоду.",
+ "Confirm subsidiary decision":"Подтвердить решение","Subsidiary transaction history":"История операций дочерних компаний","Scheduled completion":"Плановое завершение",
+ "This subsidiary decision requires current voting control and an operating company.":"Для решения необходим контроль голосов и действующая компания.","A subsidiary decision has already been executed this quarter.":"Решение по дочерней компании в этом квартале уже принято.",
+ "Dividend requires clear obligations and a subsidiary cash reserve of USD 600k.":"Дивиденды требуют отсутствия просрочек и резерва дочерней компании $600 тыс.",
+ "Investment requires clear obligations and a subsidiary cash reserve of USD 600k.":"Инвестиция требует отсутствия просрочек и резерва $600 тыс.",
+ "The subsidiary resilience upgrade is already funded or unnecessary.":"Проект надёжности уже профинансирован или не нужен.","The legal entity cannot fund this transaction.":"У юридического лица недостаточно средств.","Subsidiary capital history is invalid.":"Некорректная история капитала дочерней компании.",
+ "Complete the active monthly plan before changing subsidiary management.":"Завершите месячный план до принятия решения дочерней компании.",
+ "NodeWorks management unavailable":"Управление NodeWorks недоступно","You can continue managing other controlled subsidiaries.":"Можно продолжить управление другими подконтрольными компаниями.",
+ "Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.":"Ликвидировать NodeWorks? Это необратимо. Остальные подконтрольные компании продолжат работу.",
+ "legal entities":"юридических лиц","operating subsidiaries":"дочерних компаний","Across controlled legal entities":"По подконтрольным юридическим лицам"
+});
