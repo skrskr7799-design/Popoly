@@ -1,3 +1,4 @@
+import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { validateGameState } from '../domain/invariants';
 import { moneyFromCents } from '../domain/money';
 import type { GameState, StrategicProjectState, TurnaroundActionId, ValidationIssue } from '../domain/types';
@@ -87,6 +88,7 @@ export interface ContractRenewalCommand {
 }
 
 export interface QuarterCommands {
+  expediteEquipmentOrderIds?: string[];
   workloadDecisions?: WorkloadDecision[];
   /** One-time operating-cost and capacity restructuring actions. */
   turnaroundActions?: TurnaroundActionCommand[];
@@ -619,6 +621,10 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
     cashCommitted += definition.upfrontCostCents;
   }
 
+  const expediteIds = commands.expediteEquipmentOrderIds ?? [];
+  issues.push(...validateExpediteCommands(state, expediteIds));
+  leadershipCommitted += expediteIds.length * EXPEDITE_LEADERSHIP;
+  cashCommitted += expediteIds.length * EXPEDITE_COST_CENTS;
   const turnaroundLeadership = (commands.turnaroundActions ?? []).length;
   if (leadershipCommitted + turnaroundLeadership > state.holding.leadershipCapacityPerQuarter) {
     issues.push(issue('command.leadership_exceeded', `Initiatives and turnaround actions require ${leadershipCommitted + turnaroundLeadership} leadership units; only ${state.holding.leadershipCapacityPerQuarter} are available.`));
@@ -809,8 +815,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const decisions = commands.workloadDecisions ?? [];
     const launches = commands.launchInitiatives ?? [];
     const definitions = launches.map((id) => getInitiativeDefinition(id)!);
-    const leadershipCommitted = definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
-    const cashCommitted = definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
+    const leadershipCommitted = definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
+    const cashCommitted = definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
 
     const decisionByCompany = new Map(decisions.map((decision) => [decision.companyId, decision.desiredWorkloadMW]));
     let candidate: GameState = {
@@ -886,11 +892,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       }),
     };
 
-    // Supplier reservations mature at the start of their delivery quarter.
+    const supplyResolution = resolveSupplyEvents(candidate, commands.expediteEquipmentOrderIds ?? []);
+    candidate = supplyResolution.state;
+    // Supplier reservations mature at the start of their actual arrival quarter.
     candidate = {
       ...candidate,
       equipmentOrders: candidate.equipmentOrders.map((order) =>
-        order.status === 'reserved' && order.deliveryQuarter <= state.quarter
+        order.status === 'reserved' && (order.disruption?.arrivalQuarter ?? order.deliveryQuarter) <= state.quarter
           ? { ...order, status: 'delivered' }
           : order),
     };
@@ -934,6 +942,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     for (const project of completed) candidate = applyProjectEffect(candidate, project);
 
     const report = buildQuarterReport(candidate);
+    if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
     for (const debt of candidate.debts) {
       if (debt.acceleratedAtQuarter === candidate.quarter) accelerationLines.push({
         debtId: debt.id, borrowerId: debt.borrowerId, lenderId: debt.lenderId!,
@@ -1623,7 +1632,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const closingCash = new Map(report.entityCashBridges.map((bridge) => [
       bridge.organizationId, bridge.closingCashCents,
     ]));
-    const nextState: GameState = {
+    const nextState: GameState = announceWorldEvents({
       ...candidate,
       quarter: state.quarter + 1,
       organizations: candidate.organizations.map((organization) => {
@@ -1631,7 +1640,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         if (cashCents === undefined) return organization;
         return { ...organization, cashCents: cashCents };
       }),
-    };
+    });
 
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
