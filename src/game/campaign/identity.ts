@@ -121,9 +121,10 @@ export function openingProfile(identity: CampaignIdentity) {
     met >= Math.ceil(goals.length / 2) ? 'Emerging industrial leader' : 'Unfinished transformation';
   return { row, goals, met, title, partial: identity.startedQuarter !== 1 };
 }
-export function exportCampaignChronicle(identity: CampaignIdentity) {
+export function exportCampaignChronicle(identity: CampaignIdentity, state?: GameState) {
   return JSON.stringify({ format: 'popoly-campaign-chronicle-v1', ambition:identity.ambition, startedQuarter:identity.startedQuarter,
-    baseline:identity.baseline, quarters:identity.quarters, achievements:campaignAchievements(identity), opening:openingProfile(identity) ?? null },null,2);
+    baseline:identity.baseline, quarters:identity.quarters, achievements:campaignAchievements(identity), opening:openingProfile(identity) ?? null,
+    ...(state ? { scenarioId: state.scenarioId, seed: state.seed, events: (state.dilemmaHistory ?? []).filter((entry) => entry.quarter >= identity.startedQuarter) } : {}) },null,2);
 }
 const rec = (value: unknown): value is Record<string,unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
