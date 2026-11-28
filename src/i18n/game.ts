@@ -1247,3 +1247,36 @@ Object.assign(ru, {
   "Operational resilience":"Операционная устойчивость", "Met":"Достигнуто", "Not met":"Не достигнуто",
   "Campaign identity or chronicle is invalid.":"Некорректная амбиция или хроника кампании."
 });
+
+Object.assign(ru, {
+  "OWNERSHIP & GOVERNANCE":"СОБСТВЕННОСТЬ И УПРАВЛЕНИЕ",
+  "Shareholder register":"Реестр акционеров",
+  "Meridian retains voting control.":"Meridian сохраняет контроль голосов.",
+  "Meridian no longer has voting control.":"Meridian больше не контролирует большинство голосов.",
+  "shares":"акций", "Voting rights":"Голоса",
+  "Corporate resolutions":"Корпоративные решения",
+  "One corporate transaction per quarter, settled before operations. Review the exact cash transfers before confirming.":"Одна корпоративная сделка за квартал до операционного расчёта. Проверьте денежные переводы перед подтверждением.",
+  "Buy founder shares":"Выкупить акции основателей",
+  "Buy infrastructure fund shares":"Выкупить акции инфраструктурного фонда",
+  "Sell shares to infrastructure fund":"Продать акции инфраструктурному фонду",
+  "Subscribe to new equity":"Подписаться на новые акции",
+  "Approve dividend distribution":"Утвердить распределение дивидендов",
+  "Review transaction":"Проверить сделку",
+  "Shareholder vote":"Голосование акционеров",
+  "In favor":"За", "Against":"Против",
+  "Confirm corporate transaction":"Подтвердить корпоративную сделку",
+  "Capital transaction history":"История операций с капиталом",
+  "No corporate transactions yet.":"Корпоративных сделок пока нет.",
+  "This corporate action is stale or invalid.":"Корпоративное решение устарело или недопустимо.",
+  "Corporate actions require an operating subsidiary under voting control.":"Требуется действующая подконтрольная компания.",
+  "A corporate action has already been executed this quarter.":"Корпоративная сделка в этом квартале уже проведена.",
+  "The corporate counterparties are unavailable.":"Контрагенты недоступны.",
+  "The seller does not have enough voting shares.":"У продавца недостаточно голосующих акций.",
+  "The buyer does not have enough cash for this block.":"У покупателя недостаточно денег на пакет.",
+  "The shareholder resolution did not receive enough votes.":"Решение не набрало достаточно голосов.",
+  "Distribution requires cleared obligations and a USD 3m subsidiary cash reserve.":"Распределение требует отсутствия просроченных обязательств и резерва дочерней компании в $3 млн.",
+  "This pass does not permit voluntary loss of voting control.":"На данном этапе нельзя добровольно утратить контроль голосов.",
+  "The transfer cannot be funded by the legal entity.":"У юридического лица недостаточно средств для перевода.",
+  "Corporate transaction history is invalid.":"Некорректная история корпоративных сделок.",
+  "Complete the active monthly plan before changing corporate ownership.":"Завершите месячный план перед изменением структуры собственности."
+});

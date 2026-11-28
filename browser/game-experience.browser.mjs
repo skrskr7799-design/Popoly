@@ -171,3 +171,26 @@ test('campaign identity: choose ambition, record a resolved quarter and export p
   await expect(page.getByTestId('campaign-identity')).toContainText('Guardian of stability');
   await expect(page.getByTestId('chronicle-quarter-1')).toBeVisible();
 });
+
+
+test('corporate ownership: preview and confirm share acquisition, persist register', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await page.getByTestId('nav-corporation').click();
+  const ownership=page.getByTestId('corporate-ownership');
+  await expect(ownership).toContainText('72.00%');
+  await page.getByTestId('corporate-action-buy-founders').click();
+  await expect(page.getByTestId('corporate-preview')).toContainText('500,000');
+  await expect(ownership).toContainText('72.00%');
+  await page.getByTestId('confirm-corporate-action').click();
+  await expect(ownership).toContainText('77.00%');
+  await expect(page.getByTestId('corporate-record-1')).toBeVisible();
+  await expect(page.getByTestId('corporate-action-buy-fund')).toHaveCount(0);
+  await page.getByTestId('campaign-save').click();
+  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button',{name:'Reload',exact:true}).click();
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('corporate-ownership')).toContainText('77.00%');
+  await expect(page.getByTestId('corporate-record-1')).toBeVisible();
+});

@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  corporateHistory?: import('../systems/corporateOwnership').CorporateRecord[];
   campaignIdentity?: import('../campaign/identity').CampaignIdentity;
   extendedRiskEnabled?: true;
   negotiationProgramEnabled?: true;

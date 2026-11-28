@@ -1,3 +1,5 @@
+import { CorporateOwnershipPanel } from './CorporateOwnershipPanel';
+import type { CorporateAction } from '../systems/corporateOwnership';
 import { ExclusiveAgreementPanel } from './DilemmaPanel';
 import { gameText } from '../../i18n/game';
 import {
@@ -21,6 +23,7 @@ type CreditRequest = {
 };
 
 type Props = {
+  onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
   renewalDrafts: Record<string, ContractRenewalDraft>;
@@ -52,7 +55,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange,
+  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -188,6 +191,7 @@ export function CorporationOverview({
       </div>
     </section>
 
+    <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
     <ExclusiveAgreementPanel state={state}/>
     <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />

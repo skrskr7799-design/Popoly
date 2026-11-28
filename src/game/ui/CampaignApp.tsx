@@ -592,6 +592,12 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
+        onExecuteCorporate={(quarter, action) => {
+          const result = session.executeCorporate(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
         onFileAdministration={fileNodeWorksAdministration}
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}
