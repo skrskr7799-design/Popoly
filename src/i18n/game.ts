@@ -894,3 +894,27 @@ Object.assign(ru, {
   "units assigned to selected decisions": "единиц выделено на выбранные решения",
   "Turnaround leadership": "Ресурс на оздоровление",
 });
+
+Object.assign(ru, {
+  "SUPPLY NETWORK": "СЕТЬ ПОСТАВОК",
+  "World events": "События мира",
+  "pending decisions": "решений ожидается",
+  "Equipment shipment disrupted": "Поставка оборудования нарушена",
+  "Decision due this quarter": "Решение необходимо в этом квартале",
+  "Equipment allocation": "Объём оборудования",
+  "Original arrival": "Исходный срок поставки",
+  "Arrival if waiting": "Срок при ожидании",
+  "A transport interruption threatens the shipment. Pay for alternative freight or wait one quarter. The reserved manufacturing slot remains intact.": "Сбой транспортировки угрожает поставке. Оплатите альтернативную доставку или подождите один квартал. Зарезервированное производственное окно сохранится.",
+  "Secure alternative freight": "Организовать альтернативную доставку",
+  "Selected: original delivery schedule retained when the quarter resolves.": "Выбрано: при завершении квартала исходный график поставки будет сохранён.",
+  "Not selected: shipment and equipment project will be delayed by one quarter.": "Не выбрано: поставка и проект закупки будут отложены на один квартал.",
+  "RECENT SUPPLY EVENTS": "НЕДАВНИЕ СОБЫТИЯ ПОСТАВОК",
+  "Alternative freight secured": "Альтернативная доставка обеспечена",
+  "Shipment delayed": "Поставка задержана",
+  "Actual arrival schedule": "Фактический график доставки",
+  "Awaiting delivery": "Ожидается доставка",
+  "Alternative freight": "Альтернативная доставка",
+  "Supply response is duplicated, stale or unavailable.": "Решение по поставке продублировано, устарело или недоступно.",
+  "Emergency investment is suspended during administration.": "Экстренные инвестиции приостановлены на период внешнего управления.",
+  "Equipment disruption state or response timing is invalid.": "Некорректное состояние сбоя поставки или срок решения.",
+});
