@@ -53,7 +53,11 @@ export function isGameStateShape(value: unknown): value is GameState {
       (item.status === undefined || isString(item.status)) && records(item.contracts) &&
       item.contracts.every((contract) => isString(contract.id) && isString(contract.customerId) &&
         isString(contract.providerId) && isNumber(contract.workloadMW) &&
-        isNumber(contract.priceCentsPerMWQuarter) && isString(contract.flexibility)))) return false;
+        isNumber(contract.priceCentsPerMWQuarter) && isString(contract.flexibility) &&
+        (contract.renewalCounteroffer === undefined || (isRecord(contract.renewalCounteroffer) &&
+          isNumber(contract.renewalCounteroffer.priceCentsPerMWQuarter) && isNumber(contract.renewalCounteroffer.workloadMW) &&
+          isNumber(contract.renewalCounteroffer.termQuarters) && isNumber(contract.renewalCounteroffer.issuedQuarter) &&
+          isNumber(contract.renewalCounteroffer.expiresQuarter)))))) return false;
 
   if (!state.regionalMarkets.every((item) => isString(item.id) && isString(item.name) &&
       isNumber(item.quarterHours) && isNumber(item.availablePowerMW) && isNumber(item.committedPowerMW) &&
