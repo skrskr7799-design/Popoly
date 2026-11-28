@@ -368,3 +368,24 @@ test('capital market: funded secondary trade and saved investment portfolio',asy
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('market-shares-meridian-group')).toHaveText('100,000');
 });
+
+
+test('energy market: fixed-price agreement and save reload',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('energy-market')).toBeVisible();
+ await page.getByTestId('energy-fix-price').click();
+ await expect(page.getByTestId('energy-preview')).toContainText('8 MW');
+ await page.getByTestId('confirm-energy').click();
+ await expect(page.getByTestId('fixed-power-contract')).toContainText('Active supply agreement');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('fixed-power-contract')).toContainText('Active supply agreement');
+});

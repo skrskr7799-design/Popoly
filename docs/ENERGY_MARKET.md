@@ -1,0 +1,17 @@
+# 8C — Living Economy: Energy Markets
+
+Extends existing Solara spot price formation, operating energy invoices, grid headroom and firm power projects. Activation occurs at the first settled planning boundary from Q2 for tracked campaigns; legacy locked plans retain their original behavior. No retroactive contract or auction history.
+
+## Fixed-price physical energy supply
+
+NodeWorks, while operating and controlled, can sign a four-quarter agreement covering actual consumption up to 8 MW multiplied by quarter hours. The fixed unit price is current spot plus 3%, rounded up to integer cents per MWh. Effective immediately, inclusive start and end quarters. Consumption above the coverage limit stays at spot. No minimum take, prepayment, speculative notional payout or cancellation. One active agreement, renewable after expiry at then-current price. This is price protection through physical supply, not a derivatives exchange or full take-or-pay PPA.
+
+The actual energy invoice is calculated from delivered workload after creditor pressure and dilemmas. Report records covered MWh, spot-only counterfactual, actual cost and signed savings. This actual expense flows through operating contribution, borrower assessment, cash bridge and operating-payables settlement once. Unused coverage produces no cash. The original engine's operating energy costs remain external supplier expenses, rather than an additional transfer to Solara that would double-count payment. No price protection for Vela in this pass.
+
+## Sealed firm-power auction (first E13 pass)
+
+One auction opens when at least 1 MW of firm headroom and physical regional supply is available. Boreal Infrastructure enters once with explicitly disclosed USD 1.5m external cash; it is a reservation buyer, not yet a full autonomous compute provider. Its sealed bid is a deterministic seed/quarter-derived USD 250k–450k. UI shows the range only before resolution, not the actual bid. NodeWorks can submit USD 200k, 350k, 500k or pass. Highest funded bid wins, ties favor NodeWorks; winner pays its own bid to Solara. No charge for a losing player, no refund/issuance. The seller receives actual cash, regional committed power increases 1 MW, available immediate firm headroom decreases 1 MW, and NodeWorks gains 1 MW grid allocation only if it wins. Neither installed equipment nor total regional supply increases. Boreal rights are committed background demand. If player does not respond, auction resolves at next actual boundary; other projects may already have exhausted capacity, resulting in no sale. No backdating of cash or service. Immediate settlements occur only outside locked monthly plans. No automatic repeated auctions in this pass.
+
+The report separates boundary auction outcomes from completed-quarter operating cash; current-quarter auction payments are reflected in opening legal-entity balances. History records terms and deterministic bid result. Simulation 0.20.0 accepts compatible older snapshots. RU/EN energy workspace, agreement history and report lines. Eight engine/integration tests and one Chromium scenario added. CI exact head remains unconfirmed.
+
+Remaining: recurring auctions, multiple bidders and asset regions, true long-term power procurement/volume commitments, financial hedges, margin/collateral, richer autonomous supplier balance sheets, exogenous energy shock E06 and more extensive balance scenarios. All price and volume assumptions provisional. Next 8D research, patents and technology cycles. Main unchanged.
