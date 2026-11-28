@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  campaignIdentity?: import('../campaign/identity').CampaignIdentity;
   extendedRiskEnabled?: true;
   negotiationProgramEnabled?: true;
   exclusiveOffer?: import('../systems/exclusiveNegotiation').ExclusiveOffer;
