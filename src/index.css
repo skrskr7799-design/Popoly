@@ -1778,3 +1778,5 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 .pop-character-signal { display:grid; gap:8px; border-left:2px solid #a4e3d1; padding:10px; background:#192c32; }
 .pop-character-memory { display:grid; grid-template-columns:auto 1fr; gap:12px; border-top:1px solid #293b48; padding:10px 0; font-size:12px; }
 @media(max-width:640px){ .pop-character-layout { grid-template-columns:minmax(0,1fr); } .pop-character-roster { grid-template-columns:repeat(2,minmax(0,1fr)); } .pop-character-roster button { padding:7px; gap:6px; font-size:11px; } .pop-character-mark { flex-basis:28px; height:28px; } .pop-character-detail { padding:13px; } }
+
+.pop-character-roster button > span:last-child { overflow-wrap:anywhere; }
