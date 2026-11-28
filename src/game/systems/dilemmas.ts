@@ -1,5 +1,6 @@
 import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
 import type { QuarterCommands } from '../engine/advanceQuarter';
+import { getInitiativeDefinition } from '../scenario/initiatives';
 import { moneyFromCents } from '../domain/money';
 
 export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window';
@@ -132,6 +133,10 @@ export function expandDilemmaCommands(state: GameState, commands: QuarterCommand
   const selected = resolveDilemmaChoice(state, commands.dilemmaResponse)?.selected;
   return selected?.effect === 'equipment' ? { ...commands, launchInitiatives: [...(commands.launchInitiatives ?? []), 'secure-equipment-allocation'] } : commands;
 }
+export function dilemmaChoiceTotal(choice: Choice) {
+  const equipment = choice.effect === 'equipment' ? getInitiativeDefinition('secure-equipment-allocation') : undefined;
+  return { capital: choice.costCents + (equipment?.upfrontCostCents ?? 0), leadership: choice.leadership + (equipment?.leadershipCost ?? 0) };
+}
 export function dilemmaCost(state: GameState, commands: QuarterCommands) {
   const selected = resolveDilemmaChoice(state, commands.dilemmaResponse)?.selected;
   return { capital: selected?.costCents ?? 0, leadership: selected?.leadership ?? 0 };
@@ -158,7 +163,7 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
   const outcome: DilemmaRecord = { eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
-    choiceId: selected.id, costCents: selected.costCents, leadership: selected.leadership };
+    choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
       contract.id === event.targetId ? premiumTerms(contract) : contract) }) : candidate.operatingCompanies;
@@ -187,7 +192,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.targetId === 'nodeworks';
     if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
-      entry.costCents !== selected.costCents || entry.leadership !== selected.leadership ||
+      entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
       (entry.family === 'grid-inspection' && !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter)) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
