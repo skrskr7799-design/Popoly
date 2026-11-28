@@ -1,3 +1,4 @@
+import { advanceCorporateGroup, canManageCompany, controlsCompany, canContinueGroup } from '../systems/corporateGroup';
 import { introduceAcquisitionMarket, VELA_ID } from '../systems/acquisitions';
 import { advanceExecutiveManagement, validateBoardPlan } from '../systems/executiveManagement';
 import { advanceActivistInvestors } from '../systems/activistInvestors';
@@ -143,7 +144,7 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   const effect = definition.effect;
   const factor = projectEffectFactor(project);
   const operatingCompanies = state.operatingCompanies.map((company, index) => {
-    if (index !== 0) return company;
+    if (index !== 0 || company.status === 'liquidated') return company;
     const capacity = { ...company.capacity };
     if (effect.type === 'capacity-expansion') {
       capacity.installedITMW += effect.installedITMW * factor;
@@ -161,7 +162,7 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   });
 
   let regionalMarkets = state.regionalMarkets;
-  if (effect.type === 'firm-power' && regionalMarkets[0]) {
+  if (effect.type === 'firm-power' && regionalMarkets[0] && state.operatingCompanies[0]?.status !== 'liquidated') {
     const granted = Math.min(effect.gridAllocationMW * factor, regionalMarkets[0].immediateFirmPowerHeadroomMW);
     regionalMarkets = regionalMarkets.map((market, index) => index === 0 ? {
       ...market,
@@ -188,12 +189,11 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
   const eventCost = dilemmaCost(state, commands);
   commands = expandDilemmaCommands(state, commands);
   issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
-  // Until group management is implemented, the independent operating target
-  // is never directly commandable, even after an equity acquisition.
+  // Company-scoped commands require current authority after group activation.
   const velaDebt = (id: string) => state.debts.some(d=>d.id===id&&d.borrowerId===VELA_ID);
   const velaOffer = (id: string) => state.loanOffers.some(o=>o.id===id&&o.borrowerId===VELA_ID);
   const velaContract = (id: string) => state.operatingCompanies.some(c=>c.organizationId===VELA_ID&&c.contracts.some(t=>t.id===id));
-  if ((commands.workloadDecisions??[]).some(c=>c.companyId===VELA_ID) ||
+  if ((!state.groupManagementEnabled || !canManageCompany(state,VELA_ID)) && (commands.workloadDecisions??[]).some(c=>c.companyId===VELA_ID) ||
       (commands.turnaroundActions??[]).some(c=>c.companyId===VELA_ID) ||
       (commands.contractOffers??[]).some(c=>velaContract(c.contractId)) ||
       (commands.contractRenewals??[]).some(c=>velaContract(c.contractId)) ||
@@ -202,6 +202,18 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
       [...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>velaDebt(c.debtId)) ||
       (commands.refinanceDebts??[]).some(c=>velaOffer(c.offerId))) {
     issues.push(issue('acquisition.integration_pending','Direct management of the acquisition target is not yet available.'));
+  }
+  if (state.groupManagementEnabled && !canManageCompany(state,'nodeworks')) {
+    const nodeDebt=(id:string)=>state.debts.some(d=>d.id===id&&d.borrowerId==='nodeworks');
+    const nodeOffer=(id:string)=>state.loanOffers.some(o=>o.id===id&&o.borrowerId==='nodeworks');
+    const nodeContract=(id:string)=>state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&c.contracts.some(t=>t.id===id));
+    if ((commands.launchInitiatives??[]).length || (commands.expediteEquipmentOrderIds??[]).length || commands.acceptProcurementQuoteId ||
+       (commands.workloadDecisions??[]).some(c=>c.companyId==='nodeworks') || (commands.turnaroundActions??[]).some(c=>c.companyId==='nodeworks') ||
+       (commands.contractOffers??[]).some(c=>nodeContract(c.contractId)) || (commands.contractRenewals??[]).some(c=>nodeContract(c.contractId)) ||
+       (!controlsCompany(state,'nodeworks') && ((commands.requestCredit??[]).some(c=>c.borrowerId==='nodeworks') ||
+       (commands.acceptLoanOffers??[]).some(c=>nodeOffer(c.offerId)) ||
+       [...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>nodeDebt(c.debtId)) ||
+       (commands.refinanceDebts??[]).some(c=>nodeOffer(c.offerId))))) issues.push(issue('group.authority','This subsidiary decision requires current voting control and an operating company.'));
   }
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {
@@ -839,7 +851,7 @@ function resolveContractRenewals(
  */
 export function advanceQuarter(state: GameState, commands: QuarterCommands = {}): AdvanceQuarterResult {
   const liquidatedCompany = state.operatingCompanies.find((company) => company.status === 'liquidated');
-  if (liquidatedCompany) return { ok: false, issues: [issue(
+  if (liquidatedCompany && !canContinueGroup(state)) return { ok: false, issues: [issue(
     'campaign.company_liquidated',
     'The operating company has been liquidated. This campaign is complete; post-insolvency group play is not yet available.',
     liquidatedCompany.organizationId,
@@ -1709,7 +1721,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = introduceAcquisitionMarket(managementTurn.state);
+    const nextState = introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state));
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);

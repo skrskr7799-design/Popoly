@@ -226,7 +226,7 @@ export function liquidateAdministration(
         capacity: { installedITMW: 0, gridAllocationMW: 0, commissionedEquipmentMW: 0, operationalLimitMW: 0, reliability: 0 },
         contracts: [],
       } : item),
-    ...(entityId === 'nodeworks' ? { projects: state.projects.map((project) => project.risk && project.remainingQuarters > 0 ? { ...project, remainingQuarters: 0, risk: { ...project.risk, status: 'cancelled' as const } } : project) } : {}),
+    ...(entityId === 'nodeworks' ? { projects: state.projects.map((project) => project.remainingQuarters > 0 && (project.risk || state.groupManagementEnabled) ? { ...project, remainingQuarters: 0, ...(project.risk ? {risk: {...project.risk,status:'cancelled' as const}} : {}) } : project) } : {}),
     ...(state.quantaProjects && entityId === 'nodeworks' ? { quantaProjects: state.quantaProjects.map((project) =>
       ['ordered','on-track','rework','salvage'].includes(project.status) ? { ...project, status: 'cancelled' as const } : project) } : {}),
     ...(state.procurementOrders ? { procurementOrders: state.procurementOrders.map((order) =>
@@ -245,6 +245,11 @@ export function liquidateAdministration(
     administrationCases: (state.administrationCases ?? []).map((item) =>
       item.id === caseId ? resolvedCase : item),
   };
-  if (entityId === 'nodeworks') { delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer; }
+  if (entityId === 'nodeworks') {
+    delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer;
+    if (state.groupManagementEnabled) {
+      nextState.actors = state.actors.map(actor=>actor.organizationId==='asterion-ai'?{...actor,hiddenMetrics:{...actor.hiddenMetrics,nodeworksContractMW:0,nodeworksFlexibleMW:0,flexibleDemandMW:Math.max(0,(actor.hiddenMetrics.demandMW??0)-(actor.hiddenMetrics.kestrelContractMW??0))}}:actor);
+    }
+  }
   return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
 }

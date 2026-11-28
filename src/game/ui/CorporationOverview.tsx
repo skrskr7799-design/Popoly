@@ -1,3 +1,5 @@
+import { CorporateGroupPanel } from './CorporateGroupPanel';
+import { groupPortfolio, type GroupAction } from '../systems/corporateGroup';
 import { AcquisitionMarketPanel } from './AcquisitionMarketPanel';
 import type { AcquisitionAction } from '../systems/acquisitions';
 import { ExecutiveManagementPanel } from './ExecutiveManagementPanel';
@@ -27,6 +29,7 @@ type CreditRequest = {
 };
 
 type Props = {
+  onExecuteGroup: (quarter:number, companyId:string, action:GroupAction)=>void;
   onExecuteAcquisition: (quarter: number, action: AcquisitionAction) => void;
   onExecuteExecutive: (quarter: number, action: ExecutiveAction) => void;
   onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
@@ -61,10 +64,11 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition,
+  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
+  const portfolio = groupPortfolio(state,report);
   const holdingId = state.holding.organizationId;
   const operating = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   const operatingId = operating?.organizationId ?? 'nodeworks';
@@ -104,14 +108,15 @@ export function CorporationOverview({
     .reduce((sum, item) => sum + item.workloadMW, 0);
 
   return <div className="pop-corporation">
+    <CorporateGroupPanel state={state} report={report} onExecute={onExecuteGroup}/>
     <section className="pop-corp-intro">
       <div className="pop-corp-intro-copy">
         <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> CORPORATE STRUCTURE · {formatQuarter(state.quarter)}</span>
         <h2>{gameText("One group.")}<br /><em>{gameText("Distinct engines.")}</em></h2>
         <p>{gameText("Meridian sets direction and allocates strategic capital. NodeWorks converts infrastructure, power and equipment into contracted compute services.")}</p>
         <div className="pop-corp-intro-tags">
-          <span><CircleDot size={13} /> 2 legal entities</span>
-          <span><Network size={13} /> 1 operating subsidiary</span>
+          <span><CircleDot size={13} /> {state.groupManagementEnabled ? 1+portfolio.controlledCount : 2} {gameText('legal entities')}</span>
+          <span><Network size={13} /> {state.groupManagementEnabled ? portfolio.controlledCount : 1} {gameText('operating subsidiaries')}</span>
           <span><ShieldCheck size={13} /> {gameText("Separate balance sheets")}</span>
         </div>
       </div>
@@ -210,8 +215,8 @@ export function CorporationOverview({
         <span className="pop-pill">{gameText("Entity-level accounting")}</span>
       </div>
       <div className="pop-corp-finance-summary">
-        <Metric label={gameText("Group cash")} value={formatMoney((holding?.cashCents ?? 0) + (subsidiary?.cashCents ?? 0), true)} detail={gameText('Combined view · not pooled')} />
-        <Metric label={gameText("Group debt")} value={formatMoney(debtTotal([...holdingDebt, ...subsidiaryDebt]), true)} detail={gameText('Across both legal entities')} tone="warn" />
+        <Metric label={gameText("Group cash")} value={formatMoney(state.groupManagementEnabled ? portfolio.consolidatedCashCents : (holding?.cashCents ?? 0) + (subsidiary?.cashCents ?? 0), true)} detail={gameText('Combined view · not pooled')} />
+        <Metric label={gameText("Group debt")} value={formatMoney(state.groupManagementEnabled ? portfolio.consolidatedDebtCents : debtTotal([...holdingDebt, ...subsidiaryDebt]), true)} detail={gameText('Across controlled legal entities')} tone="warn" />
         <Metric label={gameText("Quarter interest")} value={formatMoney(report.totalInterestExpenseCents, true)} detail={gameText('Current quarter estimate')} />
       </div>
       <FinancePanel state={state} report={report} selectedOfferIds={selectedLoanOffers}

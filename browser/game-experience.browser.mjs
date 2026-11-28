@@ -266,3 +266,34 @@ test('acquisitions: independent operating target, controlling block and reload',
   await page.getByTestId('nav-corporation').click();
   await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
 });
+
+
+test('corporate group: control acquisition, subsidiary funding and persistence',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=5;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('acquisition-action-friendly-control').click();
+ await page.getByTestId('confirm-acquisition').click();
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-corporation').click();
+ await expect(page.getByTestId('group-controlled-count')).toHaveText('2');
+ await page.getByTestId('select-company-vela-edge').click();
+ await page.getByTestId('group-action-capital-support').click();
+ await expect(page.getByTestId('group-preview')).toBeVisible();
+ await page.getByTestId('confirm-group-action').click();
+ await expect(page.getByTestId('group-record-7')).toBeVisible();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-corporation').click();
+ await expect(page.getByTestId('group-controlled-count')).toHaveText('2');
+ await expect(page.getByTestId('group-record-7')).toBeVisible();
+});

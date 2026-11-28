@@ -19,7 +19,7 @@ export function AcquisitionMarketPanel({state,report,onExecute}:{state:GameState
   return <section className="pop-panel pop-identity" id="acquisition-market" data-testid="acquisition-market">
     <span className="pop-eyebrow">{gameText('MERGERS & ACQUISITIONS')}</span>
     <h3>{org.name}</h3>
-    <p>{gameText(velaControl(state)?'Controlled investment — integration pending':'Independent acquisition target')}</p>
+    <p>{gameText(velaControl(state)?(state.groupManagementEnabled?'Controlled subsidiary':'Controlled investment — integration pending'):'Independent acquisition target')}</p>
     <div className="pop-identity-metrics">
       <div><small>{gameText('Voting rights')}</small><strong data-testid="vela-voting-share">{formatPercent(fraction,2)}</strong></div>
       <div><small>{gameText('Company cash')}</small><strong>{formatMoney(org.cashCents)}</strong></div>

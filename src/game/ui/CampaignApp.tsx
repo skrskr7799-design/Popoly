@@ -1,3 +1,4 @@
+import { canContinueGroup, canManageCompany } from '../systems/corporateGroup';
 import { CampaignIdentityPanel, AmbitionSelector } from './CampaignIdentityPanel';
 import type { Ambition } from '../campaign/identity';
 import { getInitiativeDefinition } from '../scenario/initiatives';
@@ -445,7 +446,7 @@ export default function CampaignApp() {
   };
 
   const liquidateNodeWorks = (caseId: string) => {
-    if (!window.confirm('Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.')) return;
+    if (!window.confirm(gameText(canContinueGroup(state) ? 'Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.' : 'Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.'))) return;
     const result = session.liquidateAdministration(caseId);
     if (!result.ok) {
       setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
@@ -542,7 +543,7 @@ export default function CampaignApp() {
   const invalidCreditDraft = Boolean(creditRequest.amountDollars.trim() || creditRequest.collateral.trim()) &&
     (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0 || creditRequests.length !== 1 ||
       Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
-  const closed = company?.status === 'liquidated';
+  const closed = company?.status === 'liquidated' && !canContinueGroup(state);
   const lockedCommands = pulse ? pulseCommands(pulse, state) : null;
   const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
   const visibleView = pulse ? 'review' : activeView;
@@ -594,6 +595,11 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
+        onExecuteGroup={(quarter,companyId,action) => {
+          const result=session.executeGroup(quarter,companyId,action);
+          if(!result.ok){setIssues(result.issues);return;}
+          setIssues([]);setRevision(value=>value+1);
+        }}
         onExecuteAcquisition={(quarter, action) => {
           const result = session.executeAcquisition(quarter, action);
           if (!result.ok) { setIssues(result.issues); return; }
@@ -627,7 +633,7 @@ export default function CampaignApp() {
       <CampaignIdentityPanel state={state}/>
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       
-        </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
+        </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : state.groupManagementEnabled && !canManageCompany(state,'nodeworks') ? <section className="pop-panel pop-identity"><h3>{gameText('NodeWorks management unavailable')}</h3><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('corporate-group')}>{gameText('GROUP PORTFOLIO')}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
         activeView === 'review' ? <>
           <div className="pop-review-tabs"><button type="button" aria-pressed={reviewMode === 'plan'} onClick={() => setReviewMode('plan')}>{gameText('Current plan')}</button><button type="button" aria-pressed={reviewMode === 'outcome'} disabled={!report} onClick={() => setReviewMode('outcome')}>{gameText('Last quarter')}</button></div>
           {reviewMode === 'outcome' && report ? <><div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('TURN RESOLVED')}</span><h2>{gameText('The world has moved')}</h2><p>{formatQuarter(report.quarter)} → {formatQuarter(state.quarter)}</p></div><QuarterReportPanel report={report} state={state} onOpenCorporation={openCorporation}/>{report.quarter === 8 && <CampaignIdentityPanel state={state} compact/>}<div className="pop-experience-confirm"><button type="button" className="pop-primary" onClick={() => navigate('command')}>{gameText('Continue to command')} <ArrowUpRight size={16}/></button></div></> :
@@ -636,7 +642,7 @@ export default function CampaignApp() {
           <section className="pop-hero pop-command-hero">
         <div className="pop-hero-copy"><span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> {gameText('STRATEGIC POSITION')} · {gameText('North Region')} · {formatQuarter(state.quarter)}</span><h2>Meridian Group <em>{gameText("Strategic command")}</em></h2>
           <p>{gameText("Monitor the world, make decisions and advance the quarter when ready.")}</p>
-          <div className="pop-hero-meta"><span><b className="pop-live-dot" /> {gameText(company?.status === 'liquidated' ? 'CAMPAIGN CONCLUDED' : 'LIVE CAMPAIGN')}</span><span>{gameText("MERIDIAN GROUP")}</span><span>{gameText("THE COMPUTE BOTTLENECK")}</span></div>
+          <div className="pop-hero-meta"><span><b className="pop-live-dot" /> {gameText(closed ? 'CAMPAIGN CONCLUDED' : 'LIVE CAMPAIGN')}</span><span>{gameText("MERIDIAN GROUP")}</span><span>{gameText("THE COMPUTE BOTTLENECK")}</span></div>
         </div>
         <div className="pop-hero-visual"><RegionalCommandMap market={market} company={company} /><div className="pop-map-caption"><span>{gameText("NORTH REGION / INFRASTRUCTURE NETWORK")}</span><span>{gameText("SCHEMATIC VIEW · NOT TO SCALE")}</span></div></div>
         <div className="pop-hero-progress"><span>{gameText("CAMPAIGN PROGRESS")}</span><strong>{Math.min(session.completedQuarters, GUIDED_CAMPAIGN_QUARTERS)} <small>/ {GUIDED_CAMPAIGN_QUARTERS}</small></strong><div className="pop-progress"><i style={{ width: `${Math.min(100, session.completedQuarters / GUIDED_CAMPAIGN_QUARTERS * 100)}%` }} /></div><small>{session.stage === 'sandbox' ? gameText('Opening complete · Continue freely') : `${GUIDED_CAMPAIGN_QUARTERS - session.completedQuarters} ${gameText('quarters remaining')}`}</small></div>
@@ -647,6 +653,7 @@ export default function CampaignApp() {
         <StatCard label={gameText('EFFECTIVE CAPACITY')} value={`${operating?.effectiveCapacityMW.toFixed(1) ?? '—'} MW`} note={`${gameText("Delivered")} ${operating?.deliveredWorkloadMW.toFixed(1) ?? '—'} MW`} icon={Gauge} />
         <StatCard label={gameText('RELIABILITY')} value={company ? formatPercent(company.capacity.reliability, 2) : '—'} note={`${gameText("Utilization")} ${operating && operating.effectiveCapacityMW > 0 ? formatPercent(operating.deliveredWorkloadMW / operating.effectiveCapacityMW) : '—'}`} icon={ShieldCheck} tone="good" />
       </section>
+          {!closed && state.groupManagementEnabled && !canManageCompany(state,'nodeworks') && <section className="pop-panel pop-identity"><h3>{gameText('NodeWorks management unavailable')}</h3><p>{gameText('You can continue managing other controlled subsidiaries.')}</p><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('corporate-group')}>{gameText('GROUP PORTFOLIO')}</button></section>}
           {closed && <section className="pop-panel pop-administration-closed"><h2>{gameText('Campaign concluded')}</h2><p>{gameText('NodeWorks has ceased operations. The liquidation ledger is final; quarter progression is disabled because post-insolvency group play is not yet implemented.')}</p><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></section>}
           <div className="pop-command-shortcuts">
             <button type="button" onClick={() => navigate('events')}><RadioTower size={20}/><span><small>{gameText('World events')}</small><strong>{eventCount} {gameText('pending decisions')}</strong></span><ChevronRight size={16}/></button>

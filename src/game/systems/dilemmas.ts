@@ -1,3 +1,4 @@
+import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
@@ -187,7 +188,7 @@ function roll(seed: number, quarter: number) {
  * periods are represented by a weighted no-event slot. Follow-ups take priority. */
 export function getDilemma(state: GameState): Dilemma | undefined {
   const own = company(state);
-  if (state.quarter < 2 || !own || own.status === 'liquidated' || own.status === 'administration') return undefined;
+  if (state.quarter < 2 || !own || own.status === 'liquidated' || own.status === 'administration' || (state.groupManagementEnabled && !canManageCompany(state,'nodeworks'))) return undefined;
   const history = state.dilemmaHistory ?? [];
   const candidates = catalog.flatMap((def) => {
     const target = def.target(state);

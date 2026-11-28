@@ -1,3 +1,4 @@
+import { executeGroupAction, controlsCompany, type GroupAction, type GroupResult } from '../systems/corporateGroup';
 import { executeAcquisition, VELA_ID, type AcquisitionAction, type AcquisitionResult } from '../systems/acquisitions';
 import { executeExecutiveAction, type ExecutiveAction, type ExecutiveResult } from '../systems/executiveManagement';
 import { executeCorporateAction, type CorporateAction, type CorporateResult } from '../systems/corporateOwnership';
@@ -18,9 +19,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.15.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.16.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.15.0' || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -313,9 +314,21 @@ export class CampaignSession {
     return {...result,state:clone(result.state),record:clone(result.record)};
   }
 
+  executeGroup(quarter:number,companyId:string,action:GroupAction):GroupResult {
+    if(this.pulseValue)return pulseFailure('pulse.plan_locked','Complete the active monthly plan before changing subsidiary management.');
+    const result=executeGroupAction(this.stateValue,quarter,companyId,action);
+    if(!result.ok)return result;
+    const issues=validateGameState(result.state);
+    if(issues.length)return {ok:false,issues};
+    this.stateValue=clone(result.state);
+    this.reportValue=buildQuarterReport(this.stateValue);
+    return {...result,state:clone(result.state),record:clone(result.record)};
+  }
+
   /** Open a formal administration case without changing cash or creditor balances. */
   openAdministration(entityId: string, trigger: AdministrationTrigger = 'voluntary'): AdministrationTransitionResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    if (this.stateValue.groupManagementEnabled && entityId==='nodeworks' && !controlsCompany(this.stateValue,entityId)) return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     if (entityId === VELA_ID) return {ok:false,code:'acquisition.integration_pending',message:'Direct management of the acquisition target is not yet available.'};
     const result = fileAdministration(this.stateValue, entityId, trigger);
     if (!result.ok) return result;
@@ -350,6 +363,7 @@ export class CampaignSession {
         message: 'Reorganization requires non-distressed operations, cleared trade payables and debt arrears, and no active debt default or covenant breach.',
       };
     }
+    if(this.stateValue.groupManagementEnabled&&!controlsCompany(this.stateValue,administrationCase.entityId))return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     const result = completeReorganization(this.stateValue, caseId);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
@@ -365,6 +379,7 @@ export class CampaignSession {
   /** Submit a coordinated workout; votes and approved concessions commit atomically. */
   proposeCreditorWorkout(proposal: CreditorWorkoutProposal): CreditorWorkoutResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    if (this.stateValue.groupManagementEnabled && proposal.entityId==='nodeworks' && !controlsCompany(this.stateValue,proposal.entityId)) return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     if (proposal.entityId === VELA_ID) return {ok:false,code:'acquisition.integration_pending',message:'Direct management of the acquisition target is not yet available.'};
     const result = proposeCreditorWorkout(this.stateValue, proposal);
     if (!result.ok) return result;
@@ -381,6 +396,8 @@ export class CampaignSession {
   /** Execute the final creditor waterfall and close an active administration case. */
   liquidateAdministration(caseId: string): AdministrationTransitionResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    const target=this.stateValue.administrationCases?.find(row=>row.id===caseId)?.entityId;
+    if(this.stateValue.groupManagementEnabled&&target&&!controlsCompany(this.stateValue,target))return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     const result = executeLiquidation(this.stateValue, caseId);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);

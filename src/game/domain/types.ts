@@ -269,6 +269,8 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  groupManagementEnabled?: true;
+  groupHistory?: import('../systems/corporateGroup').GroupRecord[];
   acquisitionMarket?: import('../systems/acquisitions').AcquisitionMarket;
   executiveManagement?: import('../systems/executiveManagement').ExecutiveState;
   activistHistory?: import('../systems/activistInvestors').ActivistPurchase[];
