@@ -4,6 +4,7 @@ import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, pendingSupplyEvents } from '../systems/worldEvents';
 import { validateGameState } from '../domain/invariants';
+import { openAdministration, liquidateAdministration } from '../systems/administration';
 import { moneyFromCents } from '../domain/money';
 import type { GameState } from '../domain/types';
 import { isGameStateShape } from '../persistence/decode';
@@ -110,6 +111,20 @@ describe('dynamic supply events', () => {
     const bad = structuredClone(state);
     orderOf(bad).disruption!.arrivalQuarter += 1;
     expect(validateGameState(bad).some((issue) => issue.code === 'equipment.disruption_invalid')).toBe(true);
+  });
+
+  it('blocks emergency spending in administration and cancels pending events on liquidation', () => {
+    const state = pending();
+    const filed = openAdministration(state, 'nodeworks', 'voluntary');
+    if (!filed.ok) throw new Error(filed.message);
+    const rejected = advanceQuarter(filed.state, { expediteEquipmentOrderIds: [orderId] });
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) expect(rejected.issues.some((issue) => issue.code === 'event.administration_restricted')).toBe(true);
+    const liquidated = liquidateAdministration(filed.state, filed.administrationCase.id);
+    if (!liquidated.ok) throw new Error(liquidated.message);
+    expect(orderOf(liquidated.state).status).toBe('cancelled');
+    expect(pendingSupplyEvents(liquidated.state)).toEqual([]);
+    expect(validateGameState(liquidated.state)).toEqual([]);
   });
 
   it('restores pending event and its response from IndexedDB', async () => {
