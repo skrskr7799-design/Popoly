@@ -47,7 +47,8 @@ describe('Halden activist investor',()=>{
   });
   it('uses its existing cash on later purchases and respects founder retention and the stake cap',()=>{
     const first=buy(fixture()).state;
-    const next=buy({...first,quarter:5,campaignIdentity:undefined} as GameState);
+    const later={...first,quarter:5};delete later.campaignIdentity;
+    const next=buy(later);
     expect(next.purchase!.entryCapitalCents).toBe(0);
     expect(total(next.state)).toBe(total(first));
     const third=buy({...next.state,quarter:6});
