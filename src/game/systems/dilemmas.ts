@@ -1,0 +1,198 @@
+import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
+import type { QuarterCommands } from '../engine/advanceQuarter';
+import { moneyFromCents } from '../domain/money';
+
+export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window';
+export interface DilemmaResponse { eventId: string; choiceId: string }
+export interface DilemmaRecord {
+  eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
+  costCents: number; leadership: number;
+}
+type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment';
+interface Choice {
+  id: string; label: string; detail: string; costCents: number; leadership: number; effect: Effect;
+}
+interface Definition {
+  family: DilemmaFamily; title: string; description: string; weight: number; cooldown: number;
+  defaultChoice: string; choices: readonly Choice[];
+  target: (state: GameState) => string | undefined;
+}
+const company = (state: GameState) => state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
+const choice = (id: string, label: string, detail: string, costCents: number, leadership: number, effect: Effect): Choice =>
+  ({ id, label, detail, costCents, leadership, effect });
+const catalog: readonly Definition[] = [
+  {
+    family: 'substation-outage', title: 'Substation interruption',
+    description: 'Solara reports a grid interruption. Reserve power, prioritize contracted customers, or accept the full service disruption.',
+    weight: 35, cooldown: 3, defaultChoice: 'wait',
+    target: (state) => {
+      const market = state.regionalMarkets[0];
+      return market && market.availablePowerMW > 0 && market.committedPowerMW / market.availablePowerMW >= 0.9 ? 'nodeworks' : undefined;
+    },
+    choices: [
+      choice('reserve', 'Rent reserve power', 'Preserve normal service capacity this quarter.', 45_000_000, 1, 'none'),
+      choice('curtail', 'Prioritize contracted customers', 'Limit effective grid input to 14 MW this quarter; contracted workload is served first.', 0, 1, 'curtail'),
+      choice('wait', 'Accept disruption', 'Grid input capped at 11 MW and reliability reduced by 1.5 percentage points; a follow-up inspection is due next quarter.', 0, 0, 'outage'),
+    ],
+  },
+  {
+    family: 'grid-inspection', title: 'Post-incident inspection',
+    description: 'The unresolved substation incident requires a follow-up service inspection.',
+    weight: 100, cooldown: 0, defaultChoice: 'defer',
+    target: (state) => (state.dilemmaHistory ?? []).some((entry) =>
+      entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === state.quarter) ? 'nodeworks' : undefined,
+    choices: [
+      choice('repair', 'Fund corrective work', 'Avoid the residual reliability penalty.', 18_000_000, 1, 'none'),
+      choice('defer', 'Defer corrective work', 'Reliability is reduced by 0.5 percentage points for this quarter only.', 0, 0, 'inspection'),
+    ],
+  },
+  {
+    family: 'sla-premium', title: 'Asterion premium service offer',
+    description: 'Asterion proposes a higher price for a stricter reliability commitment on an existing fixed contract.',
+    weight: 35, cooldown: 3, defaultChoice: 'decline',
+    target: (state) => company(state)?.contracts.find((contract) =>
+      contract.customerId === 'asterion-ai' && contract.flexibility === 'contracted' &&
+      (contract.termEndQuarter ?? 0) - state.quarter > (contract.renewalNoticeQuarters ?? 0) &&
+      contract.slaTargetReliability !== undefined && contract.slaTargetReliability < 0.995 &&
+      (contract.slaServiceCreditBps ?? 0) < 1000)?.id,
+    choices: [
+      choice('accept', 'Accept premium terms', 'From next quarter: price +5%, reliability requirement +1 percentage point (maximum 100%), service credit 10% on breach.', 0, 1, 'sla'),
+      choice('decline', 'Keep existing terms', 'Current price and service obligations remain unchanged.', 0, 0, 'none'),
+    ],
+  },
+  {
+    family: 'equipment-window', title: 'Silicon Vein equipment window',
+    description: 'A limited factory reservation is available. Commit to the existing equipment project with an urgency premium or preserve capital.',
+    weight: 25, cooldown: 3, defaultChoice: 'decline',
+    target: (state) => {
+      const market = state.regionalMarkets[0];
+      const reserved = state.equipmentOrders.filter((order) => order.status === 'reserved' && order.deliveryQuarter === state.quarter + 2)
+        .reduce((sum, order) => sum + order.quantityMWEquivalent, 0);
+      return market && market.equipmentDeliveryPoolMWEquivalentPerQuarter - 2 - reserved >= 6 &&
+        !state.projects.some((project) => project.initiativeId === 'secure-equipment-allocation' && project.remainingQuarters > 0) ? 'nodeworks' : undefined;
+    },
+    choices: [
+      choice('reserve', 'Reserve the equipment window', 'Launch the standard 6 MW-equivalent equipment project (USD 1.2m plus USD 150k urgency premium, two-quarter delivery).', 15_000_000, 0, 'equipment'),
+      choice('decline', 'Preserve investment capital', 'No additional order is placed.', 0, 0, 'none'),
+    ],
+  },
+];
+
+export interface Dilemma {
+  id: string; family: DilemmaFamily; title: string; description: string; quarter: number;
+  targetId: string; defaultChoice: string; choices: readonly Choice[];
+}
+const eventId = (family: DilemmaFamily, quarter: number, targetId: string) => `${family}:q${quarter}:${targetId}`;
+function roll(seed: number, quarter: number) {
+  let hash = (seed ^ Math.imul(quarter, 0x9e3779b1) ^ 0x45d9f3b) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+/** At most one opening-state-derived dilemma, revealed during month two. Quiet
+ * periods are represented by a weighted no-event slot. Follow-ups take priority. */
+export function getDilemma(state: GameState): Dilemma | undefined {
+  const own = company(state);
+  if (state.quarter < 2 || !own || own.status === 'liquidated' || own.status === 'administration') return undefined;
+  const history = state.dilemmaHistory ?? [];
+  const candidates = catalog.flatMap((def) => {
+    const target = def.target(state);
+    if (!target || history.some((entry) => entry.family === def.family && state.quarter - entry.quarter <= def.cooldown)) return [];
+    return [{ def, target }];
+  });
+  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection');
+  let selected = followUp;
+  if (!selected) {
+    const total = 65 + candidates.reduce((sum, entry) => sum + entry.def.weight, 0);
+    let draw = roll(state.seed, state.quarter) % total;
+    for (const entry of candidates) {
+      if (draw < entry.def.weight) { selected = entry; break; }
+      draw -= entry.def.weight;
+    }
+  }
+  if (!selected) return undefined;
+  const { def, target } = selected;
+  return { id: eventId(def.family, state.quarter, target), family: def.family, title: def.title,
+    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: def.choices };
+}
+export function resolveDilemmaChoice(state: GameState, response?: DilemmaResponse) {
+  const event = response ? getDilemma(state) : undefined;
+  const selected = event?.id === response?.eventId ? event?.choices.find((entry) => entry.id === response?.choiceId) : undefined;
+  return event && selected ? { event, selected } : undefined;
+}
+export function validateDilemmaResponse(state: GameState, commands: QuarterCommands): ValidationIssue[] {
+  if (commands.dilemmaResponse === undefined) return [];
+  const resolved = resolveDilemmaChoice(state, commands.dilemmaResponse);
+  if (!resolved) return [{ code: 'dilemma.invalid', message: 'The event or response is stale or unavailable.' }];
+  if (resolved.selected.effect === 'sla' && (commands.contractRenewals ?? []).some((entry) => entry.contractId === resolved.event.targetId)) {
+    return [{ code: 'dilemma.contract_conflict', message: 'The premium offer conflicts with a renewal on the same contract.' }];
+  }
+  return [];
+}
+export function expandDilemmaCommands(state: GameState, commands: QuarterCommands): QuarterCommands {
+  const selected = resolveDilemmaChoice(state, commands.dilemmaResponse)?.selected;
+  return selected?.effect === 'equipment' ? { ...commands, launchInitiatives: [...(commands.launchInitiatives ?? []), 'secure-equipment-allocation'] } : commands;
+}
+export function dilemmaCost(state: GameState, commands: QuarterCommands) {
+  const selected = resolveDilemmaChoice(state, commands.dilemmaResponse)?.selected;
+  return { capital: selected?.costCents ?? 0, leadership: selected?.leadership ?? 0 };
+}
+/** Operational effects are a temporary reporting overlay, not permanent grid
+ * allocation changes. The existing report computes actual revenue/SLA/costs. */
+export function dilemmaOperatingState(candidate: GameState, opening: GameState, response?: DilemmaResponse): GameState {
+  const effect = resolveDilemmaChoice(opening, response)?.selected.effect;
+  if (effect !== 'outage' && effect !== 'curtail' && effect !== 'inspection') return candidate;
+  return { ...candidate, operatingCompanies: candidate.operatingCompanies.map((entry) => entry.organizationId !== 'nodeworks' ? entry : {
+    ...entry, capacity: {
+      ...entry.capacity,
+      gridAllocationMW: effect === 'inspection' ? entry.capacity.gridAllocationMW : Math.min(entry.capacity.gridAllocationMW, effect === 'outage' ? 11 : 14),
+      reliability: Math.max(0, entry.capacity.reliability - (effect === 'outage' ? 0.015 : effect === 'inspection' ? 0.005 : 0)),
+    },
+  }) };
+}
+function premiumTerms(contract: ServiceContract): ServiceContract {
+  return { ...contract, priceCentsPerMWQuarter: moneyFromCents(Math.round(contract.priceCentsPerMWQuarter * 1.05)),
+    slaTargetReliability: Math.min(1, (contract.slaTargetReliability ?? 0) + 0.01), slaServiceCreditBps: 1000 };
+}
+export function settleDilemma(candidate: GameState, opening: GameState, response?: DilemmaResponse): { state: GameState; outcome?: DilemmaRecord } {
+  const resolved = resolveDilemmaChoice(opening, response);
+  if (!resolved) return { state: candidate };
+  const { event, selected } = resolved;
+  const outcome: DilemmaRecord = { eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
+    choiceId: selected.id, costCents: selected.costCents, leadership: selected.leadership };
+  const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
+    entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
+      contract.id === event.targetId ? premiumTerms(contract) : contract) }) : candidate.operatingCompanies;
+  return { state: { ...candidate, operatingCompanies, dilemmaHistory: [...(candidate.dilemmaHistory ?? []), outcome] }, outcome };
+}
+export function dilemmaDescription(entry: DilemmaRecord) {
+  const def = catalog.find((item) => item.family === entry.family);
+  const selected = def?.choices.find((item) => item.id === entry.choiceId);
+  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: selected?.detail ?? '' };
+}
+export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return ['eventId','family','targetId','choiceId'].every((key) => typeof row[key] === 'string') &&
+    ['quarter','costCents','leadership'].every((key) => Number.isSafeInteger(row[key])) &&
+    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership'].includes(key));
+}
+export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const history = state.dilemmaHistory ?? [];
+  let previousQuarter = 1;
+  for (const entry of history) {
+    if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
+    const def = catalog.find((item) => item.family === entry.family);
+    const selected = def?.choices.find((item) => item.id === entry.choiceId);
+    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.targetId === 'nodeworks';
+    if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
+      !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
+      entry.costCents !== selected.costCents || entry.leadership !== selected.leadership ||
+      (entry.family === 'grid-inspection' && !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter)) ||
+      history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
+      issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
+    }
+    previousQuarter = entry.quarter;
+  }
+  return issues;
+}
