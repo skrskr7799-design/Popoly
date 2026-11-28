@@ -194,3 +194,23 @@ test('corporate ownership: preview and confirm share acquisition, persist regist
   await expect(page.getByTestId('corporate-ownership')).toContainText('77.00%');
   await expect(page.getByTestId('corporate-record-1')).toBeVisible();
 });
+
+
+test('activist investor: autonomous entry and premium share acquisition', async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await start(page);
+  for(let quarter=1;quarter<=3;quarter++){
+    await page.getByTestId('review-turn').click();
+    await page.getByTestId('confirm-turn').click();
+    for(let month=1;month<=3;month++)await page.getByTestId('advance-month').click();
+  }
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q4 · 2035');
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('activist-pressure')).toContainText('Halden purchased shares');
+  await expect(page.getByTestId('activist-pressure')).toContainText('5.00%');
+  await page.getByTestId('corporate-action-buy-halden').click();
+  await expect(page.getByTestId('corporate-preview')).toContainText('Halden Capital');
+  await page.getByTestId('confirm-corporate-action').click();
+  await expect(page.getByTestId('activist-pressure')).toContainText('0.00%');
+  await expect(page.getByTestId('corporate-record-4')).toContainText('Acquire Halden shares at premium');
+});
