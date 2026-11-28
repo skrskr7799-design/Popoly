@@ -1,4 +1,4 @@
-import { BIDDER_ID } from './competitiveTender';
+import { BIDDER_ID, type TenderSale } from './competitiveTender';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
 export const VELA_ID='vela-edge', VELA_FOUNDER='vela-founder', VELA_INVESTOR='vela-investor', VELA_CUSTOMER='vela-customer';
@@ -71,7 +71,7 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&
 export function isAcquisitionMarket(v:unknown):v is AcquisitionMarket{
  return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=6&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
 }
-export function acquisitionTransfers(s:GameState){
+export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSale)[]{
  const sale=s.competitiveTender?.sale;
  return [...(s.acquisitionMarket?.history??[]),...(sale?[sale]:[])].sort((a,b)=>a.quarter-b.quarter);
 }
