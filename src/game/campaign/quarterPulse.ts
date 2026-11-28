@@ -28,7 +28,7 @@ const freightPrefix = 'freight:';
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const exactKeys = (value: Record<string, unknown>, keys: string[]) =>
-  Object.keys(value).every((key) => keys.includes(key));
+  Object.keys(value).every((key) => keys.includes(key) && value[key] !== undefined);
 const str = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 const num = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const arr = (value: unknown, predicate: (item: unknown) => boolean) => Array.isArray(value) && value.every(predicate);
