@@ -1,3 +1,4 @@
+import { validateBankingMarket } from '../systems/bankingMarket';
 import { validateTender } from '../systems/competitiveTender';
 import { validateGroupHistory } from '../systems/corporateGroup';
 import { validateAcquisitionMarket } from '../systems/acquisitions';
@@ -575,6 +576,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state));
   return issues;
 }
