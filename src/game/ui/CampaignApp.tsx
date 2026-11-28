@@ -119,6 +119,7 @@ function QuarterReportPanel({ report, state, onOpenCorporation }: { report: Quar
     {launched.length > 0 && <div className="pop-report-line"><Check size={15} /> Initiatives launched: {launched.map(initiativeName).join(', ')}</div>}
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
+    {report.executiveOutcomes?.map((row) => <div className="pop-report-line" key={row.action + ':' + row.quarter}><strong>{gameText(row.action==='option-vested'?'Options vested':'CTO departed after offer expiry')}</strong> · {formatQuarter(row.quarter)} · {gameText('Reliability change')} {(row.reliabilityDelta*100).toFixed(2)} pp · {row.shares.toLocaleString('en-GB')} {gameText('shares')}</div>)}
     {report.activistPurchase && <div className="pop-report-line" data-testid="activist-arrival"><strong>{gameText('Halden purchased shares')}</strong> · {report.activistPurchase.shares.toLocaleString()} {gameText('shares')} · {money(report.activistPurchase.costCents)} · {gameText('Next planning boundary')} {formatQuarter(report.activistPurchase.quarter)}</div>}
     {report.dilemmaOutcome && <div className="pop-report-line"><strong>{gameText(dilemmaDescription(report.dilemmaOutcome).title)}</strong> · {gameText(dilemmaDescription(report.dilemmaOutcome).label)} · {money(report.dilemmaOutcome.costCents)}{report.dilemmaOutcome.exclusiveDecision && <> · {gameText('Negotiation result: ' + report.dilemmaOutcome.exclusiveDecision.outcome)} · {money(report.dilemmaOutcome.exclusiveDecision.priceCents)} / MW-quarter</>}</div>}
     {report.projectRiskOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.projectId}>{gameText(getInitiativeDefinition(outcome.projectId.replace(/-q\d+$/, ''))?.name ?? outcome.projectId)} · {gameText('Project risk: ' + outcome.status)}</div>)}
@@ -593,6 +594,12 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
+        onExecuteExecutive={(quarter, action) => {
+          const result = session.executeExecutive(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
         onExecuteCorporate={(quarter, action) => {
           const result = session.executeCorporate(quarter, action);
           if (!result.ok) { setIssues(result.issues); return; }
