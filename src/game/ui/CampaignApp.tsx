@@ -16,7 +16,7 @@ import { formatMillions, formatMoney, formatPercent, formatQuarter } from './for
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
 import type { CampaignSaveSummary } from '../persistence/repository';
 import { exportCampaignSave, importCampaignSave } from '../persistence/transfer';
-import { CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
+import { isCampaignSimulationCompatible } from '../campaign/session';
 import { COMPUTE_BOTTLENECK_SCENARIO_ID, COMPUTE_BOTTLENECK_SCENARIO_VERSION } from '../scenario/computeBottleneck';
 import { CampaignStoragePanel } from './CampaignStoragePanel';
 import { ContractPortfolioPanel } from './ContractPortfolioPanel';
@@ -31,7 +31,7 @@ import { QuarterStrategyOverview } from './QuarterStrategyOverview';
 const money = (cents: number) => formatMillions(cents);
 const campaignRepository = new IndexedDbCampaignSaveRepository();
 const loadCompatibility = {
-  isSimulationCompatible: (version: string) => version === CAMPAIGN_SIMULATION_VERSION,
+  isSimulationCompatible: isCampaignSimulationCompatible,
   isScenarioCompatible: (scenarioId: string, scenarioVersion: string) =>
     scenarioId === COMPUTE_BOTTLENECK_SCENARIO_ID && scenarioVersion === COMPUTE_BOTTLENECK_SCENARIO_VERSION,
 };
@@ -361,6 +361,7 @@ export default function CampaignApp() {
       offeredPriceCentsPerMWQuarter: Math.round(Number(draft.priceDollars) * 100),
       offeredWorkloadMW: Number(draft.workloadMW),
       termQuarters: Number(draft.termQuarters),
+      ...(draft.acceptCounteroffer ? { acceptCounteroffer: true } : {}),
     }];
   });
   const requestedAmountCents = Math.round(Number(creditRequest.amountDollars) * 100);
