@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  pressReputation?: import('../systems/pressReputation').PressReputation;
   rivalEconomy?: import('../systems/rivalEconomy').RivalEconomy;
   economicIntegration?: import('../systems/economicIntegration').EconomicIntegration;
   resourceEconomy?: import('../systems/resourceEconomy').ResourceEconomy;
