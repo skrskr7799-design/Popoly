@@ -174,6 +174,7 @@ export interface LoanOfferState {
   status: 'available' | 'accepted' | 'expired' | 'withdrawn';
 }
 export interface StrategicProjectState {
+  risk?: import('../systems/projectRisk').ProjectRisk;
   id: string;
   initiativeId: string;
   startedQuarter: number;
@@ -268,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  extendedRiskEnabled?: true;
   negotiationProgramEnabled?: true;
   exclusiveOffer?: import('../systems/exclusiveNegotiation').ExclusiveOffer;
   exclusiveAgreement?: import('../systems/exclusiveNegotiation').ExclusiveAgreement;

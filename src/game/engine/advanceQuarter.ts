@@ -1,3 +1,4 @@
+import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/projectRisk';
 import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
 import { advanceQuantaProjects } from '../systems/quantaForge';
 import { recordCharacterMemories } from '../systems/characters';
@@ -93,6 +94,7 @@ export interface ContractRenewalCommand {
 }
 
 export interface QuarterCommands {
+  manageProjectRisk?: true;
   dilemmaResponse?: DilemmaResponse;
   expediteEquipmentOrderIds?: string[];
   acceptProcurementQuoteId?: string;
@@ -135,27 +137,28 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   const definition = getInitiativeDefinition(project.initiativeId);
   if (!definition) return state;
   const effect = definition.effect;
+  const factor = projectEffectFactor(project);
   const operatingCompanies = state.operatingCompanies.map((company, index) => {
     if (index !== 0) return company;
     const capacity = { ...company.capacity };
     if (effect.type === 'capacity-expansion') {
-      capacity.installedITMW += effect.installedITMW;
-      capacity.operationalLimitMW += effect.operationalLimitMW;
+      capacity.installedITMW += effect.installedITMW * factor;
+      capacity.operationalLimitMW += effect.operationalLimitMW * factor;
     } else if (effect.type === 'equipment-reservation') {
       capacity.commissionedEquipmentMW += effect.commissionedEquipmentMW;
     } else if (effect.type === 'firm-power') {
       const market = state.regionalMarkets[0];
       const available = market?.immediateFirmPowerHeadroomMW ?? 0;
-      capacity.gridAllocationMW += Math.min(effect.gridAllocationMW, available);
+      capacity.gridAllocationMW += Math.min(effect.gridAllocationMW * factor, available);
     } else if (effect.type === 'resilience') {
-      capacity.reliability = Math.min(1, capacity.reliability + effect.reliabilityGain);
+      capacity.reliability = Math.min(1, capacity.reliability + effect.reliabilityGain * factor);
     }
     return { ...company, capacity };
   });
 
   let regionalMarkets = state.regionalMarkets;
   if (effect.type === 'firm-power' && regionalMarkets[0]) {
-    const granted = Math.min(effect.gridAllocationMW, regionalMarkets[0].immediateFirmPowerHeadroomMW);
+    const granted = Math.min(effect.gridAllocationMW * factor, regionalMarkets[0].immediateFirmPowerHeadroomMW);
     regionalMarkets = regionalMarkets.map((market, index) => index === 0 ? {
       ...market,
       immediateFirmPowerHeadroomMW: market.immediateFirmPowerHeadroomMW - granted,
@@ -928,6 +931,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       remainingQuarters: definition.durationQuarters,
       leadershipCost: definition.leadershipCost,
       initialCostCents: moneyFromCents(definition.upfrontCostCents),
+      ...(state.extendedRiskEnabled && commands.manageProjectRisk && riskTerms(definition.id) ? { risk: { status: 'pending' as const } } : {}),
     }));
     const newIds = new Set(newlyLaunched.map((project) => project.id));
     if (launches.includes('secure-equipment-allocation')) {
@@ -943,6 +947,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         }],
       };
     }
+    const assessedRisks = assessProjectRisks(candidate, commands.dilemmaResponse);
+    candidate = assessedRisks.state;
     const completed: StrategicProjectState[] = [];
     candidate = {
       ...candidate,
@@ -964,6 +970,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const riskyProjects = advanceQuantaProjects(candidate, state, commands.dilemmaResponse);
     candidate = riskyProjects.state;
     const report = buildQuarterReport(dilemmaOperatingState(candidate, state, commands.dilemmaResponse));
+    if (assessedRisks.outcomes.length) report.projectRiskOutcomes = assessedRisks.outcomes;
     if (riskyProjects.outcomes.length) report.quantaOutcomes = riskyProjects.outcomes;
     if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
     if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
@@ -1668,6 +1675,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       quarter: state.quarter + 1,
       riskProgramEnabled: true,
       negotiationProgramEnabled: true,
+      extendedRiskEnabled: true,
       organizations: candidate.organizations.map((organization) => {
         const cashCents = closingCash.get(organization.id);
         if (cashCents === undefined) return organization;

@@ -37,7 +37,7 @@ export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma
     </div>
     <section className="pop-panel pop-pulse-projects"><h3>{gameText('Locked directives and project milestones')}</h3>
       {(commands.launchInitiatives ?? []).map((id) => <div className="pop-pulse-row" key={id}><span>{gameText(getInitiativeDefinition(id)?.name ?? id)}</span><small>{gameText('Scheduled for quarter settlement')}</small></div>)}
-      {activeProjects.map((project) => <div className="pop-pulse-row" key={project.id}><span>{gameText(getInitiativeDefinition(project.initiativeId)?.name ?? project.initiativeId)}</span><small>{project.remainingQuarters} {gameText('quarters remaining')} · {gameText('Opening schedule')}</small></div>)}
+      {activeProjects.map((project) => <div className="pop-pulse-row" key={project.id}><span>{gameText(getInitiativeDefinition(project.initiativeId)?.name ?? project.initiativeId)}</span><small>{project.remainingQuarters} {gameText('quarters remaining')} · {gameText('Opening schedule')}{project.risk && <> · {gameText('Project risk: ' + project.risk.status)}</>}</small></div>)}
       {pendingCount > 0 && <p>{pendingCount} · {gameText('Other locked directives')}</p>}
       {!activeProjects.length && !(commands.launchInitiatives ?? []).length && !pendingCount && <p className="pop-muted">{gameText('No discretionary orders. Routine operations continue.')}</p>}
       <p className="pop-muted">{gameText('Milestones show the opening schedule, not guaranteed completion or actual monthly production.')}</p>

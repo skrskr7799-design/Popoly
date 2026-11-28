@@ -3,9 +3,10 @@ import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
 import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
+import { dueRiskProject, riskTerms } from './projectRisk';
 import { moneyFromCents } from '../domain/money';
 
-export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final';
+export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final' | 'project-milestone' | 'sla-bargain';
 export interface DilemmaResponse { eventId: string; choiceId: string }
 export interface DilemmaRecord {
   eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
@@ -13,7 +14,7 @@ export interface DilemmaRecord {
   parentEventId?: string;
   exclusiveDecision?: ExclusiveDecision;
 }
-type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment' | 'quanta-pilot' | 'quanta-full';
+type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment' | 'quanta-pilot' | 'quanta-full' | 'sla-balanced' | 'sla-strict';
 interface Choice {
   id: string; label: string; detail: string; costCents: number; leadership: number; effect: Effect;
 }
@@ -132,9 +133,40 @@ const catalog: readonly Definition[] = [
     target: (state) => exclusiveOfferFor(state, 3) ? 'flexible-workload' : undefined,
     choices: exclusiveChoices.filter((entry) => ['accept-short','decline'].includes(entry.id)),
   },
+  {
+    family: 'project-milestone', title: 'Infrastructure milestone at risk',
+    description: 'A technical or permitting checkpoint has failed. Fund remediation, accept a smaller project, or delay the full benefit by a quarter.',
+    weight: 100, cooldown: 0, defaultChoice: 'delay',
+    target: (state) => state.extendedRiskEnabled ? dueRiskProject(state)?.id : undefined,
+    choices: [
+      choice('mitigate', 'Fund milestone remediation', 'Pay additional capital and use one leadership to preserve the original schedule and full effect.', 0, 1, 'none'),
+      choice('reduce', 'Reduce project scope', 'Complete on the original schedule with half the planned benefit; no refund.', 0, 0, 'none'),
+      choice('delay', 'Delay the project', 'Preserve the full planned benefit, but completion moves one quarter later.', 0, 0, 'none'),
+    ],
+  },
+  {
+    family: 'sla-bargain', title: 'Asterion service contract negotiation',
+    description: 'Daniel Crow offers alternative price and reliability packages for an existing fixed agreement. Higher prices carry more demanding service credits.',
+    weight: 30, cooldown: 4, defaultChoice: 'decline',
+    target: (state) => state.extendedRiskEnabled ? company(state)?.contracts.find((contract) =>
+      contract.customerId === 'asterion-ai' && contract.flexibility === 'contracted' &&
+      (contract.termEndQuarter ?? 0) - state.quarter > (contract.renewalNoticeQuarters ?? 0) &&
+      contract.slaTargetReliability !== undefined && contract.slaTargetReliability <= 0.985 &&
+      (contract.slaServiceCreditBps ?? 0) < 1000)?.id : undefined,
+    choices: [
+      choice('balanced', 'Balanced service package', 'Next quarter: price +3%, reliability requirement +0.5 percentage points, 7% service credit on breach.', 0, 1, 'sla-balanced'),
+      choice('strict', 'High assurance service package', 'Next quarter: price +8%, reliability requirement +1.5 percentage points, 15% service credit on breach.', 0, 1, 'sla-strict'),
+      choice('decline', 'Retain existing agreement', 'Keep the current price, reliability requirement and service credit.', 0, 0, 'none'),
+    ],
+  },
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if (def.family === 'project-milestone') {
+    const project = state.projects.find((entry) => entry.id === targetId);
+    const terms = project ? riskTerms(project.initiativeId) : undefined;
+    return def.choices.map((entry) => entry.id === 'mitigate' ? { ...entry, costCents: terms?.mitigationCents ?? 0 } : entry);
+  }
   if (def.family !== 'quanta-recovery') return def.choices;
   const project = state.quantaProjects?.find((entry) => entry.id === targetId);
   if (!project) return def.choices;
@@ -162,7 +194,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
     if (!target || history.some((entry) => entry.family === def.family && state.quarter - entry.quarter <= def.cooldown)) return [];
     return [{ def, target }];
   });
-  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection' || entry.def.family === 'quanta-recovery' || entry.def.family === 'exclusive-counter' || entry.def.family === 'exclusive-final');
+  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection' || entry.def.family === 'quanta-recovery' || entry.def.family === 'exclusive-counter' || entry.def.family === 'exclusive-final' || entry.def.family === 'project-milestone');
   let selected = followUp;
   if (!selected) {
     const total = 65 + candidates.reduce((sum, entry) => sum + entry.def.weight, 0);
@@ -186,7 +218,7 @@ export function validateDilemmaResponse(state: GameState, commands: QuarterComma
   if (commands.dilemmaResponse === undefined) return [];
   const resolved = resolveDilemmaChoice(state, commands.dilemmaResponse);
   if (!resolved) return [{ code: 'dilemma.invalid', message: 'The event or response is stale or unavailable.' }];
-  if (resolved.selected.effect === 'sla' && (commands.contractRenewals ?? []).some((entry) => entry.contractId === resolved.event.targetId)) {
+  if (['sla','sla-balanced','sla-strict'].includes(resolved.selected.effect) && (commands.contractRenewals ?? []).some((entry) => entry.contractId === resolved.event.targetId)) {
     return [{ code: 'dilemma.contract_conflict', message: 'The premium offer conflicts with a renewal on the same contract.' }];
   }
   if (exclusiveRound(resolved.event.family) && resolved.selected.id !== 'decline' && (commands.contractOffers ?? []).some((entry) => entry.contractId === 'flexible-workload')) return [{ code: 'exclusive.price_conflict', message: 'The exclusive negotiation conflicts with repricing the flexible agreement.' }];
@@ -217,9 +249,10 @@ export function dilemmaOperatingState(candidate: GameState, opening: GameState, 
     },
   }) };
 }
-function premiumTerms(contract: ServiceContract): ServiceContract {
-  return { ...contract, priceCentsPerMWQuarter: moneyFromCents(Math.round(contract.priceCentsPerMWQuarter * 1.05)),
-    slaTargetReliability: Math.min(1, (contract.slaTargetReliability ?? 0) + 0.01), slaServiceCreditBps: 1000 };
+function premiumTerms(contract: ServiceContract, effect: Effect): ServiceContract {
+  const terms = effect === 'sla-balanced' ? { premium: 1.03, reliability: 0.005, credit: 700 } : effect === 'sla-strict' ? { premium: 1.08, reliability: 0.015, credit: 1500 } : { premium: 1.05, reliability: 0.01, credit: 1000 };
+  return { ...contract, priceCentsPerMWQuarter: moneyFromCents(Math.round(contract.priceCentsPerMWQuarter * terms.premium)),
+    slaTargetReliability: Math.min(1, (contract.slaTargetReliability ?? 0) + terms.reliability), slaServiceCreditBps: terms.credit };
 }
 export function settleDilemma(candidate: GameState, opening: GameState, response?: DilemmaResponse): { state: GameState; outcome?: DilemmaRecord } {
   const resolved = resolveDilemmaChoice(opening, response);
@@ -229,9 +262,9 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   const exclusiveDecision = recordExclusiveDecision(opening, candidate, event.family, selected.id);
   const outcome: DilemmaRecord = { ...(exclusiveDecision ? { exclusiveDecision } : {}), ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
-  const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
+  const operatingCompanies = ['sla','sla-balanced','sla-strict'].includes(selected.effect) ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
-      contract.id === event.targetId ? premiumTerms(contract) : contract) }) : candidate.operatingCompanies;
+      contract.id === event.targetId ? premiumTerms(contract, selected.effect) : contract) }) : candidate.operatingCompanies;
   const settled = { ...candidate, operatingCompanies, dilemmaHistory: [...(candidate.dilemmaHistory ?? []), outcome] };
   return { state: selected.effect === 'quanta-pilot' || selected.effect === 'quanta-full'
     ? startQuantaProject(settled, selected.effect === 'quanta-pilot' ? 'pilot' : 'full') : settled, outcome };
@@ -259,7 +292,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
     const def = catalog.find((item) => item.family === entry.family);
     const selected = def ? choicesFor(def, state, entry.targetId).find((item) => item.id === entry.choiceId) : undefined;
-    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.targetId === 'nodeworks';
+    const targetValid = entry.family === 'sla-premium' || entry.family === 'sla-bargain' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.family === 'project-milestone' ? state.projects.some((project) => project.id === entry.targetId && project.risk && project.startedQuarter + 1 === entry.quarter) : entry.targetId === 'nodeworks';
     if (!def || !selected || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
       entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||

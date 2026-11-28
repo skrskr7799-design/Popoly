@@ -226,6 +226,7 @@ export function liquidateAdministration(
         capacity: { installedITMW: 0, gridAllocationMW: 0, commissionedEquipmentMW: 0, operationalLimitMW: 0, reliability: 0 },
         contracts: [],
       } : item),
+    ...(entityId === 'nodeworks' ? { projects: state.projects.map((project) => project.risk && project.remainingQuarters > 0 ? { ...project, remainingQuarters: 0, risk: { ...project.risk, status: 'cancelled' as const } } : project) } : {}),
     ...(state.quantaProjects && entityId === 'nodeworks' ? { quantaProjects: state.quantaProjects.map((project) =>
       ['ordered','on-track','rework','salvage'].includes(project.status) ? { ...project, status: 'cancelled' as const } : project) } : {}),
     ...(state.procurementOrders ? { procurementOrders: state.procurementOrders.map((order) =>
