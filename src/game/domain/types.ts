@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  energyMarket?: import('../systems/energyMarket').EnergyMarket;
   capitalMarket?: import('../systems/capitalMarket').CapitalMarket;
   bankingMarketEnabled?: true;
   competitiveTender?: import('../systems/competitiveTender').CompetitiveTender;
