@@ -30,6 +30,10 @@ jobs:
         run: npm run build
       - name: Game engine tests
         run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser experience tests
+        run: npm run test:browser
       - name: Build production Docker image
         run: docker build --pull=false -t popoly:ci .
       - name: Smoke-test production container
