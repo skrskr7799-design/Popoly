@@ -151,11 +151,11 @@ describe('interactive quarter pulse', () => {
     if (!loaded.ok) expect(loaded.error.code).toBe('save.checksum_mismatch');
   });
 
-  it('replays eight quarters across four seeds without adding emergency orders', () => {
+  it('replays 48 quarters across four seeds without adding emergency orders', () => {
     for (const seed of [7, 42, 2035, 98765]) {
       const interactive = start(seed);
       const direct = start(seed);
-      for (let quarter = 1; quarter <= 8; quarter++) {
+      for (let quarter = 1; quarter <= 48; quarter++) {
         const outcome = settle(interactive);
         const expected = direct.advance();
         expect(expected.ok).toBe(true);
@@ -165,5 +165,5 @@ describe('interactive quarter pulse', () => {
         }
       }
     }
-  });
+  }, 30_000);
 });
