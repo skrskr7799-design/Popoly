@@ -1,4 +1,5 @@
 import { EXCLUSIVE_PACKAGES, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
+import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS } from '../systems/quantaForge';
 import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
@@ -20,7 +21,8 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     <span className="pop-eyebrow">{gameText('WORLD DILEMMA')}</span>
     <h3>{gameText(event.title)}</h3>
     <p>{gameText(event.description)}</p>
-    {event.family === 'sla-premium' && <p className="pop-muted">{event.targetId}</p>}
+    {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
+    {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
     {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {EXCLUSIVE_PACKAGES[offer.packageId].priorityMW} MW · {gameText('New term')}: {EXCLUSIVE_PACKAGES[offer.packageId].term} {gameText('quarters')} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
     <div className="pop-dilemma-choices">
       {event.choices.map((choice) => {
