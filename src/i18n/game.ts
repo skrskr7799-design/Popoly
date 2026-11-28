@@ -1280,3 +1280,19 @@ Object.assign(ru, {
   "Corporate transaction history is invalid.":"Некорректная история корпоративных сделок.",
   "Complete the active monthly plan before changing corporate ownership.":"Завершите месячный план перед изменением структуры собственности."
 });
+
+Object.assign(ru, {
+  "Acquire Halden shares at premium":"Выкупить акции Halden с премией",
+  "Activist shareholder pressure":"Давление инвестора-активиста",
+  "Shareholder cooperation":"Сотрудничество акционеров",
+  "Minority position":"Миноритарная позиция",
+  "Publicly stated priority":"Заявленный приоритет",
+  "Cash distributions":"Распределение денежных средств",
+  "Conditional growth support":"Условная поддержка роста",
+  "Monitor investment":"Наблюдение за инвестициями",
+  "Halden opposes directed equity issuance without a recent distribution. You can retain capital, approve a safe dividend, or acquire its shares at a premium.":"Halden выступает против направленной эмиссии без недавних дивидендов. Можно сохранить капитал, утвердить безопасное распределение или выкупить акции фонда с премией.",
+  "Recent cash distributions may win support for equity issuance. Halden pauses further purchases while a distribution remains recent.":"Недавние дивиденды могут обеспечить поддержку эмиссии. Halden приостанавливает приобретение акций, пока распределение остаётся недавним.",
+  "Halden purchased shares":"Halden приобрёл акции",
+  "Next planning boundary":"Начало следующего периода",
+  "Activist investor history is invalid.":"Некорректная история инвестора-активиста."
+});
