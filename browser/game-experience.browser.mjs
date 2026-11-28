@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test';
+
+async function start(page, locale = 'en') {
+  await page.addInitScript((lang) => localStorage.setItem('popoly-tech-dominion-locale', lang), locale);
+  await page.goto('/');
+  await page.getByTestId('start-campaign').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+}
+
+test('desktop: plan, cross-view decisions, explicit confirmation, renewal navigation and archive', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await page.getByTestId('nav-strategy').click();
+  await page.getByTestId('initiative-negotiate-firm-power').click();
+  await page.getByTestId('nav-events').click();
+  await expect(page.getByText('No time-limited world decisions')).toBeVisible();
+  await page.getByTestId('review-turn').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+  await expect(page.locator('.pop-plan-order')).toHaveCount(1);
+  await expect(page.locator('.pop-plan-order')).toContainText('Negotiate additional firm power');
+  await page.getByTestId('confirm-turn').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+  await expect(page.getByText('The world has moved', { exact: true })).toBeVisible();
+  await expect(page.locator('.pop-report')).toContainText('Q1 · 2035');
+  await page.getByTestId('nav-command').click();
+  await page.getByRole('button', { name: 'Review renewal terms' }).first().click();
+  await expect(page.locator('#contract-asterion-contract-a')).toBeVisible();
+  await expect(page.getByTestId('nav-corporation')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#contract-asterion-contract-a')).toBeFocused();
+  await page.locator('#contract-asterion-contract-a').getByRole('checkbox').check();
+  await page.getByTestId('review-turn').click();
+  await expect(page.locator('.pop-plan-order')).toContainText('asterion-contract-a');
+  await page.locator('.pop-plan-order').click();
+  await expect(page.locator('#contract-asterion-contract-a').getByRole('checkbox')).toBeChecked();
+  await page.getByTestId('campaign-save').click();
+  await expect(page.getByRole('status')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await expect(page.locator('.pop-storage')).toBeVisible();
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+  await expect(page.getByTestId('nav-command')).toHaveAttribute('aria-current', 'page');
+});
+
+test('mobile: Russian navigation, turn review, no accidental advance and usable controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page, 'ru');
+  await expect(page.locator('.pop-app')).toHaveAttribute('lang', 'ru');
+  for (const view of ['command', 'corporation', 'markets', 'events', 'strategy', 'review']) {
+    await page.getByTestId('mobile-nav-' + view).click();
+    await expect(page.getByTestId('mobile-nav-' + view)).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+    await expect(page.getByTestId('review-turn')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, 'horizontal overflow in ' + view).toBeLessThanOrEqual(2);
+  }
+  await expect(page.getByTestId('confirm-turn')).toHaveText('Подтвердить и завершить ход');
+  await page.getByTestId('confirm-turn').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+  await expect(page.locator('.pop-report')).toBeVisible();
+  await page.getByRole('button', { name: 'Вернуться к управлению' }).click();
+  await expect(page.getByTestId('mobile-nav-command')).toHaveAttribute('aria-current', 'page');
+});

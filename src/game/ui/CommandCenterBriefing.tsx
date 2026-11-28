@@ -33,13 +33,14 @@ function Signal({
 }
 
 export function CommandCenterBriefing({
-  state, report, completedQuarters, onOpenStrategy, onOpenMarkets,
+  state, report, completedQuarters, onOpenStrategy, onOpenMarkets, onOpenCorporation,
 }: {
   state: GameState;
   report: QuarterReport;
   completedQuarters: number;
   onOpenStrategy: () => void;
   onOpenMarkets: () => void;
+  onOpenCorporation: (target: string) => void;
 }) {
   const crises = getExecutiveCrises(state, report);
   const opportunities = getRenewalOpportunities(state).filter((item) => item.companyId === 'nodeworks');
@@ -62,7 +63,9 @@ export function CommandCenterBriefing({
     sum + (debt.arrearsPrincipalCents ?? 0) + (debt.arrearsInterestCents ?? 0), 0);
   const defaultedDebts = state.debts.filter((debt) => debt.paymentStatus === 'defaulted').length;
   const reservedOrders = state.equipmentOrders.filter((order) => order.status === 'reserved');
-  const reservedMW = reservedOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0);
+  const alternativeOrders = (state.procurementOrders ?? []).filter((order) => order.status === 'ordered');
+  const pipelineCount = reservedOrders.length + alternativeOrders.length;
+  const reservedMW = reservedOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0) + alternativeOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0);
   const staleIntel = state.playerIntelligence.filter((estimate) =>
     state.quarter - estimate.observedQuarter > 1).length;
   const activeProjects = state.projects.filter((project) => project.remainingQuarters > 0).length;
@@ -104,8 +107,8 @@ export function CommandCenterBriefing({
             <div className="pop-contract-heading"><strong>{gameText(title)}</strong><span className="pop-pill pop-pill-warn">{gameText(crisis.severity === 'critical' ? 'Critical' : 'Watch')}</span></div>
             <div className="pop-contract-metrics"><span><small>{gameText(metric)}</small><strong>{crisis.unit === 'cents' ? formatMoney(crisis.amount) : crisis.amount.toFixed(1) + ' MW'}</strong></span></div>
             <p>{gameText(detail)}</p>
-            {crisis.target === 'finance' ? <a className="pop-primary" href="#finance">{gameText('Review recovery options')} <ArrowRight size={14} /></a> : <button type="button" className="pop-primary" onClick={onOpenStrategy}>{gameText('Review priorities')} <ArrowRight size={14} /></button>}
-            {crisis.target === 'contracts' && <a className="pop-secondary-button" href="#commercial-portfolio">{gameText('Customer contracts')}</a>}
+            {crisis.target === 'finance' ? <button type="button" className="pop-primary" onClick={() => onOpenCorporation("finance")}>{gameText('Review recovery options')} <ArrowRight size={14} /></button> : <button type="button" className="pop-primary" onClick={onOpenStrategy}>{gameText('Review priorities')} <ArrowRight size={14} /></button>}
+            {crisis.target === 'contracts' && <button type="button" className="pop-secondary-button" onClick={() => onOpenCorporation("commercial-portfolio")}>{gameText('Customer contracts')}</button>}
           </article>;
         })}</div>
       </section>}
@@ -122,7 +125,7 @@ export function CommandCenterBriefing({
             </div>
             <p className="pop-muted">{gameText('At full delivery before service credits; not a revenue forecast.')}</p>
             <p>{gameText('Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.')}</p>
-            <a href={`#contract-${opportunity.contractId}`} className="pop-primary">{gameText('Review renewal terms')} <ArrowRight size={14} /></a>
+            <button type="button" onClick={() => onOpenCorporation(`contract-${opportunity.contractId}`)} className="pop-primary">{gameText('Review renewal terms')} <ArrowRight size={14} /></button>
           </article>)}
         </div>
       </section>}
@@ -163,8 +166,8 @@ export function CommandCenterBriefing({
           <Signal
             icon={Cpu}
             label={gameText("Equipment pipeline")}
-            value={reservedOrders.length ? `${reservedMW.toFixed(1)} MW-eq` : gameText('No reservations')}
-            detail={reservedOrders.length ? `${reservedOrders.length} reserved order(s) awaiting delivery`  : gameText('No reserved deliveries in the pipeline')}
+            value={pipelineCount ? `${reservedMW.toFixed(1)} MW-eq` : gameText('No reservations')}
+            detail={pipelineCount ? `${pipelineCount} ${gameText('pending order(s)')}`  : gameText('No reserved deliveries in the pipeline')}
           />
           <Signal
             icon={arrears > 0 ? AlertTriangle : Banknote}
