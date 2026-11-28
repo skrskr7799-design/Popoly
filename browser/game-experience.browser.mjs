@@ -551,3 +551,28 @@ test('living world: Pale Circuit preparation, response and persistence',async({p
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('pale-circuit-incident')).toContainText('Isolate affected infrastructure');
 });
+
+
+test('living world: strategic alliance terms and history survive reload',async({page})=>{
+ test.setTimeout(120_000);
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=18;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ const panel=page.getByTestId('strategic-alliance');
+ await expect(panel).toContainText('Asterion AI');
+ await expect(panel).toContainText('Performance deposit');
+ await expect(panel).toContainText('Minimum delivered flexible workload');
+ const before=await panel.textContent();
+ expect(before).not.toBeNull();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect.poll(()=>page.getByTestId('strategic-alliance').textContent()).toBe(before);
+});
