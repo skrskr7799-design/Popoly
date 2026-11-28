@@ -33,13 +33,14 @@ function Signal({
 }
 
 export function CommandCenterBriefing({
-  state, report, completedQuarters, onOpenStrategy, onOpenMarkets,
+  state, report, completedQuarters, onOpenStrategy, onOpenMarkets, onOpenCorporation,
 }: {
   state: GameState;
   report: QuarterReport;
   completedQuarters: number;
   onOpenStrategy: () => void;
   onOpenMarkets: () => void;
+  onOpenCorporation: (target: string) => void;
 }) {
   const crises = getExecutiveCrises(state, report);
   const opportunities = getRenewalOpportunities(state).filter((item) => item.companyId === 'nodeworks');
@@ -104,8 +105,8 @@ export function CommandCenterBriefing({
             <div className="pop-contract-heading"><strong>{gameText(title)}</strong><span className="pop-pill pop-pill-warn">{gameText(crisis.severity === 'critical' ? 'Critical' : 'Watch')}</span></div>
             <div className="pop-contract-metrics"><span><small>{gameText(metric)}</small><strong>{crisis.unit === 'cents' ? formatMoney(crisis.amount) : crisis.amount.toFixed(1) + ' MW'}</strong></span></div>
             <p>{gameText(detail)}</p>
-            {crisis.target === 'finance' ? <a className="pop-primary" href="#finance">{gameText('Review recovery options')} <ArrowRight size={14} /></a> : <button type="button" className="pop-primary" onClick={onOpenStrategy}>{gameText('Review priorities')} <ArrowRight size={14} /></button>}
-            {crisis.target === 'contracts' && <a className="pop-secondary-button" href="#commercial-portfolio">{gameText('Customer contracts')}</a>}
+            {crisis.target === 'finance' ? <button type="button" className="pop-primary" onClick={() => onOpenCorporation("finance")}>{gameText('Review recovery options')} <ArrowRight size={14} /></button> : <button type="button" className="pop-primary" onClick={onOpenStrategy}>{gameText('Review priorities')} <ArrowRight size={14} /></button>}
+            {crisis.target === 'contracts' && <button type="button" className="pop-secondary-button" onClick={() => onOpenCorporation("commercial-portfolio")}>{gameText('Customer contracts')}</button>}
           </article>;
         })}</div>
       </section>}
@@ -122,7 +123,7 @@ export function CommandCenterBriefing({
             </div>
             <p className="pop-muted">{gameText('At full delivery before service credits; not a revenue forecast.')}</p>
             <p>{gameText('Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.')}</p>
-            <a href={`#contract-${opportunity.contractId}`} className="pop-primary">{gameText('Review renewal terms')} <ArrowRight size={14} /></a>
+            <button type="button" onClick={() => onOpenCorporation(`contract-${opportunity.contractId}`)} className="pop-primary">{gameText('Review renewal terms')} <ArrowRight size={14} /></button>
           </article>)}
         </div>
       </section>}
