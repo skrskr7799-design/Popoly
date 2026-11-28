@@ -240,3 +240,29 @@ test('executive management: board, competing offer and binding option grant', as
   await page.getByTestId('nav-corporation').click();
   await expect(page.getByTestId('cto-status')).toContainText('Option vesting');
 });
+
+
+test('acquisitions: independent operating target, controlling block and reload',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await start(page);
+  for(let q=1;q<=5;q++){
+    await page.getByTestId('review-turn').click();
+    await page.getByTestId('confirm-turn').click();
+    for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+  }
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2036');
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('acquisition-market')).toContainText('Vela Edge Systems');
+  await expect(page.getByTestId('vela-voting-share')).toHaveText('0.00%');
+  await page.getByTestId('acquisition-action-friendly-control').click();
+  await expect(page.getByTestId('acquisition-preview')).toContainText('600,000');
+  await page.getByTestId('confirm-acquisition').click();
+  await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
+  await expect(page.getByTestId('acquisition-record-6')).toBeVisible();
+  await page.getByTestId('campaign-save').click();
+  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button',{name:'Reload',exact:true}).click();
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
+});

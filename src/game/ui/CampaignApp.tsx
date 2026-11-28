@@ -594,6 +594,12 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
+        onExecuteAcquisition={(quarter, action) => {
+          const result = session.executeAcquisition(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
         onExecuteExecutive={(quarter, action) => {
           const result = session.executeExecutive(quarter, action);
           if (!result.ok) { setIssues(result.issues); return; }
@@ -649,6 +655,7 @@ export default function CampaignApp() {
             <button type="button" onClick={() => openCorporation('finance')}><ShieldCheck size={20}/><span><small>{gameText('Executive crisis desk')}</small><strong>{crises.length} {gameText('Signals')}</strong></span><ChevronRight size={16}/></button>
           </div>
           {state.executiveManagement?.cto==='lena' && state.executiveManagement.offerQuarter===state.quarter && !state.executiveManagement.history.some(row=>['retain-cash','retain-options','release-cto','offer-expired'].includes(row.action)) && <section className="pop-panel pop-identity" data-testid="cto-briefing"><strong>{gameText('Competing employment offer')} · {gameText('Lena Orlova')}</strong><p>{gameText('Lena has a competing offer from Kestrel. Decide before this quarter closes. Without a retention agreement she will leave.')}</p><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('executive-management')}>{gameText('Board of directors')}</button></section>}
+          {state.acquisitionMarket?.introducedQuarter===state.quarter && <section className="pop-panel pop-identity"><strong>{gameText('New acquisition opportunity')} · Vela Edge Systems</strong><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('acquisition-market')}>{gameText('Review acquisition market')}</button></section>}
           <CampaignIdentityPanel state={state} compact onAdopt={(id) => { if (session.adoptAmbition(id)) setRevision((value) => value + 1); }}/>
           <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
         </>}
