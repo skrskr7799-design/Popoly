@@ -487,11 +487,12 @@ test('living world: autonomous rival evidence and persistence',async({page})=>{
  await expect(panel).toContainText('Kestrel Compute');
  await expect(panel).toContainText('Financial reserves and internal strategy remain confidential');
  await expect(panel).not.toContainText(/\$[\d,]+/);
- const before=await panel.innerText();
+ const before=await panel.textContent();
+ expect(before).not.toBeNull();
  await page.getByTestId('campaign-save').click();
  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
  await page.getByTestId('campaign-archive').click();
  await page.getByRole('button',{name:'Reload',exact:true}).click();
  await page.getByTestId('nav-markets').click();
- await expect(page.getByTestId('rival-economy-signals')).toHaveText(before);
+ await expect.poll(()=>page.getByTestId('rival-economy-signals').textContent()).toBe(before);
 });
