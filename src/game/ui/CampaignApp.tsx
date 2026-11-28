@@ -141,6 +141,7 @@ function QuarterReportPanel({ report, state, onOpenCorporation }: { report: Quar
       })}
     </div>}
     {report.contractNegotiations?.map((item) => <div className="pop-report-line" key={item.contractId}><Activity size={15} /> Contract offer {item.contractId}: {gameText(item.status)} — {gameText(item.message)}</div>)}
+    {report.bankingPolicies?.map(p=><div className="pop-report-line" key={p.lenderId}><Banknote size={15}/>{state.organizations.find(o=>o.id===p.lenderId)?.name??p.lenderId} · {gameText('Base quarterly lending rate')} {(p.baseQuarterlyInterestRate*100).toFixed(2)}% · {gameText('Minimum borrower score')} {p.minimumCreditScore}</div>)}
     {report.creditDecisions?.map((item, index) => <div className="pop-report-line" key={`${item.lenderId}-${index}`}><Banknote size={15} /> Credit decision: {gameText(item.status)} — {gameText(item.reason)}</div>)}
     {report.debtArrears?.map((item) => <div className="pop-report-line" key={item.debtId}><CircleAlert size={15} /> Debt arrears {item.debtId}: {money(item.totalArrearsCents)} · {item.status}</div>)}
     {report.covenantUpdates?.map((item) => <div className="pop-report-line" key={item.debtId}><ShieldCheck size={15} /> Covenant {item.debtId}: {gameText(item.status)} · DSCR {item.debtServiceCoverage.toFixed(2)}×{item.reasons.length ? ` · ${gameText(item.reasons.join('; '))}` : ''}</div>)}
