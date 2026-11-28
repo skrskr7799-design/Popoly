@@ -918,3 +918,26 @@ Object.assign(ru, {
   "Emergency investment is suspended during administration.": "Экстренные инвестиции приостановлены на период внешнего управления.",
   "Equipment disruption state or response timing is invalid.": "Некорректное состояние сбоя поставки или срок решения.",
 });
+
+Object.assign(ru, {
+  "ALTERNATIVE SUPPLY": "АЛЬТЕРНАТИВНЫЕ ПОСТАВКИ",
+  "Equipment procurement market": "Рынок закупок оборудования",
+  "Choose at most one complete supplier lot. Quotes expire at quarter end; other buyers reserve part of each supplier's stock.": "Выберите не более одной целой партии поставщика. Предложения истекают в конце квартала; часть оборудования зарезервирована другими покупателями.",
+  "An alternative equipment order is already in progress.": "Заказ у альтернативного поставщика уже выполняется.",
+  "No eligible procurement quotes this quarter.": "В этом квартале доступных предложений нет.",
+  "Offer expires this quarter": "Предложение истекает в этом квартале",
+  "Available equipment": "Доступный объём оборудования",
+  "Reserved by other buyers": "Зарезервировано другими покупателями",
+  "Price per MW-eq": "Цена за МВт-экв.",
+  "Total purchase price": "Стоимость всей партии",
+  "Delivery": "Поставка",
+  "Select supplier offer": "Выбрать предложение поставщика",
+  "Paid on commitment; commissioned equipment increases only on delivery. Other capacity limits still apply.": "Оплата при подтверждении заказа. Мощность оборудования увеличится только после поставки. Другие ограничения мощностей сохраняются.",
+  "PROCUREMENT HISTORY": "ИСТОРИЯ ЗАКУПОК",
+  "Alternative procurement": "Альтернативная закупка",
+  "Alternative equipment ordered": "Оборудование заказано у альтернативного поставщика",
+  "Alternative equipment commissioned": "Оборудование альтернативного поставщика введено в эксплуатацию",
+  "Procurement quote is expired, unavailable or restricted.": "Предложение поставщика истекло, недоступно или ограничено.",
+  "Procurement order does not match its issued quote or valid lifecycle.": "Заказ не соответствует исходному предложению или допустимому состоянию.",
+  "Only one alternative procurement order may be outstanding.": "Одновременно может выполняться только один альтернативный заказ.",
+});
