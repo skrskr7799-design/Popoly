@@ -1,3 +1,4 @@
+import { changeAllianceTrust } from './strategicAlliance';
 import type {GameState,ValidationIssue} from '../domain/types';
 import type {QuarterReport} from './quarterReport';
 import {moneyFromCents} from '../domain/money';
@@ -19,19 +20,8 @@ function closeStory(s:GameState,action:PressAction){
  const row=pendingPress(s)!,company=org(s,'nodeworks')!,a=customer(s)!,e=effects[action],before=company.reputation,trust=a.hiddenMetrics.relationshipScore??65;
  if(e.cost){const auditor=org(s,AUDITOR_ID)!;company.cashCents=moneyFromCents(company.cashCents-e.cost);auditor.cashCents=moneyFromCents(auditor.cashCents+e.cost);}
  company.reputation=clamp(before+e.reputation);
- const score=clamp(trust+e.trust);a.hiddenMetrics.relationshipScore=score;a.hiddenMetrics.customerSatisfaction=score;
- // Reprice the customer's private willingness to pay, not existing contracts.
- const metrics=a.hiddenMetrics,factor=Math.max(.9,Math.min(1.06,1+(score-65)*.0015));
- for(const c of s.operatingCompanies.find(c=>c.organizationId==='nodeworks')?.contracts??[]){
-  if(c.customerId!=='asterion-ai'||c.flexibility!=='contracted')continue;
-  const max=metrics['baseRenewalMaxPrice:'+c.id]??metrics['renewalMaxPrice:'+c.id]??c.priceCentsPerMWQuarter;
-  const min=metrics['baseRenewalMinVolume:'+c.id]??metrics['renewalMinVolume:'+c.id]??c.minimumWorkloadMW??c.workloadMW;
-  metrics['baseRenewalMaxPrice:'+c.id]=max;metrics['baseRenewalMinVolume:'+c.id]=min;
-  metrics['renewalMaxPrice:'+c.id]=Math.round(max*factor);
-  metrics['renewalMinVolume:'+c.id]=Math.max(Math.max(0,min-.5),Math.min(c.workloadMW,min+(65-score)*.025));
- }
- const base=metrics.baseMaxFlexiblePriceCentsPerMWQuarter??metrics.maxFlexiblePriceCentsPerMWQuarter??44_000_000;
- metrics.baseMaxFlexiblePriceCentsPerMWQuarter=base;metrics.maxFlexiblePriceCentsPerMWQuarter=Math.round(base*factor);
+ changeAllianceTrust(s,e.trust);
+ const score=a.hiddenMetrics.relationshipScore??65;
  row.response={quarter:s.quarter,action,costCents:e.cost,reputationBefore:before,reputationAfter:company.reputation,trustBefore:trust,trustAfter:score};
 }
 export function executePress(s:GameState,quarter:number,action:PressAction):PressResult{
