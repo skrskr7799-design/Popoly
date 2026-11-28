@@ -1,3 +1,4 @@
+import { CharacterDossiers } from './CharacterDossiers';
 import { gameText } from '../../i18n/game';
 import {
   Activity, Clock3, Cpu, Factory,
@@ -188,6 +189,7 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
       </div>
     </section>
 
+    <CharacterDossiers state={state}/>
     <section className="pop-market-intelligence">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("INFORMATION QUALITY")}</span><h2>{gameText("Intelligence desk")}</h2></div>

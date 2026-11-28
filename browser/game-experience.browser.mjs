@@ -118,3 +118,30 @@ test('monthly world dilemma: selected response survives reload and appears in ch
   }
   expect(observed, 'At least one authored dilemma in the guided opening for seed 2035').toBe(true);
 });
+
+
+test('character dossiers: observed memory and estimates survive campaign reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await page.getByTestId('nav-markets').click();
+  const roster = page.getByTestId('character-dossiers');
+  await expect(roster.locator('.pop-character-roster button')).toHaveCount(8);
+  await page.getByTestId('character-daniel-crow').click();
+  await expect(page.getByTestId('character-detail')).toContainText('No recorded interactions yet.');
+  await page.getByTestId('review-turn').click();
+  await page.getByTestId('confirm-turn').click();
+  for (let i = 0; i < 3; i++) await page.getByTestId('advance-month').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+  await page.getByTestId('nav-markets').click();
+  await page.getByTestId('character-daniel-crow').click();
+  await expect(page.getByTestId('character-detail')).toContainText('Contracted service delivered');
+  await expect(page.getByTestId('character-detail')).toContainText('May favor continued commercial cooperation');
+  await page.getByTestId('campaign-save').click();
+  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await page.getByTestId('nav-markets').click();
+  await page.getByTestId('character-daniel-crow').click();
+  await expect(page.getByTestId('character-detail')).toContainText('Contracted service delivered');
+  await expect(page.getByTestId('character-detail')).not.toContainText('relationshipScore');
+});

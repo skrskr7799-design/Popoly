@@ -1,3 +1,4 @@
+import { validateCharacterMemory } from '../systems/characters';
 import { validateDilemmaHistory } from '../systems/dilemmas';
 import { quotesForQuarter } from '../systems/procurementMarket';
 import type { GameState, ValidationIssue } from './types';
@@ -564,6 +565,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state));
   return issues;
 }

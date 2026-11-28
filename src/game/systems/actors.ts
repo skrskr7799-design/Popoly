@@ -1,3 +1,4 @@
+import { customerRelationshipDelta, kestrelPolicy, kestrelTenderBenchmark } from './characters';
 import { moneyFromCents } from '../domain/money';
 import type { ActorState, GameState, RegionalMarketState, ServiceContract } from '../domain/types';
 import { calculateEffectiveCapacityMW, calculateOperatingQuarter, type FulfilledContract } from './economy';
@@ -45,7 +46,7 @@ function updateAsterionRelationship(
     contract.workloadMW - (result?.deliveredMW ?? 0) > 0.25);
   const previousScore = actor.hiddenMetrics.relationshipScore ?? 65;
   const relationshipScore = Math.max(0, Math.min(100,
-    previousScore + (breached ? -6 : materiallyUnderdelivered ? -4 : 1.25)));
+    previousScore + customerRelationshipDelta(breached, materiallyUnderdelivered, actor.hiddenMetrics.slaBreachStreak ?? 0)));
   const breachStreak = breached ? (actor.hiddenMetrics.slaBreachStreak ?? 0) + 1 : 0;
   const metrics: Record<string, number> = { ...actor.hiddenMetrics, relationshipScore, customerSatisfaction: relationshipScore, slaBreachStreak: breachStreak };
 
@@ -137,20 +138,17 @@ function updateActor(
   }
 
   if (actorId === 'kestrel-compute') {
-    const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
-    const nodeworksPrice = nodeworks?.contracts.find((contract) => contract.flexibility === 'flexible')?.priceCentsPerMWQuarter;
-    const capacity = metrics.effectiveCapacityMW ?? metrics.effectiveCapacityMinMW ?? 0;
-    const workload = metrics.currentWorkloadMW ?? metrics.deliveredWorkloadMaxMW ?? 0;
-    const utilization = capacity > 0 ? workload / capacity : 1;
+    const policy = kestrelPolicy(state, actor);
+    const utilization = policy.utilization;
     const currentPrice = metrics.priceCentsPerMWQuarter ?? 40_500_000;
     let revisedPrice = currentPrice;
 
     // Kestrel competes aggressively while it has room to sell, but protects
     // margin when its own fleet is close to full utilization.
-    if (nodeworksPrice && utilization < 0.85 && capacity - workload >= 3) {
-      const target = nodeworksPrice * (0.965 + roll * 0.015);
+    if (policy.commercial === 'win-customers') {
+      const target = policy.marketPriceCents * (1 - policy.discount + roll * 0.015);
       revisedPrice = Math.round(Math.max(38_000_000, Math.min(46_000_000, target)));
-    } else if (utilization >= 0.9) {
+    } else if (policy.commercial === 'protect-margin') {
       revisedPrice = Math.round(Math.min(46_000_000, currentPrice * (1.005 + roll * 0.01)));
     }
 
@@ -195,7 +193,7 @@ function updateActor(
             : 'Kestrel Compute completed construction but its expansion is waiting for firm grid capacity.',
         });
       }
-    } else if (roll < 0.3) {
+    } else if (roll < kestrelPolicy(state, actor).expansionChance) {
       const market = state.regionalMarkets[0];
       const deliveryQuarter = state.quarter + 2;
       const reserved = state.equipmentOrders
@@ -258,7 +256,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   const discount = 0.04 + roll * 0.025;
   return {
     providerId: 'kestrel-compute',
-    offeredPriceCentsPerMWQuarter: Math.round(contract.priceCentsPerMWQuarter * (1 - discount)),
+    offeredPriceCentsPerMWQuarter: Math.round(kestrelTenderBenchmark(contract) * (1 - discount)),
     offeredWorkloadMW: contract.workloadMW,
   };
 }
