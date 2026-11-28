@@ -2,7 +2,7 @@ import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import {hasVotingControl} from './corporateOwnership';
 
-export const RESEARCH_COST=60_000_000, DEPLOYMENT_COST=25_000_000, EXTERNAL_LICENSE_COST=55_000_000, PATENT_LICENSE_COST=18_000_000;
+export const RESEARCH_COST=60_000_000, DEPLOYMENT_COST=25_000_000, EXTERNAL_LICENSE_COST=55_000_000, PATENT_LICENSE_COST=10_000_000;
 export const RESEARCH_SUPPLIER='silicon-vein', RESEARCH_OWNER='nodeworks', LICENSEE='vela-edge';
 export type ResearchAction='launch-research'|'deploy-patent'|'license-external';
 export interface ResearchProject {startQuarter:number;dueQuarter:number;completedQuarter?:number}
