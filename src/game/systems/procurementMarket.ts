@@ -1,3 +1,4 @@
+import { currentResourceQuote, type ResourceQuote } from './resourceEconomy';
 import { moneyFromCents } from '../domain/money';
 import type { GameState, ProcurementOrder, ValidationIssue } from '../domain/types';
 
@@ -30,18 +31,20 @@ function roll(seed: number, quarter: number, id: string): number {
  * External reservations model competing buyers, not additional simulated firms.
  * Quotes are all-or-nothing, valid for the issuing quarter, and reproducible
  * from public terms, the campaign seed and time; no reroll on save/reload. */
-export function quotesForQuarter(seed: number, quarter: number): ProcurementQuote[] {
+export function quotesForQuarter(seed: number, quarter: number, resource?: ResourceQuote): ProcurementQuote[] {
   if (quarter < 9 || (quarter - 9) % 3 !== 0) return [];
   return PROCUREMENT_SUPPLIERS.flatMap((supplier): ProcurementQuote[] => {
     const draw = roll(seed, quarter, supplier.id);
-    const externalReservationsMW = (draw % 4) * 2;
-    const quantityMWEquivalent = Math.max(0, supplier.capacity - externalReservationsMW);
+    const totalStockMW = Math.max(0,supplier.capacity-(resource?.stockReductionMW??0));
+    const externalReservationsMW = Math.min(totalStockMW,(draw % 4) * 2);
+    const quantityMWEquivalent = Math.max(0, totalStockMW - externalReservationsMW);
     if (!quantityMWEquivalent) return [];
-    const unitPrice = Math.round(supplier.unitPriceCents * (100 + ((draw >>> 8) % 11) - 5) / 100);
+    const basePrice = Math.round(supplier.unitPriceCents * (100 + ((draw >>> 8) % 11) - 5) / 100);
+    const unitPrice = Math.round(basePrice*(resource?.unitPriceIndexBps??10000)/10000);
     return [{
       id: `${supplier.id}-tender-q${quarter}`, supplierId: supplier.id, supplierName: supplier.name,
       offeredQuarter: quarter, deliveryQuarter: quarter + supplier.lead,
-      totalStockMW: supplier.capacity, externalReservationsMW, quantityMWEquivalent,
+      totalStockMW, externalReservationsMW, quantityMWEquivalent,
       costCents: moneyFromCents(unitPrice * quantityMWEquivalent),
     }];
   });
@@ -51,7 +54,7 @@ export function getProcurementQuotes(state: GameState): ProcurementQuote[] {
   const company = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   if (!company || company.status === 'administration' || company.status === 'liquidated' ||
       (state.procurementOrders ?? []).some((item) => item.status === 'ordered' || item.acceptedQuarter === state.quarter)) return [];
-  return quotesForQuarter(state.seed, state.quarter);
+  return quotesForQuarter(state.seed, state.quarter, currentResourceQuote(state));
 }
 
 export function validateProcurementCommand(state: GameState, quoteId: string | undefined): ValidationIssue[] {

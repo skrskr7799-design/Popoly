@@ -1,3 +1,4 @@
+import { ResourceEconomyPanel } from './ResourceEconomyPanel';
 import { TechnologyResearchPanel } from './TechnologyResearchPanel';
 import type { ResearchAction } from '../systems/technologyResearch';
 import { EnergyMarketPanel } from './EnergyMarketPanel';
@@ -14,7 +15,7 @@ import type { GameState, IntelligenceEstimate, KnowledgeClass } from '../domain/
 import type { QuarterReport } from '../systems/quarterReport';
 import { formatMoney, formatPercent, formatQuarter } from './format';
 
-type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void };
+type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void; onInvestFactory:(q:number)=>void };
 
 const SUBJECTS: Record<string, { role: string; description: string; mark: string }> = {
   'asterion-ai': { role: 'ANCHOR CUSTOMER', description: 'AI compute demand and supplier strategy', mark: 'AA' },
@@ -95,7 +96,7 @@ function ActorCard({ subjectId, estimates, quarter, organizations }: {
   </article>;
 }
 
-export function MarketsOverview({ state, report, activityReport, onTrade, onEnergy, onResearch }: Props) {
+export function MarketsOverview({ state, report, activityReport, onTrade, onEnergy, onResearch, onInvestFactory }: Props) {
   const market = state.regionalMarkets[0];
   const powerUtilization = market && market.availablePowerMW > 0
     ? market.committedPowerMW / market.availablePowerMW : 0;
@@ -121,6 +122,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
   return <div className="pop-markets">
     <EnergyMarketPanel state={state} report={report} onAction={onEnergy}/>
     <TechnologyResearchPanel state={state} report={report} onAction={onResearch}/>
+    <ResourceEconomyPanel state={state} onInvest={onInvestFactory}/>
     <CapitalMarketPanel state={state} onTrade={onTrade}/>
     <section className="pop-markets-hero">
       <div className="pop-markets-hero-copy">
