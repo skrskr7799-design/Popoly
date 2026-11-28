@@ -121,6 +121,10 @@ export function isGameStateShape(value: unknown): value is GameState {
   if (!state.projects.every((item) => isString(item.id) && isString(item.initiativeId) &&
       isNumber(item.startedQuarter) && isNumber(item.remainingQuarters) &&
       isNumber(item.leadershipCost) && isNumber(item.initialCostCents))) return false;
+  if (state.procurementOrders !== undefined && (!Array.isArray(state.procurementOrders) ||
+    !state.procurementOrders.every((item) => isRecord(item) && isString(item.id) && isString(item.supplierId) &&
+      isString(item.buyerId) && isNumber(item.quantityMWEquivalent) && isNumber(item.costCents) &&
+      isNumber(item.acceptedQuarter) && isNumber(item.deliveryQuarter) && isString(item.status)))) return false;
   if (!state.equipmentOrders.every((item) => isString(item.id) && isString(item.buyerId) &&
       isNumber(item.quantityMWEquivalent) && isNumber(item.placedQuarter) &&
       isNumber(item.deliveryQuarter) && isString(item.status) &&

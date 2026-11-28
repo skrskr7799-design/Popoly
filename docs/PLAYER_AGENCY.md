@@ -52,10 +52,20 @@ Simulation version 0.3.0 accepts 0.1.0 and 0.2.0 saves; schema remains 1. Existi
 
 Browser acceptance: reach an eligible Q9+ order, receive interruption, save and restore, compare waiting versus freight in two branches of the same save, verify project timing, cash bridge, shared budget, RU/EN and history. CI must cover seeded generation, actual quarter announcement, both outcomes, atomic invalid commands, malformed state, administration and persistence.
 
-## Next increment (proposed)
+## PA-06 — Dynamic World Events II: competing supplier market (implemented; validation pending)
 
-PA-06: independent alternative equipment suppliers and binding emergency procurement/customer tenders, multi-event chains, differentiated counterparties and broader event content. The current alternate freight route is not a separately simulated manufacturer or new market.
+Two external equipment suppliers, Helix Systems and Orion Fabrication, now publish independent spot-market lots every third sandbox quarter (Q9, Q12, ...). Helix offers up to 6 MW-equivalent at a higher unit price with one-quarter lead; Orion up to 8 MW-equivalent at a lower unit price with two-quarter lead. Seeded external reservations (0, 2, 4 or 6 MW-equivalent) remove stock from each lot, and quoted prices vary by up to 5%. A fully reserved supplier makes no offer. Terms are deterministic, exact, public and expire at quarter end. The external bookings model aggregate competing buyers; they do not simulate their individual balance sheets or actions.
+
+One complete lot can be accepted in a quarter and only one alternative order may be outstanding. New orders are disabled in administration/liquidation. Quotes reserve one leadership unit and their full purchase price from Meridian's opening cash alongside initiatives, emergency freight, and voluntary debt repayments. Payment uses the existing holding investment bridge, not NodeWorks' own cash; external vendors are not tracked as ledger counterparties, consistent with the original scenario procurement. No capacity is credited on payment. On delivery, only commissioned equipment rises; installed, grid and operating ceilings remain binding. Supplier stock is separate from the original Silicon Vein factory pool. No replacement of existing orders, no automatic purchases or additional disruption rolls on these lots.
+
+The accepted order's identity, supplier, amount, price, acceptance/delivery quarter and lifecycle are authoritative and persist. Pending orders commission once, or are cancelled without refund on liquidation (prepaid outside-market cost is a sunk expense under this scenario). An order already contracted may arrive during administration. Invariants reproduce quoted terms using the original seed/quarter, prohibit duplicated orders and concurrent active orders, and verify lifecycle. This couples the saved order to the versioned quote formula: future price/balance changes need an explicit compatibility plan.
+
+Simulation version 0.4.0 reads 0.1.0–0.3.0 saves (schema 1); older builds must not continue 0.4.0 saves. UI presents available and externally reserved stock, unit/lot cost, delivery timing and history, and includes the procurement cost in both planning views. The eight focused tests cover quote variation, competition, both delivery paths, exact ledger payment, deterministic resolution, invalid responses, insolvency and storage. Browser acceptance remains pending: compare both offers, switch/deselect, validate budgets, save/reload pending order, inspect delivery and capacity, and check both languages.
+
+## Remaining world-event scope
+
+This is a bounded procurement market, not full autonomous supplier companies or an unrestricted auction engine. Customer tenders, supplier balance sheets, negotiated quantities, multi-event narratives and broader industries remain later work. Before the Game Experience redesign, validate the two existing event families and their UI navigation.
 
 ## Scope boundaries
 
-PA-01 through PA-05 implement the first bounded world event family, not a general multi-industry world event system. Additional industries, acquisitions, and political systems remain outside this scope. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
+PA-01 through PA-06 implement bounded logistics and alternative procurement markets, not a general multi-industry world event system. Additional industries, acquisitions, and political systems remain outside this scope. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.

@@ -1,4 +1,5 @@
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
+import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
 import { moneyFromCents } from '../domain/money';
 import type { GameState, StrategicProjectState, TurnaroundActionId, ValidationIssue } from '../domain/types';
@@ -89,6 +90,7 @@ export interface ContractRenewalCommand {
 
 export interface QuarterCommands {
   expediteEquipmentOrderIds?: string[];
+  acceptProcurementQuoteId?: string;
   workloadDecisions?: WorkloadDecision[];
   /** One-time operating-cost and capacity restructuring actions. */
   turnaroundActions?: TurnaroundActionCommand[];
@@ -625,6 +627,9 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
   issues.push(...validateExpediteCommands(state, expediteIds));
   leadershipCommitted += expediteIds.length * EXPEDITE_LEADERSHIP;
   cashCommitted += expediteIds.length * EXPEDITE_COST_CENTS;
+  issues.push(...validateProcurementCommand(state, commands.acceptProcurementQuoteId));
+  const procurementQuote = getProcurementQuotes(state).find((item) => item.id === commands.acceptProcurementQuoteId);
+  if (procurementQuote) { leadershipCommitted += PROCUREMENT_LEADERSHIP; cashCommitted += procurementQuote.costCents; }
   const turnaroundLeadership = (commands.turnaroundActions ?? []).length;
   if (leadershipCommitted + turnaroundLeadership > state.holding.leadershipCapacityPerQuarter) {
     issues.push(issue('command.leadership_exceeded', `Initiatives and turnaround actions require ${leadershipCommitted + turnaroundLeadership} leadership units; only ${state.holding.leadershipCapacityPerQuarter} are available.`));
@@ -815,8 +820,9 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const decisions = commands.workloadDecisions ?? [];
     const launches = commands.launchInitiatives ?? [];
     const definitions = launches.map((id) => getInitiativeDefinition(id)!);
-    const leadershipCommitted = definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
-    const cashCommitted = definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
+    const procurementQuote = getProcurementQuotes(state).find((item) => item.id === commands.acceptProcurementQuoteId);
+    const leadershipCommitted = (procurementQuote ? PROCUREMENT_LEADERSHIP : 0) + definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
+    const cashCommitted = (procurementQuote?.costCents ?? 0) + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
 
     const decisionByCompany = new Map(decisions.map((decision) => [decision.companyId, decision.desiredWorkloadMW]));
     let candidate: GameState = {
@@ -941,7 +947,10 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     for (const project of completed) candidate = applyProjectEffect(candidate, project);
 
+    const procurement = resolveProcurement(candidate, commands.acceptProcurementQuoteId);
+    candidate = procurement.state;
     const report = buildQuarterReport(candidate);
+    if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
     if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
     for (const debt of candidate.debts) {
       if (debt.acceleratedAtQuarter === candidate.quarter) accelerationLines.push({

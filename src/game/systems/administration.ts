@@ -226,6 +226,8 @@ export function liquidateAdministration(
         capacity: { installedITMW: 0, gridAllocationMW: 0, commissionedEquipmentMW: 0, operationalLimitMW: 0, reliability: 0 },
         contracts: [],
       } : item),
+    ...(state.procurementOrders ? { procurementOrders: state.procurementOrders.map((order) =>
+      order.buyerId === entityId && order.status === 'ordered' ? { ...order, status: 'cancelled' as const } : order) } : {}),
     equipmentOrders: state.equipmentOrders.map((order) => {
       if (order.buyerId !== entityId || order.status !== 'reserved') return order;
       // A pending freight decision is no longer actionable after liquidation.

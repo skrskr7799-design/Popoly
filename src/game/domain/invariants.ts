@@ -1,3 +1,4 @@
+import { quotesForQuarter } from '../systems/procurementMarket';
 import type { GameState, ValidationIssue } from './types';
 
 const isFiniteNonNegative = (value: number): boolean =>
@@ -407,6 +408,27 @@ export function validateGameState(state: GameState): ValidationIssue[] {
       issues.push({ code: 'equipment.order_invalid', message: 'Equipment order contains an invalid buyer, quantity, schedule, or status.', entityId: order.id });
     }
   }
+  const procurementIds = new Set<string>();
+  const procurementQuarters = new Set<number>();
+  let activeProcurement = 0;
+  for (const order of state.procurementOrders ?? []) {
+    const quote = quotesForQuarter(state.seed, order.acceptedQuarter).find((item) => item.id === order.id);
+    if (!quote || procurementIds.has(order.id) || procurementQuarters.has(order.acceptedQuarter) ||
+        order.buyerId !== 'nodeworks' || !state.operatingCompanies.some((company) => company.organizationId === order.buyerId) ||
+        order.supplierId !== quote.supplierId || order.quantityMWEquivalent !== quote.quantityMWEquivalent ||
+        order.costCents !== quote.costCents || order.deliveryQuarter !== quote.deliveryQuarter ||
+        !Number.isInteger(order.acceptedQuarter) || order.acceptedQuarter >= state.quarter ||
+        !['ordered', 'delivered', 'cancelled'].includes(order.status) ||
+        (order.status === 'ordered' && order.deliveryQuarter < state.quarter) ||
+        (order.status === 'delivered' && order.deliveryQuarter >= state.quarter) ||
+        (order.status === 'cancelled' && !state.operatingCompanies.some((company) => company.organizationId === order.buyerId && company.status === 'liquidated'))) {
+      issues.push({ code: 'procurement.order_invalid', message: 'Procurement order does not match its issued quote or valid lifecycle.', entityId: order.id });
+    }
+    procurementIds.add(order.id);
+    procurementQuarters.add(order.acceptedQuarter);
+    if (order.status === 'ordered') activeProcurement += 1;
+  }
+  if (activeProcurement > 1) issues.push({ code: 'procurement.concurrent_orders', message: 'Only one alternative procurement order may be outstanding.' });
   const equipmentMarket = state.regionalMarkets[0];
   if (equipmentMarket) {
     const reservedByQuarter = new Map<number, number>();
