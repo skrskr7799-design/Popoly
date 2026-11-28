@@ -984,3 +984,5 @@ Object.assign(ru, {
   "Utilization": "Загрузка",
   "Signals": "Сигналы",
 });
+
+Object.assign(ru, { "Current quarter estimate": "Оценка текущего квартала" });
