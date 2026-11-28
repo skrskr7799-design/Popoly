@@ -5,7 +5,7 @@ import {energyEfficiency,researchOptions,type ResearchAction} from '../systems/t
 import {gameText} from '../../i18n/game';
 import {formatMoney,formatQuarter,formatPercent} from './format';
 
-const labels:Record<ResearchAction,string>={'launch-research':'Commission proprietary research','deploy-patent':'Deploy proprietary technology','license-external':'License external technology'};
+const labels:Record<ResearchAction,string>={'launch-research':'Commission proprietary research','deploy-patent':'Deploy proprietary technology','license-external':'License external technology','offer-license':'Offer nonexclusive patent license'};
 export function TechnologyResearchPanel({state,report,onAction}:{state:GameState;report:QuarterReport;onAction:(q:number,a:ResearchAction)=>void}){
  const [choice,setChoice]=useState<ResearchAction|null>(null);
  const t=state.technologyResearch;if(!t)return null;
@@ -24,16 +24,17 @@ export function TechnologyResearchPanel({state,report,onAction}:{state:GameState
     <p>{gameText('Target milestone')}: {formatQuarter(project.dueQuarter)}</p>
     {project.completedQuarter!==undefined&&<p>{gameText('Patent owner')}: NodeWorks · {formatQuarter(project.completedQuarter)}</p>}
     {t.deployedQuarter!==undefined&&<p>{gameText('Proprietary technology deployed')} · {formatQuarter(t.deployedQuarter)}</p>}
+    {t.offerQuarter!==undefined&&t.licenseQuarter===undefined&&<p>{gameText('Patent license offered; awaiting a funded buyer')} · {formatQuarter(t.offerQuarter)}</p>}
     {t.licenseQuarter!==undefined&&<p>{gameText('Nonexclusive patent license')}: Vela Edge Systems · {formatQuarter(t.licenseQuarter)}</p>}
   </article>}
   {t.externalQuarter!==undefined&&<p data-testid="external-technology-installed">{gameText('External technology deployed')} · {formatQuarter(t.externalQuarter)}</p>}
   {options.map(o=><div className="pop-identity-goal" key={o.action}><strong>{gameText(labels[o.action])}</strong>
-    <small>{formatMoney(o.costCents)} · {gameText(o.action==='launch-research'?'Two-quarter research target; possible one-quarter delay':o.action==='deploy-patent'?'12% reduction in energy consumption':'Immediate 8% reduction in energy consumption')}</small>
+    <small>{formatMoney(o.costCents)} · {gameText(o.action==='offer-license'?'Allow Vela to buy the technology for USD 100k':o.action==='launch-research'?'Two-quarter research target; possible one-quarter delay':o.action==='deploy-patent'?'12% reduction in energy consumption':'Immediate 8% reduction in energy consumption')}</small>
     {o.available?<button type="button" className="pop-secondary-button" data-testid={'research-action-'+o.action} onClick={()=>setChoice(o.action)}>{gameText('Review transaction')}</button>:<small>{gameText(o.reason)}</small>}
   </div>)}
   {selected?.available&&<article className="pop-identity-profile" data-testid="research-preview">
     <h3>{gameText(labels[selected.action])}</h3>
-    <p>NodeWorks → Silicon Vein · {formatMoney(selected.costCents)}</p>
+    <p>{selected.action==='offer-license'?gameText('No upfront payment. A funded license sale helps another operator reduce costs.'):<>NodeWorks → Silicon Vein · {formatMoney(selected.costCents)}</>}</p>
     <p>{gameText('The decision uses actual operating cash. Research does not reduce energy consumption before deployment.')}</p>
     <button type="button" className="pop-primary" data-testid="confirm-research" onClick={()=>{onAction(state.quarter,selected.action);setChoice(null);}}>{gameText('Confirm technology decision')}</button>
     <button type="button" className="pop-secondary-button" onClick={()=>setChoice(null)}>{gameText('Cancel')}</button>
