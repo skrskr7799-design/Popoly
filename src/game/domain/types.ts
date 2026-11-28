@@ -256,7 +256,19 @@ export interface CreditorWorkout {
   resolutionNote?: string;
 }
 
+/** Contracted spot-market equipment purchase; independent of Silicon Vein's factory pool. */
+export interface ProcurementOrder {
+  id: string;
+  supplierId: 'helix-systems' | 'orion-fabrication';
+  buyerId: EntityId;
+  quantityMWEquivalent: number;
+  costCents: MoneyCents;
+  acceptedQuarter: number;
+  deliveryQuarter: number;
+  status: 'ordered' | 'delivered' | 'cancelled';
+}
 export interface GameState {
+  procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
   organizations: Organization[]; ownership: OwnershipStake[]; debts: DebtInstrument[];
   holding: HoldingState; operatingCompanies: OperatingCompanyState[];
