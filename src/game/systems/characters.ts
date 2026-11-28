@@ -18,12 +18,12 @@ const profiles: readonly Profile[] = [
 ];
 const profile = (id: CharacterId) => profiles.find((entry) => entry.id === id)!;
 
-export type MemoryKind = 'service-kept' | 'service-shortfall' | 'sla-breach' | 'commercial-revision' |
+export type MemoryKind = 'service-kept' | 'service-shortfall' | 'sla-breach' | 'commercial-revision' | 'margin-protection' |
   'expansion-started' | 'expansion-completed' | 'expansion-delayed' | 'grid-price' | 'grid-review' |
   'equipment-booked' | 'shipment-delayed' | 'shipment-rescued' | 'credit-offered' | 'credit-declined' |
   'loan-accepted' | 'renewal-accepted' | 'renewal-countered' | 'renewal-rejected' | 'project-completed';
 export interface CharacterMemory { characterId: CharacterId; quarter: number; kind: MemoryKind }
-const kinds: readonly MemoryKind[] = ['service-kept','service-shortfall','sla-breach','commercial-revision',
+const kinds: readonly MemoryKind[] = ['service-kept','service-shortfall','sla-breach','commercial-revision','margin-protection',
   'expansion-started','expansion-completed','expansion-delayed','grid-price','grid-review','equipment-booked',
   'shipment-delayed','shipment-rescued','credit-offered','credit-declined','loan-accepted','renewal-accepted',
   'renewal-countered','renewal-rejected','project-completed'];
@@ -42,7 +42,7 @@ export function kestrelPolicy(state: GameState, actor: ActorState) {
     commercial, utilization,
     marketPriceCents: Math.round(41_500_000 * energyFactor),
     discount: 0.035 * traits.pricePressure / 80,
-    expansionChance: 0.3 * traits.ambition / 90 * traits.riskTolerance / 70,
+    expansionChance: ((market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 0.3 : 0.12) * traits.ambition / 90 * traits.riskTolerance / 70,
     expansion: (actor.hiddenMetrics.expansionPipelineQuarters ?? 0) > 0 ? 'finish-pipeline' :
       (market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 'seek-expansion' : 'constrained-expansion',
   } as const;
@@ -77,7 +77,7 @@ export function recordCharacterMemories(opening: GameState, candidate: GameState
   }
   for (const action of report.actorActions ?? []) {
     if (action.actorId === 'kestrel-compute') {
-      if (action.kind === 'competitor-commercial-terms') add('mara-voss', 'commercial-revision');
+      if (action.kind === 'competitor-commercial-terms') add('mara-voss', action.summary.includes('available capacity tightened') ? 'margin-protection' : 'commercial-revision');
       if (action.kind === 'capacity-expansion-started') add('mara-voss', 'expansion-started');
       if (action.kind === 'capacity-expansion-completed') add('mara-voss', 'expansion-completed');
       if (['capacity-expansion-delayed','equipment-procurement-delayed','equipment-delivery-delayed'].includes(action.kind)) add('mara-voss', 'expansion-delayed');
@@ -104,7 +104,7 @@ export function recordCharacterMemories(opening: GameState, candidate: GameState
 
 const labels: Record<MemoryKind,string> = {
   'service-kept':'Contracted service delivered', 'service-shortfall':'Contracted service fell short', 'sla-breach':'Service reliability obligation breached',
-  'commercial-revision':'Revised commercial terms', 'expansion-started':'Started capacity expansion', 'expansion-completed':'Completed capacity expansion',
+  'commercial-revision':'Revised commercial terms', 'margin-protection':'Protected pricing under capacity pressure', 'expansion-started':'Started capacity expansion', 'expansion-completed':'Completed capacity expansion',
   'expansion-delayed':'Expansion constrained', 'grid-price':'Adjusted regional energy price', 'grid-review':'Opened regulatory review',
   'equipment-booked':'Accepted equipment reservation', 'shipment-delayed':'Shipment delayed', 'shipment-rescued':'Alternative freight secured',
   'credit-offered':'Issued credit offer', 'credit-declined':'Declined credit request', 'loan-accepted':'Loan agreement accepted',
@@ -120,11 +120,12 @@ export interface PublicCharacterDossier {
 export function getPublicCharacters(state: GameState): PublicCharacterDossier[] {
   return profiles.filter((entry) => state.organizations.some((org) => org.id === entry.organizationId)).map((entry) => {
     const memories = (state.characterMemory ?? []).filter((memory) => memory.characterId === entry.id).slice().reverse();
-    const evidence = entry.id === 'mara-voss' ? memories.find((memory) => ['commercial-revision','expansion-started','expansion-completed','expansion-delayed'].includes(memory.kind)) :
+    const evidence = entry.id === 'mara-voss' ? memories.find((memory) => ['commercial-revision','margin-protection','expansion-started','expansion-completed','expansion-delayed'].includes(memory.kind)) :
       entry.id === 'daniel-crow' ? memories.find((memory) => ['sla-breach','service-shortfall','service-kept'].includes(memory.kind)) : undefined;
     let signal: PublicCharacterDossier['signal'];
     if (evidence) {
       const label = evidence.kind === 'commercial-revision' ? 'May seek additional customer volume' :
+        evidence.kind === 'margin-protection' ? 'May protect margins instead of pursuing volume' :
         evidence.kind === 'expansion-started' || evidence.kind === 'expansion-completed' ? 'May prioritize capacity growth' :
         evidence.kind === 'expansion-delayed' ? 'May focus on resource constraints' :
         evidence.kind === 'service-kept' ? 'May favor continued commercial cooperation' : 'May demand stronger service assurances';
