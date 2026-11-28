@@ -1189,3 +1189,27 @@ Object.assign(ru, {
   "Exclusive counteroffer issued": "Выдано эксклюзивное встречное предложение",
   "Exclusive negotiations ended": "Эксклюзивные переговоры завершены"
 });
+
+Object.assign(ru, {
+  "Infrastructure milestone at risk": "Инфраструктурная веха под угрозой",
+  "A technical or permitting checkpoint has failed. Fund remediation, accept a smaller project, or delay the full benefit by a quarter.": "Техническая или разрешительная проверка не пройдена. Оплатите исправление, уменьшите масштаб проекта или отложите получение полного результата на квартал.",
+  "Fund milestone remediation": "Оплатить устранение проблемы",
+  "Pay additional capital and use one leadership to preserve the original schedule and full effect.": "Дополнительный капитал и единица управленческого ресурса сохраняют исходный срок и полный эффект.",
+  "Reduce project scope": "Сократить масштаб проекта",
+  "Complete on the original schedule with half the planned benefit; no refund.": "Завершить в исходный срок с половиной запланированного эффекта, без возврата средств.",
+  "Delay the project": "Отложить завершение проекта",
+  "Preserve the full planned benefit, but completion moves one quarter later.": "Сохранить полный запланированный эффект, но завершить на квартал позже.",
+  "Milestone failure risk": "Риск сбоя на вехе",
+  "Project risk: pending": "Ожидает проверки", "Project risk: on-track": "Проверка пройдена",
+  "Project risk: mitigated": "Проблема устранена", "Project risk: delayed": "Срок перенесён",
+  "Project risk: reduced": "Масштаб сокращён", "Project risk: cancelled": "Проект отменён",
+  "Infrastructure project risk history is invalid.": "Некорректная история рисков инфраструктурного проекта.",
+  "Asterion service contract negotiation": "Переговоры о качестве обслуживания Asterion",
+  "Daniel Crow offers alternative price and reliability packages for an existing fixed agreement. Higher prices carry more demanding service credits.": "Дэниел Кроу предлагает альтернативные пакеты цены и надёжности действующего договора. Более высокая цена сопровождается повышенными компенсациями за нарушение SLA.",
+  "Balanced service package": "Сбалансированный пакет обслуживания",
+  "Next quarter: price +3%, reliability requirement +0.5 percentage points, 7% service credit on breach.": "Со следующего квартала: цена +3%, требование надёжности +0,5 п.п., компенсация 7% при нарушении SLA.",
+  "High assurance service package": "Пакет повышенной надёжности",
+  "Next quarter: price +8%, reliability requirement +1.5 percentage points, 15% service credit on breach.": "Со следующего квартала: цена +8%, требование надёжности +1,5 п.п., компенсация 15% при нарушении SLA.",
+  "Retain existing agreement": "Сохранить действующий договор",
+  "Keep the current price, reliability requirement and service credit.": "Сохранить цену, требование надёжности и компенсацию."
+});
