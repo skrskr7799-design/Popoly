@@ -11,7 +11,7 @@ const matchingProject = (state: GameState, order: EquipmentOrderState) =>
  * has a deterministic one-in-three disruption roll, independent of actor RNG. */
 export function announceWorldEvents(state: GameState): GameState {
   if (state.quarter < 9 || state.operatingCompanies.find((c) => c.organizationId === 'nodeworks')?.status === 'liquidated') return state;
-  return { ...state, equipmentOrders: state.equipmentOrders.map((order) => {
+  return { ...state, equipmentOrders: state.equipmentOrders.map((order): EquipmentOrderState => {
     if (order.buyerId !== 'nodeworks' || order.status !== 'reserved' || order.disruption ||
         order.deliveryQuarter !== state.quarter || !matchingProject(state, order)) return order;
     let hash = state.seed >>> 0;
