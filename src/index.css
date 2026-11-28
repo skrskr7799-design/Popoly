@@ -1723,3 +1723,32 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 
 .pop-app.pop-experience[data-view] .pop-footer { display:flex; }
 .pop-experience .pop-turn-stat strong,.pop-experience-resources strong { overflow-wrap:anywhere; }
+
+/* Monthly execution workspace and intrinsic-width fixes found by Chromium. */
+.pop-pulse-timeline { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.pop-pulse-timeline > div { display:grid; gap:5px; padding:15px; min-width:0; border:1px solid #293c48; border-radius:8px; background:#101c26; }
+.pop-pulse-timeline > div > span { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#253542; color:#a0b2c0; font-variant-numeric:tabular-nums; font-weight:600; }
+.pop-pulse-timeline > div > strong { color:#dce9e8; font-size:14px; }
+.pop-pulse-timeline > div > small { color:#91a5b4; font-size:11px; overflow-wrap:anywhere; }
+.pop-pulse-timeline > div.is-current { border-color:#5c9c8b; background:#173330; }
+.pop-pulse-timeline > div.is-current > span,.pop-pulse-timeline > div.is-complete > span { background:#a4e3d1; color:#142722; }
+.pop-pulse-projects { display:grid; gap:12px; }
+.pop-pulse-projects h3 { display:flex; align-items:center; gap:8px; margin:0; font-weight:650; font-size:16px; }
+.pop-pulse-projects p { margin:0; font-size:13px; line-height:1.6; color:#a9bac7; }
+.pop-pulse-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 0; border-top:1px solid #263745; font-size:13px; min-width:0; overflow-wrap:anywhere; }
+.pop-pulse-row small { display:block; color:#91a5b4; font-size:11px; }
+.pop-experience .pop-nav-item:disabled,.pop-experience .pop-mobile-item:disabled { opacity:.38; }
+.pop-monthly-pulse .pop-experience-heading p svg { display:inline; vertical-align:middle; }
+.pop-experience .pop-corporation { grid-template-columns:minmax(0,1fr); min-width:0; }
+.pop-experience .pop-corporation > *, .pop-experience .pop-corporation :is(.pop-corp-section,.pop-corp-hierarchy,.pop-corp-entity-card,.pop-corp-entity-finance > div,.pop-corp-asset-footer > div,.pop-finance-panel,.pop-contract-panel,.pop-contract,.pop-corp-finance-summary > div) { min-width:0; max-width:100%; }
+.pop-experience .pop-corporation :is(p,small,strong,span,label) { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+  .pop-experience .pop-corporation :is(.pop-corp-intro,.pop-corp-asset-overview,.pop-corp-asset-footer) { grid-template-columns:minmax(0,1fr); }
+  .pop-experience .pop-corp-asset-footer>div { grid-template-columns:18px minmax(0,1fr); }
+  .pop-experience .pop-corporation :is(input,select,textarea) { min-width:0; max-width:100%; }
+  .pop-experience .pop-corporation :is(.pop-contract-heading,.pop-finance-subtitle,.pop-section-title,.pop-corp-entity-head,.pop-corp-capacity-bottom) { flex-wrap:wrap; }
+  .pop-experience .pop-corporation .pop-pill { white-space:normal; }
+  .pop-pulse-timeline { gap:6px; }
+  .pop-pulse-timeline > div { padding:9px; }
+  .pop-pulse-timeline > div > strong { font-size:12px; }
+}
