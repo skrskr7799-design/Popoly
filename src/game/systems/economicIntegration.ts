@@ -36,7 +36,7 @@ function settle(s:GameState,bid:number):GameState{
  a.closedQuarter=next.quarter;a.playerBidCents=bid;a.rivalBidCents=quote;return next;
 }
 export function advanceEconomicIntegration(s:GameState):GameState{
- const m=region(s);if(!m||(!s.economicIntegration&&(!s.campaignIdentity||!s.resourceEconomy||s.quarter<INTEGRATION_START)))return s;
+ const m=region(s);if(!m||(!s.economicIntegration&&(!s.campaignIdentity||s.quarter<INTEGRATION_START)))return s;
  let next=structuredClone(s),market=region(next)!;
  if(!next.economicIntegration){
   next.economicIntegration={activatedQuarter:s.quarter,shock:{startQuarter:s.quarter,endQuarter:s.quarter+SHOCK_DURATION-1,preShockPriceCents:market.referenceEnergyPriceCentsPerMWh}};
