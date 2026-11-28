@@ -1,16 +1,17 @@
 import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
+import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
 import { moneyFromCents } from '../domain/money';
 
-export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window';
+export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery';
 export interface DilemmaResponse { eventId: string; choiceId: string }
 export interface DilemmaRecord {
   eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
   costCents: number; leadership: number;
   parentEventId?: string;
 }
-type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment';
+type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment' | 'quanta-pilot' | 'quanta-full';
 interface Choice {
   id: string; label: string; detail: string; costCents: number; leadership: number; effect: Effect;
 }
@@ -78,7 +79,36 @@ const catalog: readonly Definition[] = [
       choice('decline', 'Preserve investment capital', 'No additional order is placed.', 0, 0, 'none'),
     ],
   },
+  {
+    family: 'quanta-offer', title: 'Quanta Forge technology offer',
+    description: 'A startup offers discounted accelerator equipment. A smaller pilot reduces technical risk; the full lot offers more capacity at greater risk.',
+    weight: 30, cooldown: 4, defaultChoice: 'decline',
+    target: (state) => state.riskProgramEnabled && !hasActiveQuanta(state) ? 'nodeworks' : undefined,
+    choices: [
+      choice('pilot', 'Fund a pilot lot', '2 MW-equivalent, delivery in two quarters, 15% risk of a failed technical milestone.', QUANTA_TERMS.pilot.costCents, 1, 'quanta-pilot'),
+      choice('full', 'Fund the full lot', '6 MW-equivalent, delivery in two quarters, 35% risk of a failed technical milestone.', QUANTA_TERMS.full.costCents, 2, 'quanta-full'),
+      choice('decline', 'Decline the startup offer', 'No capital or leadership is committed.', 0, 0, 'none'),
+    ],
+  },
+  {
+    family: 'quanta-recovery', title: 'Quanta Forge technical milestone failed',
+    description: 'Validation exposed a hardware issue. Fund corrective work, commission a reduced lot, or abandon the project.',
+    weight: 100, cooldown: 0, defaultChoice: 'salvage',
+    target: (state) => getQuantaRecovery(state)?.id,
+    choices: [
+      choice('rework', 'Fund technical rework', 'Pay for corrective work; the full ordered quantity arrives one quarter later.', QUANTA_TERMS.full.recoveryCostCents, 1, 'none'),
+      choice('salvage', 'Accept partial delivery', 'Receive half the ordered capacity on the original delivery date without additional spending.', 0, 0, 'none'),
+      choice('abandon', 'Abandon the project', 'No delivery or refund; preserve the remaining management resources.', 0, 0, 'none'),
+    ],
+  },
 ];
+
+function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if (def.family !== 'quanta-recovery') return def.choices;
+  const project = state.quantaProjects?.find((entry) => entry.id === targetId);
+  if (!project) return def.choices;
+  return def.choices.map((entry) => entry.id === 'rework' ? { ...entry, costCents: QUANTA_TERMS[project.mode].recoveryCostCents } : entry);
+}
 
 export interface Dilemma {
   id: string; family: DilemmaFamily; title: string; description: string; quarter: number;
@@ -101,7 +131,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
     if (!target || history.some((entry) => entry.family === def.family && state.quarter - entry.quarter <= def.cooldown)) return [];
     return [{ def, target }];
   });
-  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection');
+  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection' || entry.def.family === 'quanta-recovery');
   let selected = followUp;
   if (!selected) {
     const total = 65 + candidates.reduce((sum, entry) => sum + entry.def.weight, 0);
@@ -114,7 +144,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
   if (!selected) return undefined;
   const { def, target } = selected;
   return { id: eventId(def.family, state.quarter, target), family: def.family, title: def.title,
-    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: def.choices };
+    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: choicesFor(def, state, target) };
 }
 export function resolveDilemmaChoice(state: GameState, response?: DilemmaResponse) {
   const event = response ? getDilemma(state) : undefined;
@@ -163,13 +193,15 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   const resolved = resolveDilemmaChoice(opening, response);
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
-  const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : undefined;
+  const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : undefined;
   const outcome: DilemmaRecord = { ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
       contract.id === event.targetId ? premiumTerms(contract) : contract) }) : candidate.operatingCompanies;
-  return { state: { ...candidate, operatingCompanies, dilemmaHistory: [...(candidate.dilemmaHistory ?? []), outcome] }, outcome };
+  const settled = { ...candidate, operatingCompanies, dilemmaHistory: [...(candidate.dilemmaHistory ?? []), outcome] };
+  return { state: selected.effect === 'quanta-pilot' || selected.effect === 'quanta-full'
+    ? startQuantaProject(settled, selected.effect === 'quanta-pilot' ? 'pilot' : 'full') : settled, outcome };
 }
 export function dilemmaDescription(entry: DilemmaRecord) {
   const def = catalog.find((item) => item.family === entry.family);
@@ -192,12 +224,12 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   for (const entry of history) {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
     const def = catalog.find((item) => item.family === entry.family);
-    const selected = def?.choices.find((item) => item.id === entry.choiceId);
-    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.targetId === 'nodeworks';
+    const selected = def ? choicesFor(def, state, entry.targetId).find((item) => item.id === entry.choiceId) : undefined;
+    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : entry.targetId === 'nodeworks';
     if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
       entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
-      (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
+      (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
     }

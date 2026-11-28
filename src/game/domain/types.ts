@@ -268,6 +268,8 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  riskProgramEnabled?: true;
+  quantaProjects?: import('../systems/quantaForge').QuantaProject[];
   characterMemory?: import('../systems/characters').CharacterMemory[];
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
