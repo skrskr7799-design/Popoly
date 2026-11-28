@@ -28,18 +28,19 @@ function InitiativeGlyph({ type }: { type: StrategicInitiativeDefinition['effect
 }
 
 export function QuarterStrategyOverview({
-  state, selected, active, issues, onToggle, onResolve,
+  state, selected, active, issues, turnaroundCount, onToggle, onResolve,
 }: {
   state: GameState;
   selected: string[];
   active: Set<string>;
   issues: ValidationIssue[];
+  turnaroundCount: number;
   onToggle: (initiative: StrategicInitiativeDefinition) => void;
   onResolve: () => void;
 }) {
   const definitions = COMPUTE_BOTTLENECK_INITIATIVES.filter((item) => selected.includes(item.id));
   const leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
-  const leadershipUsed = definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
+  const leadershipUsed = turnaroundCount + definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
   const cashAvailable = cashOf(state, 'meridian-group');
   const capitalUsed = definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
   const leadershipPct = leadershipCapacity ? Math.min(100, leadershipUsed / leadershipCapacity * 100) : 0;
@@ -71,7 +72,7 @@ export function QuarterStrategyOverview({
         <div className="pop-strategy-resource-head"><span>{gameText("LEADERSHIP CAPACITY")}</span><Gauge size={16} /></div>
         <strong>{Math.max(0, leadershipCapacity - leadershipUsed)} <small>/ {leadershipCapacity} {gameText('units free')}</small></strong>
         <div className="pop-strategy-meter"><i style={{ width: `${leadershipPct}%` }} /></div>
-        <p>{leadershipUsed} {gameText('units assigned to selected initiatives')}</p>
+        <p>{leadershipUsed} {gameText('units assigned to selected decisions')}</p>
       </article>
       <article className="pop-strategy-resource">
         <div className="pop-strategy-resource-head"><span>{gameText("CAPITAL ALLOCATION")}</span><span className="pop-strategy-currency">$</span></div>
@@ -112,11 +113,12 @@ export function QuarterStrategyOverview({
         {definitions.length === 0 ? <div className="pop-strategy-empty"><Radar size={22} /><strong>{gameText("No initiatives selected")}</strong><p>{gameText("Your capital and leadership capacity remain uncommitted. Choose a strategic move to build the plan.")}</p></div>
           : <div className="pop-strategy-plan-list">{definitions.map((item) => <div className="pop-strategy-plan-item" key={item.id}><span><Check size={13} /></span><div><strong>{gameText(item.name)}</strong><small>{item.leadershipCost} {gameText('leadership')} · {item.durationQuarters} {gameText('quarters')}</small></div><b>{formatMillions(item.upfrontCostCents)}</b></div>)}</div>}
         <div className="pop-strategy-total"><span>{gameText("TOTAL CAPITAL")}</span><strong>{formatMillions(capitalUsed)}</strong></div>
+        {turnaroundCount > 0 && <div className="pop-strategy-total"><span>{gameText("Turnaround leadership")}</span><strong>{turnaroundCount}</strong></div>}
         <div className="pop-strategy-total"><span>{gameText("LEADERSHIP USED")}</span><strong>{leadershipUsed} / {leadershipCapacity}</strong></div>
         <div className="pop-strategy-total remaining"><span>{gameText("REMAINING CAPITAL")}</span><strong>{formatMillions(Math.max(0, cashAvailable - capitalUsed))}</strong></div>
         {preview && definitions.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("CAPACITY TRADE-OFF")}</span><div><span>{gameText("Physical ceiling")}</span><b>{preview.physicalBeforeMW.toFixed(1)} → {preview.physicalAfterMW.toFixed(1)} MW</b></div><div><span>{gameText("Reliability-adjusted capacity")}</span><b>{preview.effectiveBeforeMW.toFixed(2)} → {preview.effectiveAfterMW.toFixed(2)} MW</b></div><div><span>{gameText("Remaining constraints")}</span><b>{preview.limitingAfter.map((key) => gameText(constraintLabels[key])).join(" / ")}</b></div><p className="pop-muted">{gameText("Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.")}</p>{preview.physicalBeforeMW === preview.physicalAfterMW && <p>{gameText("This plan does not raise the physical ceiling. Other constraints may need investment.")}</p>}</div>}
         {projects.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("ONGOING PROJECTS")}</span>{projects.map((project) => <div key={project.id}><span>{gameText(COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId)?.name ?? project.initiativeId)}</span><b>{project.remainingQuarters} {gameText('qtr left')}</b></div>)}</div>}
-        <button type="button" className="pop-strategy-resolve" onClick={onResolve}>{gameText("Commit decisions")} <ArrowRight size={16} /></button>
+        <button type="button" className="pop-strategy-resolve" disabled={leadershipUsed > leadershipCapacity} onClick={onResolve}>{gameText("Commit decisions")} <ArrowRight size={16} /></button>
         <p className="pop-strategy-disclaimer">{gameText("Decisions take effect only after the simulation validates and resolves the quarter.")}</p>
       </aside>
     </div>
