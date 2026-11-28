@@ -127,6 +127,7 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  procurementOutcomes?: import('./procurementMarket').ProcurementOutcome[];
   supplyEventOutcomes?: import('./worldEvents').SupplyEventOutcome[];
   quarter: number;
   companies: CompanyQuarterReport[];
