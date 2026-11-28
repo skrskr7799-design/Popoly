@@ -16,9 +16,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.12.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.13.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 

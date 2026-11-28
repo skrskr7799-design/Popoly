@@ -1,3 +1,4 @@
+import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
 
@@ -6,8 +7,8 @@ export const SHARE_BLOCK = 500_000;
 export const CAPITAL_SUBSCRIPTION_SHARES = 500_000;
 export const DIVIDEND_CENTS = 100_000_000;
 export const SUBSIDIARY_RESERVE_CENTS = 300_000_000;
-export type CorporateAction = 'buy-founders' | 'buy-fund' | 'sell-fund' | 'subscribe-equity' | 'distribute-dividend';
-export const CORPORATE_ACTIONS: readonly CorporateAction[] = ['buy-founders','buy-fund','sell-fund','subscribe-equity','distribute-dividend'];
+export type CorporateAction = 'buy-founders' | 'buy-fund' | 'sell-fund' | 'buy-halden' | 'subscribe-equity' | 'distribute-dividend';
+export const CORPORATE_ACTIONS: readonly CorporateAction[] = ['buy-founders','buy-fund','sell-fund','buy-halden','subscribe-equity','distribute-dividend'];
 export interface CorporateTransfer { fromId: string; toId: string; cents: number }
 export interface CorporateVote { ownerId: string; votes: number; support: boolean }
 export interface CorporateRecord {
@@ -34,7 +35,7 @@ function ballot(state: GameState, action: CorporateAction): CorporateVote[] {
   if(action!=='subscribe-equity' && action!=='distribute-dividend') return [];
   return state.ownership.filter(s=>s.companyId===ownId && s.votingShares>0).map(s=>({
     ownerId:s.ownerId,votes:s.votingShares,
-    support:s.ownerId===state.holding.organizationId || (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state)),
+    support:s.ownerId===state.holding.organizationId || (activistVote(state,s.ownerId,action) ?? (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state))),
   }));
 }
 /** A single negotiated block or shareholder resolution per quarter. The first
@@ -59,13 +60,14 @@ export function executeCorporateAction(state: GameState, quarter: number, action
     if(buyer){buyer.shares+=count;buyer.votingShares+=count;}
     else next.ownership.push({ownerId:to,companyId:ownId,shares:count,votingShares:count});
   };
-  if(action==='buy-founders' || action==='buy-fund' || action==='sell-fund'){
-    const from=action==='sell-fund'?holding:action==='buy-founders'?founders:fund;
+  if(action==='buy-founders' || action==='buy-fund' || action==='sell-fund' || action==='buy-halden'){
+    const from=action==='sell-fund'?holding:action==='buy-founders'?founders:action==='buy-halden'?HALDEN_ID:fund;
     const to=action==='sell-fund'?fund:holding;
     shares=SHARE_BLOCK;
+    const price=action==='buy-halden'?HALDEN_EXIT_PRICE:SHARE_PRICE_CENTS;
     if((stake(state,from)?.votingShares??0)<shares) return failure('corporate.shares','The seller does not have enough voting shares.');
-    if(cash(state,to)<shares*SHARE_PRICE_CENTS) return failure('corporate.cash','The buyer does not have enough cash for this block.');
-    move(from,to,shares);transfer(to,from,shares*SHARE_PRICE_CENTS);
+    if(cash(state,to)<shares*price) return failure('corporate.cash','The buyer does not have enough cash for this block.');
+    move(from,to,shares);transfer(to,from,shares*price);
   } else {
     const yes=votes.filter(v=>v.support).reduce((sum,v)=>sum+v.votes,0);
     // Two-thirds for a directed equity issue, simple majority for dividend.
@@ -138,10 +140,10 @@ export function validateCorporateHistory(state:GameState):ValidationIssue[]{
       if(row.transfers.some(t=>!ordered.some(v=>v.ownerId===t.toId)))return invalid();
     }else{
       const expectedFrom=row.action==='sell-fund'?fund:holding;
-      const expectedTo=row.action==='buy-founders'?founders:row.action==='buy-fund'?fund:row.action==='sell-fund'?fund:ownId;
+      const expectedTo=row.action==='buy-founders'?founders:row.action==='buy-fund'?fund:row.action==='sell-fund'?fund:row.action==='buy-halden'?HALDEN_ID:ownId;
       // Secondary sales transfer cash opposite to shares.
       const actualTo=row.action==='sell-fund'?holding:expectedTo;
-      if(row.shares!==SHARE_BLOCK||row.transfers.length!==1||total!==row.shares*SHARE_PRICE_CENTS||row.transfers[0]?.fromId!==expectedFrom||row.transfers[0]?.toId!==actualTo)return invalid();
+      if(row.shares!==SHARE_BLOCK||row.transfers.length!==1||total!==row.shares*(row.action==='buy-halden'?HALDEN_EXIT_PRICE:SHARE_PRICE_CENTS)||row.transfers[0]?.fromId!==expectedFrom||row.transfers[0]?.toId!==actualTo)return invalid();
     }
     if(resolution){
       if(row.votes.some(v=>v.votes<=0)||!row.votes.some(v=>v.ownerId===holding&&v.support))return invalid();
