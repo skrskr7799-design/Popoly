@@ -30,7 +30,7 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
-import { EventChronicle, QuantaProjectsPanel } from './DilemmaPanel';
+import { EventChronicle, QuantaProjectsPanel, ExclusiveAgreementPanel } from './DilemmaPanel';
 import { dilemmaDescription } from '../systems/dilemmas';
 import { QuarterPulsePanel } from './QuarterPulsePanel';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
@@ -594,6 +594,7 @@ export default function CampaignApp() {
           <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('WORLD SIGNALS')}</span><h2>{gameText('Events and opportunities')}</h2><p>{gameText('The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.')}</p></div>
           {eventCount === 0 && <div className="pop-panel pop-event-empty"><RadioTower size={24}/><strong>{gameText('No time-limited world decisions')}</strong><p>{gameText('New supplier offers and logistics incidents appear as the campaign develops.')}</p></div>}
           <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={holdingCash - cashSelected} availableLeadership={leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length} onSelect={setSelectedProcurement} />
+      <ExclusiveAgreementPanel state={state}/>
       <QuantaProjectsPanel state={state}/>
       <EventChronicle state={state}/>
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
