@@ -30,7 +30,7 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
-import { EventChronicle } from './DilemmaPanel';
+import { EventChronicle, QuantaProjectsPanel } from './DilemmaPanel';
 import { dilemmaDescription } from '../systems/dilemmas';
 import { QuarterPulsePanel } from './QuarterPulsePanel';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
@@ -115,6 +115,7 @@ function QuarterReportPanel({ report, state, onOpenCorporation }: { report: Quar
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
     {report.dilemmaOutcome && <div className="pop-report-line"><strong>{gameText(dilemmaDescription(report.dilemmaOutcome).title)}</strong> · {gameText(dilemmaDescription(report.dilemmaOutcome).label)} · {money(report.dilemmaOutcome.costCents)}</div>}
+    {report.quantaOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.projectId}>Quanta Forge · {gameText('Quanta status: ' + outcome.status)} · {outcome.deliveredMW} MW-eq · {formatQuarter(outcome.deliveryQuarter)}</div>)}
     {report.procurementOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.kind === 'ordered' ? "Alternative equipment ordered" : "Alternative equipment commissioned")} · {outcome.quantityMWEquivalent} MW-eq · {formatQuarter(outcome.deliveryQuarter)} · {money(outcome.costCents)}</div>)}
     {report.supplyEventOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.response === 'expedited' ? "Alternative freight secured" : "Shipment delayed")} · {formatQuarter(outcome.arrivalQuarter)} · {money(outcome.costCents)}</div>)}
     {!!report.contractRenewals?.length && <div className="pop-contract-list">
@@ -593,6 +594,7 @@ export default function CampaignApp() {
           <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('WORLD SIGNALS')}</span><h2>{gameText('Events and opportunities')}</h2><p>{gameText('The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.')}</p></div>
           {eventCount === 0 && <div className="pop-panel pop-event-empty"><RadioTower size={24}/><strong>{gameText('No time-limited world decisions')}</strong><p>{gameText('New supplier offers and logistics incidents appear as the campaign develops.')}</p></div>}
           <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={holdingCash - cashSelected} availableLeadership={leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length} onSelect={setSelectedProcurement} />
+      <QuantaProjectsPanel state={state}/>
       <EventChronicle state={state}/>
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       
