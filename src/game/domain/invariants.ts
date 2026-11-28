@@ -1,3 +1,4 @@
+import { validateActivistHistory } from '../systems/activistInvestors';
 import { validateCorporateHistory } from '../systems/corporateOwnership';
 import { validateCampaignIdentity } from '../campaign/identity';
 import { validateProjectRisks } from '../systems/projectRisk';
@@ -570,6 +571,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state));
   return issues;
 }
