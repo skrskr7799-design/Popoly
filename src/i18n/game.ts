@@ -1179,3 +1179,13 @@ Object.assign(ru, {
   "The exclusive negotiation conflicts with repricing the flexible agreement.": "Эксклюзивные переговоры конфликтуют с пересмотром гибкой цены.",
   "The active exclusive agreement or binding counteroffer locks flexible pricing.": "Действующее соглашение или обязывающее предложение фиксирует гибкую цену."
 });
+
+Object.assign(ru, {
+  "Negotiation result: accepted": "Соглашение принято",
+  "Negotiation result: counter-issued": "Встречное предложение выдано",
+  "Negotiation result: counter-refused": "Клиент отказался от новых уступок",
+  "Negotiation result: declined": "Переговоры прекращены",
+  "Preferential agreement accepted": "Приоритетное соглашение принято",
+  "Exclusive counteroffer issued": "Выдано эксклюзивное встречное предложение",
+  "Exclusive negotiations ended": "Эксклюзивные переговоры завершены"
+});
