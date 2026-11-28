@@ -68,6 +68,14 @@ export function recordCampaignQuarter(state: GameState, report: QuarterReport): 
   };
   return { ...state, campaignIdentity: { ...identity, quarters: [...identity.quarters, row] } };
 }
+/** The session's creditor-workout reconciliation is part of the same close.
+ * Only the newly recorded row is refreshed, never earlier historical rows. */
+export function reconcileCampaignClose(state: GameState, report: QuarterReport): GameState {
+  const identity = state.campaignIdentity;
+  const last = identity?.quarters.at(-1);
+  if (!identity || !last || last.quarter !== report.quarter || state.quarter !== report.quarter + 1) return state;
+  return { ...state, campaignIdentity: { ...identity, quarters: [...identity.quarters.slice(0,-1), { ...last, ...measureCampaign(state) }] } };
+}
 export interface CampaignGoal { id: string; label: string; value: number; target: number; unit: 'MW' | '%' | 'USD cents' | 'count'; met: boolean }
 export function campaignGoals(identity: CampaignIdentity, metrics: CampaignMetrics): CampaignGoal[] {
   const base = identity.baseline;
