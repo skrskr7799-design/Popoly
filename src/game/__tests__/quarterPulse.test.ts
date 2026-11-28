@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { CampaignSession, CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
-import { pulseBudget, pulseEmergencyOptions, validateQuarterPulse, isQuarterPulseShape, type PulsePlan } from '../campaign/quarterPulse';
+import { pulseBudget, pulseCommands, pulseEmergencyOptions, validateQuarterPulse, isQuarterPulseShape, type PulsePlan } from '../campaign/quarterPulse';
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
 import { createCampaignSave } from '../persistence/save';
 import { loadCampaignSave } from '../persistence/load';
@@ -197,8 +197,14 @@ describe('interactive quarter pulse', () => {
       const interactive = start(seed);
       const direct = start(seed);
       for (let quarter = 1; quarter <= 48; quarter++) {
-        const outcome = settle(interactive);
-        const expected = direct.advance();
+        const begun = interactive.beginQuarter({});
+        if (!begun.ok) throw Error(JSON.stringify(begun.issues));
+        const commands = pulseCommands(begun.pulse, interactive.state);
+        expect(interactive.advanceMonth(quarter, 1).ok).toBe(true);
+        expect(interactive.advanceMonth(quarter, 2).ok).toBe(true);
+        const outcome = interactive.advanceMonth(quarter, 3);
+        if (!outcome.ok || outcome.kind !== 'resolved') throw Error(JSON.stringify(outcome));
+        const expected = direct.advance(commands);
         expect(expected.ok).toBe(true);
         if (expected.ok) {
           expect(outcome.state).toEqual(expected.state);
