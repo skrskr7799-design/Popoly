@@ -2,9 +2,10 @@ import type { GameState, ValidationIssue, ServiceContract } from '../domain/type
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
+import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound } from './exclusiveNegotiation';
 import { moneyFromCents } from '../domain/money';
 
-export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery';
+export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final';
 export interface DilemmaResponse { eventId: string; choiceId: string }
 export interface DilemmaRecord {
   eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
@@ -23,6 +24,14 @@ interface Definition {
 const company = (state: GameState) => state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
 const choice = (id: string, label: string, detail: string, costCents: number, leadership: number, effect: Effect): Choice =>
   ({ id, label, detail, costCents, leadership, effect });
+const exclusiveChoices = [
+  choice('accept-standard', 'Accept original agreement', '10% discount, four quarters, first 4 MW of incremental demand.', 0, 1, 'none'),
+  choice('accept-balanced', 'Accept balanced counteroffer', '7% discount, three quarters, first 4 MW of incremental demand.', 0, 1, 'none'),
+  choice('accept-strict', 'Accept stricter counteroffer', '12% discount, four quarters, first 5 MW of incremental demand.', 0, 1, 'none'),
+  choice('accept-short', 'Accept final compromise', '10% discount, two quarters, first 3 MW of incremental demand.', 0, 1, 'none'),
+  choice('counter', 'Request revised terms', 'Spend one leadership to seek a revised binding offer next quarter; the customer may refuse.', 0, 1, 'none'),
+  choice('decline', 'Walk away', 'Keep normal competitive allocation and flexible pricing.', 0, 0, 'none'),
+];
 const catalog: readonly Definition[] = [
   {
     family: 'substation-outage', title: 'Substation interruption',
@@ -101,6 +110,27 @@ const catalog: readonly Definition[] = [
       choice('abandon', 'Abandon the project', 'No delivery or refund; preserve the remaining management resources.', 0, 0, 'none'),
     ],
   },
+  {
+    family: 'exclusive-offer', title: 'Asterion preferential exclusivity',
+    description: 'Asterion offers a limited exclusive right to supply incremental demand in exchange for a fixed discounted price. Existing rival contracts are unaffected.',
+    weight: 30, cooldown: 5, defaultChoice: 'decline',
+    target: (state) => exclusiveOpeningEligible(state) ? 'flexible-workload' : undefined,
+    choices: exclusiveChoices.filter((entry) => ['accept-standard','counter','decline'].includes(entry.id)),
+  },
+  {
+    family: 'exclusive-counter', title: 'Asterion binding counteroffer',
+    description: 'Daniel Crow has returned binding revised terms based on the customer relationship. Accept, request a final concession, or decline.',
+    weight: 100, cooldown: 0, defaultChoice: 'decline',
+    target: (state) => exclusiveOfferFor(state, 2) ? 'flexible-workload' : undefined,
+    choices: exclusiveChoices.filter((entry) => ['accept-balanced','accept-strict','counter','decline'].includes(entry.id)),
+  },
+  {
+    family: 'exclusive-final', title: 'Asterion final negotiation round',
+    description: 'The final binding compromise expires at quarter close. Accept or walk away.',
+    weight: 100, cooldown: 0, defaultChoice: 'decline',
+    target: (state) => exclusiveOfferFor(state, 3) ? 'flexible-workload' : undefined,
+    choices: exclusiveChoices.filter((entry) => ['accept-short','decline'].includes(entry.id)),
+  },
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
@@ -131,7 +161,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
     if (!target || history.some((entry) => entry.family === def.family && state.quarter - entry.quarter <= def.cooldown)) return [];
     return [{ def, target }];
   });
-  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection' || entry.def.family === 'quanta-recovery');
+  const followUp = candidates.find((entry) => entry.def.family === 'grid-inspection' || entry.def.family === 'quanta-recovery' || entry.def.family === 'exclusive-counter' || entry.def.family === 'exclusive-final');
   let selected = followUp;
   if (!selected) {
     const total = 65 + candidates.reduce((sum, entry) => sum + entry.def.weight, 0);
@@ -144,7 +174,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
   if (!selected) return undefined;
   const { def, target } = selected;
   return { id: eventId(def.family, state.quarter, target), family: def.family, title: def.title,
-    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: choicesFor(def, state, target) };
+    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: choicesFor(def, state, target).filter((entry) => !exclusiveRound(def.family) || !entry.id.startsWith('accept-') || entry.id === 'accept-' + exclusiveOfferFor(state, exclusiveRound(def.family)!)?.packageId) };
 }
 export function resolveDilemmaChoice(state: GameState, response?: DilemmaResponse) {
   const event = response ? getDilemma(state) : undefined;
@@ -158,6 +188,7 @@ export function validateDilemmaResponse(state: GameState, commands: QuarterComma
   if (resolved.selected.effect === 'sla' && (commands.contractRenewals ?? []).some((entry) => entry.contractId === resolved.event.targetId)) {
     return [{ code: 'dilemma.contract_conflict', message: 'The premium offer conflicts with a renewal on the same contract.' }];
   }
+  if (exclusiveRound(resolved.event.family) && resolved.selected.id !== 'decline' && (commands.contractOffers ?? []).some((entry) => entry.contractId === 'flexible-workload')) return [{ code: 'exclusive.price_conflict', message: 'The exclusive negotiation conflicts with repricing the flexible agreement.' }];
   return [];
 }
 export function expandDilemmaCommands(state: GameState, commands: QuarterCommands): QuarterCommands {
@@ -193,7 +224,7 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   const resolved = resolveDilemmaChoice(opening, response);
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
-  const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : undefined;
+  const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : exclusiveRound(event.family) && event.family !== 'exclusive-offer' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === (event.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && entry.choiceId === 'counter' && entry.quarter + 1 === opening.quarter) : undefined;
   const outcome: DilemmaRecord = { ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
@@ -225,11 +256,11 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
     const def = catalog.find((item) => item.family === entry.family);
     const selected = def ? choicesFor(def, state, entry.targetId).find((item) => item.id === entry.choiceId) : undefined;
-    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : entry.targetId === 'nodeworks';
+    const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.targetId === 'nodeworks';
     if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
       entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
-      (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
+      (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'exclusive-counter' || entry.family === 'exclusive-final' ? !history.some((parent) => parent?.family === (entry.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && parent.choiceId === 'counter' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
     }
