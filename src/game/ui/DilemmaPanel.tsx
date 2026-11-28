@@ -2,6 +2,7 @@ import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
 import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quarterPulse';
 import { validateCommands } from '../engine/advanceQuarter';
+import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
 import { formatMoney, formatQuarter } from './format';
 
@@ -43,7 +44,7 @@ export function EventChronicle({ state }: { state: GameState }) {
       id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,
       title: order.disruption!.response === 'expedited' ? 'Alternative freight secured' : 'Shipment delayed',
       detail: gameText('Actual arrival schedule') + ': ' + formatQuarter(order.disruption!.arrivalQuarter),
-      cost: order.disruption!.response === 'expedited' ? 30_000_000 : 0,
+      cost: order.disruption!.response === 'expedited' ? EXPEDITE_COST_CENTS : 0,
     })),
     ...(state.procurementOrders ?? []).map((order) => ({
       id: 'procurement:' + order.id, quarter: order.acceptedQuarter, title: 'Alternative equipment ordered',
