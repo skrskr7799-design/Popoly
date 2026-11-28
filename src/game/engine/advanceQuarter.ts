@@ -1,3 +1,4 @@
+import { advanceBankingMarket, bankPolicy } from '../systems/bankingMarket';
 import { advanceTender } from '../systems/competitiveTender';
 import { advanceCorporateGroup, canManageCompany, controlsCompany, canContinueGroup } from '../systems/corporateGroup';
 import { introduceAcquisitionMarket, VELA_ID } from '../systems/acquisitions';
@@ -1015,6 +1016,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     }
     if (accelerationLines.length > 0) report.debtAccelerations = accelerationLines;
     const creditDecisions: CreditDecisionReportLine[] = [];
+    const bankingPolicies = state.bankingMarketEnabled ? state.lenders.map(lender=>bankPolicy(state,lender)) : [];
+    if (bankingPolicies.length) report.bankingPolicies = bankingPolicies;
     for (const request of commands.requestCredit ?? []) {
       const borrower = candidate.organizations.find((item) => item.id === request.borrowerId)!;
       const operatingCashFlow = report.companies.find((item) => item.companyId === request.borrowerId)?.operations.operatingCashContributionCents
@@ -1022,12 +1025,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       const assessment = calculateCreditAssessment(candidate, request.borrowerId, operatingCashFlow)!;
       for (const lender of candidate.lenders) {
         const lenderOrg = candidate.organizations.find((item) => item.id === lender.organizationId)!;
-        const eligibleScore = assessment.score >= lender.minimumCreditScore;
+        const policy = bankingPolicies.find(p=>p.lenderId===lender.organizationId);
+        const eligibleScore = assessment.score >= (policy?.minimumCreditScore ?? lender.minimumCreditScore);
         const annualCashFlow = Math.max(operatingCashFlow * 4, borrower.cashCents);
         const borrowerLimit = operatingCashFlow > 0
-          ? Math.round(annualCashFlow * lender.maxLoanToAnnualCashFlow)
+          ? Math.round(annualCashFlow * (policy?.maxLoanToAnnualCashFlow ?? lender.maxLoanToAnnualCashFlow))
           : Math.round(borrower.cashCents * 0.75);
-        const amount = Math.min(request.requestedPrincipalCents, lender.availableCapacityCents, lenderOrg.cashCents, borrowerLimit);
+        const amount = Math.min(request.requestedPrincipalCents, lender.availableCapacityCents, lenderOrg.cashCents, borrowerLimit, policy?.newLendingCapacityCents ?? Number.MAX_SAFE_INTEGER);
         if (!eligibleScore || amount <= 0) {
           creditDecisions.push({
             lenderId: lender.organizationId, borrowerId: borrower.id,
@@ -1040,11 +1044,11 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         const riskSpread = 0.005 + ((850 - assessment.score) / 550) * 0.018;
         const appetiteAdjustment = lender.riskAppetite === 'conservative' ? 0.003
           : lender.riskAppetite === 'growth' ? -0.001 : 0;
-        const rate = Math.max(0.005, lender.baseQuarterlyInterestRate + riskSpread + appetiteAdjustment);
+        const rate = Math.max(0.005, (policy?.baseQuarterlyInterestRate ?? lender.baseQuarterlyInterestRate) + riskSpread + appetiteAdjustment);
         const offerId = `${lender.organizationId}-${borrower.id}-q${candidate.quarter}`;
         const covenantTerms = {
-          minimumDebtServiceCoverage: lender.riskAppetite === 'conservative' ? 1.3 : lender.riskAppetite === 'growth' ? 1.05 : 1.15,
-          maximumDebtToAnnualCashFlow: lender.riskAppetite === 'conservative' ? 3.0 : lender.riskAppetite === 'growth' ? 4.5 : 3.75,
+          minimumDebtServiceCoverage: (lender.riskAppetite === 'conservative' ? 1.3 : lender.riskAppetite === 'growth' ? 1.05 : 1.15) + (policy?.stance==='restricted'?.25:policy?.stance==='tight'?.15:0),
+          maximumDebtToAnnualCashFlow: (lender.riskAppetite === 'conservative' ? 3.0 : lender.riskAppetite === 'growth' ? 4.5 : 3.75) - (policy?.stance==='restricted'?.75:policy?.stance==='tight'?.5:0),
           restrictAdditionalBorrowing: true,
           graceQuarters: lender.riskAppetite === 'growth' ? 2 : 1,
           breachRatePremium: 0.004,
@@ -1722,7 +1726,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state)));
+    const nextState = advanceBankingMarket(advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))));
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);
