@@ -214,3 +214,29 @@ test('activist investor: autonomous entry and premium share acquisition', async 
   await expect(page.getByTestId('activist-pressure')).toContainText('0.00%');
   await expect(page.getByTestId('corporate-record-4')).toContainText('Acquire Halden shares at premium');
 });
+
+
+test('executive management: board, competing offer and binding option grant', async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await start(page);
+  for(let q=1;q<=4;q++){
+    await page.getByTestId('review-turn').click();
+    await page.getByTestId('confirm-turn').click();
+    for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+  }
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2036');
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('executive-management')).toContainText('Board of directors');
+  await expect(page.getByTestId('cto-status')).toContainText('Competing employment offer');
+  await page.getByTestId('executive-action-retain-options').click();
+  await expect(page.getByTestId('executive-preview')).toContainText('50,000 existing Meridian shares');
+  await page.getByTestId('confirm-executive-action').click();
+  await expect(page.getByTestId('cto-status')).toContainText('50,000');
+  await expect(page.getByTestId('executive-action-retain-cash')).toHaveCount(0);
+  await page.getByTestId('campaign-save').click();
+  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button',{name:'Reload',exact:true}).click();
+  await page.getByTestId('nav-corporation').click();
+  await expect(page.getByTestId('cto-status')).toContainText('Option vesting');
+});

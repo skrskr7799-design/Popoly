@@ -1,3 +1,4 @@
+import { advanceExecutiveManagement, validateBoardPlan } from '../systems/executiveManagement';
 import { advanceActivistInvestors } from '../systems/activistInvestors';
 import { recordCampaignQuarter } from '../campaign/identity';
 import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/projectRisk';
@@ -185,6 +186,7 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
   const issues: ValidationIssue[] = validateDilemmaResponse(state, commands);
   const eventCost = dilemmaCost(state, commands);
   commands = expandDilemmaCommands(state, commands);
+  issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {
       issues.push(issue('administration.investment_restricted', 'New discretionary investment is suspended while the operating company is in administration.', company.organizationId));
@@ -1690,7 +1692,9 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     }, report)), report);
 
     const activistTurn = advanceActivistInvestors(closingState);
-    const nextState = activistTurn.state;
+    const managementTurn = advanceExecutiveManagement(activistTurn.state);
+    const nextState = managementTurn.state;
+    if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };

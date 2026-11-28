@@ -1,3 +1,4 @@
+import { OPTION_NET_SHARES } from './executiveManagement';
 import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
@@ -89,6 +90,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
       });
     }
   }
+  if(next.executiveManagement?.optionVestQuarter !== undefined && (stake(next,holding)?.votingShares ?? 0) - OPTION_NET_SHARES <= nextCompany.issuedShares / 2) return failure('executive.option_reserve','The holding lacks sufficient shares to reserve the option without losing control.');
   if(!hasVotingControl(next)) return failure('corporate.control_loss','This pass does not permit voluntary loss of voting control.');
   for(const row of transfers){
     const from=next.organizations.find(o=>o.id===row.fromId),to=next.organizations.find(o=>o.id===row.toId);

@@ -1,3 +1,4 @@
+import { executeExecutiveAction, type ExecutiveAction, type ExecutiveResult } from '../systems/executiveManagement';
 import { executeCorporateAction, type CorporateAction, type CorporateResult } from '../systems/corporateOwnership';
 import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -16,9 +17,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.13.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.14.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -287,6 +288,17 @@ export class CampaignSession {
     this.stateValue = clone(result.state);
     this.reportValue = buildQuarterReport(this.stateValue);
     return { ...result, state: clone(result.state), record: clone(result.record) };
+  }
+
+  executeExecutive(quarter: number, action: ExecutiveAction): ExecutiveResult {
+    if (this.pulseValue) return pulseFailure('pulse.plan_locked', 'Complete the active monthly plan before changing management.');
+    const result = executeExecutiveAction(this.stateValue, quarter, action);
+    if (!result.ok) return result;
+    const issues = validateGameState(result.state);
+    if (issues.length) return { ok:false, issues };
+    this.stateValue = clone(result.state);
+    this.reportValue = buildQuarterReport(this.stateValue);
+    return { ...result, state:clone(result.state), record:clone(result.record) };
   }
 
   /** Open a formal administration case without changing cash or creditor balances. */
