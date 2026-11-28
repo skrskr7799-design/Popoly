@@ -127,6 +127,7 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  quantaOutcomes?: import('./quantaForge').QuantaOutcome[];
   dilemmaOutcome?: import('./dilemmas').DilemmaRecord;
   procurementOutcomes?: import('./procurementMarket').ProcurementOutcome[];
   supplyEventOutcomes?: import('./worldEvents').SupplyEventOutcome[];
