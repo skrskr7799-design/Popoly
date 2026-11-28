@@ -1,3 +1,4 @@
+import { energyInvoice, type FixedPowerContract } from './energyMarket';
 import { addMoney, moneyFromCents, multiplyMoney } from '../domain/money';
 import type { MoneyCents, OperatingCompanyState, RegionalMarketState, ServiceContract } from '../domain/types';
 
@@ -17,6 +18,7 @@ export interface OperatingQuarterResult {
   serviceCreditCents: MoneyCents;
   revenueCents: MoneyCents;
   energyCostCents: MoneyCents;
+  fixedEnergySettlement?: ReturnType<typeof energyInvoice>;
   nonEnergyOperatingCostCents: MoneyCents;
   totalOperatingCostCents: MoneyCents;
   operatingCashContributionCents: MoneyCents;
@@ -71,6 +73,7 @@ export function calculateRevenueCents(
 export function calculateOperatingQuarter(
   company: OperatingCompanyState,
   market: RegionalMarketState,
+  fixedContract?: FixedPowerContract,
 ): OperatingQuarterResult {
   const effectiveCapacityMW = calculateEffectiveCapacityMW(company);
   const deliveredWorkloadMW = Math.min(company.deliveredWorkloadMW, effectiveCapacityMW);
@@ -85,7 +88,8 @@ export function calculateOperatingQuarter(
     fulfilledContracts.reduce((sum, contract) => sum + contract.revenueCents, 0),
   );
   const energyConsumedMWh = deliveredWorkloadMW * market.quarterHours;
-  const energyCostCents = multiplyMoney(market.referenceEnergyPriceCentsPerMWh, energyConsumedMWh);
+  const fixedEnergySettlement = fixedContract ? energyInvoice(market.referenceEnergyPriceCentsPerMWh, market.quarterHours, energyConsumedMWh, fixedContract) : undefined;
+  const energyCostCents = fixedEnergySettlement ? moneyFromCents(fixedEnergySettlement.actualCostCents) : multiplyMoney(market.referenceEnergyPriceCentsPerMWh, energyConsumedMWh);
   const nonEnergyOperatingCostCents = addMoney(
     company.cashCosts.operationsAndStaffingCents,
     company.cashCosts.maintenanceCents,
@@ -104,6 +108,7 @@ export function calculateOperatingQuarter(
     serviceCreditCents,
     revenueCents,
     energyCostCents,
+    ...(fixedEnergySettlement ? {fixedEnergySettlement} : {}),
     nonEnergyOperatingCostCents,
     totalOperatingCostCents,
     operatingCashContributionCents,
