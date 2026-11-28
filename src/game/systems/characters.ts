@@ -21,7 +21,7 @@ const profile = (id: CharacterId) => profiles.find((entry) => entry.id === id)!;
 export type MemoryKind = 'service-kept' | 'service-shortfall' | 'sla-breach' | 'commercial-revision' | 'margin-protection' |
   'expansion-started' | 'expansion-completed' | 'expansion-delayed' | 'grid-price' | 'grid-review' |
   'equipment-booked' | 'shipment-delayed' | 'shipment-rescued' | 'credit-offered' | 'credit-declined' |
-  'loan-accepted' | 'renewal-accepted' | 'renewal-countered' | 'renewal-rejected' | 'project-completed';
+  'loan-accepted' | 'renewal-accepted' | 'renewal-countered' | 'renewal-rejected' | 'project-completed' | 'exclusive-accepted' | 'exclusive-countered' | 'exclusive-declined';
 export interface CharacterMemory { characterId: CharacterId; quarter: number; kind: MemoryKind }
 const kinds: readonly MemoryKind[] = ['service-kept','service-shortfall','sla-breach','commercial-revision','margin-protection',
   'expansion-started','expansion-completed','expansion-delayed','grid-price','grid-review','equipment-booked',
@@ -85,6 +85,10 @@ export function recordCharacterMemories(opening: GameState, candidate: GameState
     if (action.actorId === 'solara-grid' && action.kind === 'energy-price-adjustment') add('anna-lane','grid-price');
     if (action.actorId === 'regional-infrastructure-authority' && action.kind === 'regulatory-review') add('inspector-ramos','grid-review');
   }
+  if (report.dilemmaOutcome?.exclusiveDecision) {
+    const outcome = report.dilemmaOutcome.exclusiveDecision.outcome;
+    add('daniel-crow', outcome === 'accepted' ? 'exclusive-accepted' : outcome === 'counter-issued' ? 'exclusive-countered' : 'exclusive-declined');
+  }
   for (const renewal of report.contractRenewals ?? []) if (renewal.customerId === 'asterion-ai') {
     add('daniel-crow', renewal.status === 'accepted' ? 'renewal-accepted' : renewal.status === 'countered' ? 'renewal-countered' : 'renewal-rejected');
   }
@@ -108,7 +112,7 @@ const labels: Record<MemoryKind,string> = {
   'expansion-delayed':'Expansion constrained', 'grid-price':'Adjusted regional energy price', 'grid-review':'Opened regulatory review',
   'equipment-booked':'Accepted equipment reservation', 'shipment-delayed':'Shipment delayed', 'shipment-rescued':'Alternative freight secured',
   'credit-offered':'Issued credit offer', 'credit-declined':'Declined credit request', 'loan-accepted':'Loan agreement accepted',
-  'renewal-accepted':'Renewal accepted', 'renewal-countered':'Renewal counteroffer issued', 'renewal-rejected':'Renewal rejected', 'project-completed':'Project completed',
+  'renewal-accepted':'Renewal accepted', 'renewal-countered':'Renewal counteroffer issued', 'renewal-rejected':'Renewal rejected', 'project-completed':'Project completed', 'exclusive-accepted':'Preferential agreement accepted', 'exclusive-countered':'Exclusive counteroffer issued', 'exclusive-declined':'Exclusive negotiations ended',
 };
 export interface PublicCharacterDossier {
   id: CharacterId; name: string; organizationId: string; role: string; reputation: string; priority: string;
