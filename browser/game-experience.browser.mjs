@@ -100,7 +100,7 @@ test('monthly world dilemma: selected response survives reload and appears in ch
       await selected.click();
       await expect(event.getByText('Response locked', { exact: true })).toBeVisible();
       await page.getByTestId('campaign-save').click();
-      await expect(page.getByText('Campaign snapshot saved locally.', { exact: true })).toBeVisible();
+      await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
       await page.getByTestId('campaign-archive').click();
       await page.getByRole('button', { name: 'Reload', exact: true }).click();
       await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
