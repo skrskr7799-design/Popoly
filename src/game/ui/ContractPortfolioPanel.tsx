@@ -62,7 +62,7 @@ export function ContractPortfolioPanel({
           ? Math.min(100, Math.max(0, deliveredMW / contract.workloadMW * 100))
           : 0;
         const renewalDue = renewalWindow.has(contract.id);
-        return <article className="pop-contract" key={contract.id}>
+        return <article className="pop-contract" id={`contract-${contract.id}`} key={contract.id}>
           <div className="pop-contract-heading">
             <div><strong>{customer?.name ?? contract.customerId}</strong><small>{contract.id}</small></div>
             <div className="pop-contract-tags">
