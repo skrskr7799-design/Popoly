@@ -537,7 +537,7 @@ export default function CampaignApp() {
       {showStorage && storagePanel}
 
       {report && <QuarterReportPanel report={report} state={state} />}
-      <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={remainingCash} availableLeadership={remainingLeadership} onSelect={setSelectedProcurement} />
+      <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={holdingCash - cashSelected} availableLeadership={leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length} onSelect={setSelectedProcurement} />
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters}
         onOpenStrategy={() => setActiveView('strategy')} onOpenMarkets={() => setActiveView('markets')} />
