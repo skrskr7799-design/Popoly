@@ -1,3 +1,5 @@
+import { CampaignIdentityPanel, AmbitionSelector } from './CampaignIdentityPanel';
+import type { Ambition } from '../campaign/identity';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { gameText, useGameLocale } from '../../i18n/game';
 import { useI18n } from '../../i18n';
@@ -74,7 +76,8 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
   </div>;
 }
 
-function OpeningScreen({ onStart, onOpenArchive }: { onStart: () => void; onOpenArchive: () => void }) {
+function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition) => void; onOpenArchive: () => void }) {
+  const [ambition, setAmbition] = useState<Ambition>('scale');
   return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
     <div className="pop-opening-mark"><Building2 size={28} /></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
@@ -83,7 +86,8 @@ function OpeningScreen({ onStart, onOpenArchive }: { onStart: () => void; onOpen
     <div className="pop-opening-facts">
       <span><Landmark size={16} /> {gameText("Meridian Group")}</span><span><Cpu size={16} /> {gameText("NodeWorks")}</span><span><Globe2 size={16} /> {gameText('North Region · 2035')}</span>
     </div>
-    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={onStart}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    <AmbitionSelector value={ambition} onChange={setAmbition}/>
+    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={() => onStart(ambition)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
     <small className="pop-muted">{gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
@@ -185,8 +189,8 @@ export default function CampaignApp() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
-  const startCampaign = () => {
-    const next = CampaignSession.start({ seed: 2035, repository: campaignRepository });
+  const startCampaign = (ambition: Ambition) => {
+    const next = CampaignSession.start({ seed: 2035, ambition, repository: campaignRepository });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
@@ -373,7 +377,8 @@ export default function CampaignApp() {
   };
   const restartCampaign = () => {
     if (window.confirm('Start a new campaign? Unsaved progress in the current session will be lost.')) {
-      startCampaign();
+      setSession(null);
+      setShowStorage(false);
     }
   };
   const renewalCommands = (company?.contracts ?? []).flatMap((contract) => {
@@ -599,12 +604,13 @@ export default function CampaignApp() {
       <ExclusiveAgreementPanel state={state}/>
       <QuantaProjectsPanel state={state}/>
       <EventChronicle state={state}/>
+      <CampaignIdentityPanel state={state}/>
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       
         </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
         activeView === 'review' ? <>
           <div className="pop-review-tabs"><button type="button" aria-pressed={reviewMode === 'plan'} onClick={() => setReviewMode('plan')}>{gameText('Current plan')}</button><button type="button" aria-pressed={reviewMode === 'outcome'} disabled={!report} onClick={() => setReviewMode('outcome')}>{gameText('Last quarter')}</button></div>
-          {reviewMode === 'outcome' && report ? <><div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('TURN RESOLVED')}</span><h2>{gameText('The world has moved')}</h2><p>{formatQuarter(report.quarter)} → {formatQuarter(state.quarter)}</p></div><QuarterReportPanel report={report} state={state} onOpenCorporation={openCorporation}/><div className="pop-experience-confirm"><button type="button" className="pop-primary" onClick={() => navigate('command')}>{gameText('Continue to command')} <ArrowUpRight size={16}/></button></div></> :
+          {reviewMode === 'outcome' && report ? <><div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('TURN RESOLVED')}</span><h2>{gameText('The world has moved')}</h2><p>{formatQuarter(report.quarter)} → {formatQuarter(state.quarter)}</p></div><QuarterReportPanel report={report} state={state} onOpenCorporation={openCorporation}/>{report.quarter === 8 && <CampaignIdentityPanel state={state} compact/>}<div className="pop-experience-confirm"><button type="button" className="pop-primary" onClick={() => navigate('command')}>{gameText('Continue to command')} <ArrowUpRight size={16}/></button></div></> :
           <ExecutivePlanReview quarter={state.quarter} entries={planEntries} cash={holdingCash} capital={cashSelected} leadership={leadershipSelected + selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} issues={issues} pendingEvents={eventCount + renewalCount} invalidCreditDraft={invalidCreditDraft} closed={closed} onNavigate={navigate} onCommit={beginQuarter}/>}
         </> : <>
           <section className="pop-hero pop-command-hero">
@@ -628,6 +634,7 @@ export default function CampaignApp() {
             <button type="button" onClick={() => navigate('strategy')}><Radar size={20}/><span><small>{gameText('Active initiatives')}</small><strong>{active.size} {gameText('In progress')}</strong></span><ChevronRight size={16}/></button>
             <button type="button" onClick={() => openCorporation('finance')}><ShieldCheck size={20}/><span><small>{gameText('Executive crisis desk')}</small><strong>{crises.length} {gameText('Signals')}</strong></span><ChevronRight size={16}/></button>
           </div>
+          <CampaignIdentityPanel state={state} compact onAdopt={(id) => { if (session.adoptAmbition(id)) setRevision((value) => value + 1); }}/>
           <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
         </>}
       <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span><button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>

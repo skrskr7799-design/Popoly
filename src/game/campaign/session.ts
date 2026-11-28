@@ -1,3 +1,4 @@
+import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { advanceQuarter as resolveQuarter, type AdvanceQuarterResult, type QuarterCommands } from '../engine/advanceQuarter';
 import { initializeGame } from '../engine/initialize';
@@ -14,9 +15,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.10.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.11.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -27,6 +28,7 @@ export type MonthTransition = ({ ok: true; kind: 'month'; pulse: QuarterPulse } 
 const pulseFailure = (code: string, message: string): PulseFailure => ({ ok: false, issues: [{ code, message }] });
 
 export interface CampaignSessionOptions {
+  ambition?: Ambition;
   seed?: number;
   campaignId?: string;
   repository?: CampaignSaveRepository;
@@ -120,8 +122,9 @@ export class CampaignSession {
     const campaignId = options.campaignId ?? (options.idFactory ?? createCampaignId)();
     if (!campaignId.trim()) throw new Error('Campaign ID must not be empty.');
 
+    const initial = initializeGame(options.seed);
     return new CampaignSession({
-      state: initializeGame(options.seed),
+      state: options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,
       createdAt,
       simulationVersion: CAMPAIGN_SIMULATION_VERSION,
@@ -171,6 +174,13 @@ export class CampaignSession {
 
   get stage(): CampaignStage {
     return this.completedQuarters >= GUIDED_CAMPAIGN_QUARTERS ? 'sandbox' : 'guided';
+  }
+
+  /** Legacy saves may establish goals at a stable boundary, never inventing earlier history. */
+  adoptAmbition(ambition: Ambition): boolean {
+    if (!isAmbition(ambition) || this.pulseValue || this.stateValue.campaignIdentity) return false;
+    this.stateValue = withCampaignIdentity(this.stateValue, ambition);
+    return true;
   }
 
   get quarterPulse(): QuarterPulse | null {
@@ -255,7 +265,7 @@ export class CampaignSession {
     const result = resolveQuarter(this.stateValue, commands);
     if (!result.ok) return result;
 
-    const workoutState = advanceCreditorWorkouts(result.state, result.report);
+    const workoutState = reconcileCampaignClose(advanceCreditorWorkouts(result.state, result.report), result.report);
     const workoutIssues = validateGameState(workoutState);
     if (workoutIssues.length > 0) return { ok: false, issues: workoutIssues };
     this.stateValue = clone(workoutState);

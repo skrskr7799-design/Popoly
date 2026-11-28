@@ -1780,3 +1780,27 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 @media(max-width:640px){ .pop-character-layout { grid-template-columns:minmax(0,1fr); } .pop-character-roster { grid-template-columns:repeat(2,minmax(0,1fr)); } .pop-character-roster button { padding:7px; gap:6px; font-size:11px; } .pop-character-mark { flex-basis:28px; height:28px; } .pop-character-detail { padding:13px; } }
 
 .pop-character-roster button > span:last-child { overflow-wrap:anywhere; }
+
+/* Campaign identity, with locally exportable factual chronicle. */
+.pop-ambition-selector { display:grid; gap:8px; width:min(100%,680px); min-width:0; margin:14px 0; padding:0; border:0; text-align:left; }
+.pop-ambition-selector legend { font-size:13px; font-weight:650; margin-bottom:8px; color:#d8e8e8; }
+.pop-ambition-selector button { display:grid; gap:4px; text-align:left; padding:10px 14px; border:1px solid #344758; border-radius:7px; min-width:0; }
+.pop-ambition-selector button[aria-pressed=true] { border-color:#79b7a7; background:#173330; }
+.pop-ambition-selector small,.pop-ambition-selector p { font-size:12px; color:#a9bac7; margin:0; overflow-wrap:anywhere; }
+.pop-identity { display:grid; gap:14px; min-width:0; overflow-wrap:anywhere; }
+.pop-identity h3,.pop-identity h4,.pop-identity p { margin:0; }
+.pop-identity h3 { font-size:20px; font-weight:650; }
+.pop-identity p { font-size:13px; color:#a8b9c5; }
+.pop-identity-goals,.pop-identity-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:9px; }
+.pop-identity-goal,.pop-identity-metrics>div { display:grid; gap:8px; min-width:0; background:#111e28; border:1px solid #2b3e4b; padding:12px; border-radius:7px; }
+.pop-identity-goal>span { display:flex; gap:5px; align-items:center; font-size:12px; }
+.pop-identity-goal strong { font-size:17px; }
+.pop-identity small,.pop-identity-metrics span { color:#a8b9c5; font-size:11px; font-weight:400; }
+.pop-identity-profile { display:grid; gap:12px; border:1px solid #5b9387; padding:16px; border-radius:8px; background:#142b2d; }
+.pop-identity-achievements { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.pop-identity-achievements h4 { display:flex; gap:8px; align-items:center; width:100%; }
+.pop-identity-achievements>span { border:1px solid #3e655b; background:#172e2c; padding:7px 10px; border-radius:6px; font-size:12px; }
+.pop-identity-history { display:grid; gap:10px; min-width:0; }
+.pop-identity-history .pop-section-title { flex-wrap:wrap; gap:10px; }
+.pop-identity-quarter { display:grid; gap:8px; border-top:1px solid #344758; padding:12px 0; }
+@media(max-width:640px){ .pop-identity-profile { padding:10px; } .pop-identity-goals,.pop-identity-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .pop-identity-goal,.pop-identity-metrics>div { padding:8px; } .pop-identity-goal strong { font-size:13px; } }

@@ -1213,3 +1213,37 @@ Object.assign(ru, {
   "Retain existing agreement": "Сохранить действующий договор",
   "Keep the current price, reliability requirement and service credit.": "Сохранить цену, требование надёжности и компенсацию."
 });
+
+Object.assign(ru, {
+  "Choose your corporate ambition":"Выберите корпоративную амбицию",
+  "Industrial architect":"Промышленный архитектор",
+  "Guardian of stability":"Гарант стабильности",
+  "Bottleneck strategist":"Стратег дефицита",
+  "Grow usable compute capacity without sacrificing financial stability.":"Увеличивайте доступную вычислительную мощность, сохраняя финансовую устойчивость.",
+  "Build reliable operations and avoid financial distress.":"Развивайте надёжность и избегайте финансовых трудностей.",
+  "Secure grid and equipment resources while retaining corporate control.":"Получайте энергоресурсы и оборудование, сохраняя корпоративный контроль.",
+  "Ambitions set goals, not economic bonuses. You remain free to change your strategy.":"Амбиции определяют цели, а не экономические бонусы. Вы свободны менять стратегию.",
+  "Retain voting control":"Сохранить контроль голосов",
+  "Maintain operating company status":"Сохранить деятельность без просрочек и нарушений ковенантов",
+  "Expand effective compute capacity":"Увеличить эффективную вычислительную мощность",
+  "Improve infrastructure reliability":"Повысить надёжность инфраструктуры",
+  "Maintain holding liquidity":"Сохранить ликвидность холдинга",
+  "Secure additional firm power":"Получить дополнительную гарантированную мощность",
+  "Expand commissioned equipment":"Расширить введённое оборудование",
+  "Builder":"Строитель", "Trusted partner":"Надёжный партнёр", "Crisis engineer":"Антикризисный инженер",
+  "Breaking the bottleneck":"Преодоление дефицита", "Debt discipline":"Долговая дисциплина", "Eight-quarter survivor":"Восемь кварталов выживания",
+  "Restructuring challenge":"Вызов реструктуризации", "Emerging industrial leader":"Восходящий промышленный лидер", "Unfinished transformation":"Незавершённая трансформация",
+  "CAMPAIGN IDENTITY":"ИДЕНТИЧНОСТЬ КАМПАНИИ", "Establish campaign identity":"Определить направление кампании",
+  "This older campaign has no recorded ambition. Tracking begins from the current quarter; earlier results are not reconstructed.":"В старом сохранении нет выбранной амбиции. История начнётся с текущего квартала, без вымышленных прежних результатов.",
+  "Confirm ambition":"Подтвердить амбицию", "EIGHT-QUARTER PROFILE":"ПРОФИЛЬ ВОСЬМИ КВАРТАЛОВ",
+  "Goals achieved":"целей достигнуто", "Partial historical coverage":"Частичная история",
+  "This profile is fixed at the end of quarter eight. Later sandbox decisions do not overwrite it.":"Профиль фиксируется в конце восьмого квартала и не меняется решениями в песочнице.",
+  "Achievements":"Достижения", "Achievements appear as you earn them.":"Достижения появятся по мере их получения.",
+  "Corporate chronicle":"Корпоративная хроника", "Export chronicle":"Экспорт хроники",
+  "No completed quarters recorded yet.":"Завершённые кварталы ещё не записаны.",
+  "Show recent quarters":"Показать последние кварталы", "Show full chronicle":"Показать всю хронику",
+  "Under pressure":"Под давлением", "No outstanding distress signals":"Нет непогашенных признаков кризиса",
+  "Financial health":"Финансовое состояние", "Market position":"Рыночная позиция", "Corporate control":"Корпоративный контроль",
+  "Operational resilience":"Операционная устойчивость", "Met":"Достигнуто", "Not met":"Не достигнуто",
+  "Campaign identity or chronicle is invalid.":"Некорректная амбиция или хроника кампании."
+});

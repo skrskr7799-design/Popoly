@@ -145,3 +145,29 @@ test('character dossiers: observed memory and estimates survive campaign reload'
   await expect(page.getByTestId('character-detail')).toContainText('Contracted service delivered');
   await expect(page.getByTestId('character-detail')).not.toContainText('relationshipScore');
 });
+
+
+test('campaign identity: choose ambition, record a resolved quarter and export persistent history', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('popoly-tech-dominion-locale', 'en'));
+  await page.goto('/');
+  await page.getByTestId('ambition-resilience').click();
+  await expect(page.getByTestId('ambition-resilience')).toHaveAttribute('aria-pressed','true');
+  await page.getByTestId('start-campaign').click();
+  await expect(page.getByTestId('campaign-identity')).toContainText('Guardian of stability');
+  await page.getByTestId('review-turn').click();
+  await page.getByTestId('confirm-turn').click();
+  for(let i=0;i<3;i++) await page.getByTestId('advance-month').click();
+  await page.getByTestId('nav-events').click();
+  await expect(page.getByTestId('chronicle-quarter-1')).toBeVisible();
+  const pendingDownload=page.waitForEvent('download');
+  await page.getByTestId('export-chronicle').click();
+  expect((await pendingDownload).suggestedFilename()).toBe('popoly-chronicle.json');
+  await page.getByTestId('campaign-save').click();
+  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button',{name:'Reload',exact:true}).click();
+  await page.getByTestId('nav-events').click();
+  await expect(page.getByTestId('campaign-identity')).toContainText('Guardian of stability');
+  await expect(page.getByTestId('chronicle-quarter-1')).toBeVisible();
+});

@@ -1,3 +1,4 @@
+import { recordCampaignQuarter } from '../campaign/identity';
 import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/projectRisk';
 import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
 import { advanceQuantaProjects } from '../systems/quantaForge';
@@ -1670,7 +1671,11 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     ]));
     report.actorActions = autonomousTurn.actions;
     report.projectsCompleted = completed.map((project) => project.initiativeId);
-    const nextState: GameState = announceWorldEvents(recordCharacterMemories(state, {
+    report.leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
+    report.leadershipCommitted = leadershipCommitted;
+    report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
+    report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
+    const nextState: GameState = recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
       riskProgramEnabled: true,
@@ -1681,14 +1686,10 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         if (cashCents === undefined) return organization;
         return { ...organization, cashCents: cashCents };
       }),
-    }, report));
+    }, report)), report);
 
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
-    report.leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
-    report.leadershipCommitted = leadershipCommitted;
-    report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
-    report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
     return { ok: true, state: nextState, report };
   } catch (error) {
     return { ok: false, issues: [issue(
