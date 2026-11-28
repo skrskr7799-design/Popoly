@@ -1,3 +1,5 @@
+import { CyberResiliencePanel } from './CyberResiliencePanel';
+import type { CyberAction } from '../systems/cyberResilience';
 import { PressReputationPanel } from './PressReputationPanel';
 import type { PressAction } from '../systems/pressReputation';
 import { rivalPublicSignals } from '../systems/rivalEconomy';
@@ -20,7 +22,7 @@ import type { GameState, IntelligenceEstimate, KnowledgeClass } from '../domain/
 import type { QuarterReport } from '../systems/quarterReport';
 import { formatMoney, formatPercent, formatQuarter } from './format';
 
-type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void; onInvestFactory:(q:number)=>void; onIntegration:(q:number,a:IntegrationAction)=>void; onPress:(q:number,a:PressAction)=>void };
+type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void; onInvestFactory:(q:number)=>void; onIntegration:(q:number,a:IntegrationAction)=>void; onPress:(q:number,a:PressAction)=>void; onCyber:(q:number,a:CyberAction)=>void };
 
 const SUBJECTS: Record<string, { role: string; description: string; mark: string }> = {
   'asterion-ai': { role: 'ANCHOR CUSTOMER', description: 'AI compute demand and supplier strategy', mark: 'AA' },
@@ -101,7 +103,7 @@ function ActorCard({ subjectId, estimates, quarter, organizations }: {
   </article>;
 }
 
-export function MarketsOverview({ state, report, activityReport, onTrade, onEnergy, onResearch, onInvestFactory, onIntegration, onPress }: Props) {
+export function MarketsOverview({ state, report, activityReport, onTrade, onEnergy, onResearch, onInvestFactory, onIntegration, onPress, onCyber }: Props) {
   const market = state.regionalMarkets[0];
   const powerUtilization = market && market.availablePowerMW > 0
     ? market.committedPowerMW / market.availablePowerMW : 0;
@@ -130,6 +132,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
     <ResourceEconomyPanel state={state} onInvest={onInvestFactory}/>
     <EconomicIntegrationPanel state={state} onAction={onIntegration}/>
     <PressReputationPanel state={state} onAction={onPress}/>
+    <CyberResiliencePanel state={state} onAction={onCyber}/>
     {state.rivalEconomy&&<section className="pop-panel pop-identity" data-testid="rival-economy-signals"><span className="pop-eyebrow">{gameText('COMPETITOR WATCH')}</span><h3>Kestrel Compute</h3><p>{gameText('Only published supplier and grid signals are available. Financial reserves and internal strategy remain confidential.')}</p>{rivalPublicSignals(state).length===0?<p>{gameText('No new verified competitor signals.')}</p>:rivalPublicSignals(state).map(signal=><article className="pop-identity-quarter" key={signal.quarter+':'+signal.kind}><strong>{gameText(signal.kind==='equipment-booked'?'Supplier confirmed an equipment booking':'Grid bulletin reported a delayed payment')}</strong><small>{formatQuarter(signal.quarter)} · {gameText('Reported')}</small></article>)}</section>}
     <CapitalMarketPanel state={state} onTrade={onTrade}/>
     <section className="pop-markets-hero">
