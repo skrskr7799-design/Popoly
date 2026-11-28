@@ -1122,3 +1122,29 @@ Object.assign(ru, {
   "Character memory is malformed.": "Память персонажей имеет неверную структуру.",
   "Character memory contains a duplicate observation.": "Память персонажей содержит повторное наблюдение."
 });
+
+Object.assign(ru, {
+  "Quanta Forge technology offer": "Технологическое предложение Quanta Forge",
+  "A startup offers discounted accelerator equipment. A smaller pilot reduces technical risk; the full lot offers more capacity at greater risk.": "Стартап предлагает ускорители со скидкой. Пилотная партия снижает технический риск, полная партия даёт больше мощности при повышенном риске.",
+  "Fund a pilot lot": "Профинансировать пилотную партию",
+  "2 MW-equivalent, delivery in two quarters, 15% risk of a failed technical milestone.": "2 МВт-экв., поставка через два квартала, риск технического сбоя 15%.",
+  "Fund the full lot": "Профинансировать полную партию",
+  "6 MW-equivalent, delivery in two quarters, 35% risk of a failed technical milestone.": "6 МВт-экв., поставка через два квартала, риск технического сбоя 35%.",
+  "Decline the startup offer": "Отклонить предложение стартапа",
+  "No capital or leadership is committed.": "Капитал и управленческий ресурс не расходуются.",
+  "Quanta Forge technical milestone failed": "Сбой технической вехи Quanta Forge",
+  "Validation exposed a hardware issue. Fund corrective work, commission a reduced lot, or abandon the project.": "Проверка выявила проблему оборудования. Оплатите доработку, примите уменьшенную партию или откажитесь от проекта.",
+  "Fund technical rework": "Оплатить техническую доработку",
+  "Pay for corrective work; the full ordered quantity arrives one quarter later.": "Оплатить исправление: полный заказ поступит на квартал позже.",
+  "Accept partial delivery": "Принять частичную поставку",
+  "Receive half the ordered capacity on the original delivery date without additional spending.": "Получить половину заказанной мощности в первоначальный срок без дополнительных расходов.",
+  "Abandon the project": "Отказаться от проекта",
+  "No delivery or refund; preserve the remaining management resources.": "Без поставки и возврата средств; сохранить оставшийся управленческий ресурс.",
+  "Technology project portfolio": "Портфель технологических проектов",
+  "Ordered equipment": "Заказанное оборудование", "Milestone": "Контрольная веха", "Delivery": "Поставка",
+  "Quanta status: ordered": "Заказ оформлен", "Quanta status: on-track": "Проверка пройдена",
+  "Quanta status: rework": "Доработка", "Quanta status: salvage": "Частичная поставка",
+  "Quanta status: delivered": "Оборудование введено в эксплуатацию", "Quanta status: abandoned": "Проект прекращён",
+  "Quanta status: cancelled": "Заказ отменён", "Quanta project history is invalid.": "История проекта Quanta имеет неверную структуру.",
+  "Risk program state is invalid.": "Некорректное состояние программы рисков."
+});
