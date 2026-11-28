@@ -28,7 +28,7 @@ export function ExecutivePlanReview({ quarter, entries, cash, capital, leadershi
 }) {
   const overBudget = capital > cash || leadership > leadershipLimit;
   return <section className="pop-executive-review" aria-label={gameText("Review decisions")}>
-    <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText("TURN BRIEFING")}</span><h2>{gameText("Before the world moves")}</h2><p>{formatQuarter(quarter)} · {gameText("Review your orders. Only confirmation advances the simulation.")}</p></div>
+    <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText("TURN BRIEFING")}</span><h2>{gameText("Before the world moves")}</h2><p>{formatQuarter(quarter)} · {gameText("Review your orders. Confirmation locks the plan and starts monthly execution.")}</p></div>
     <div className="pop-experience-resources">
       <div><Landmark size={18}/><span>{gameText("Investment committed")}</span><strong>{formatMillions(capital)}</strong><small>{gameText("Holding cash")}: {formatMillions(cash)}</small></div>
       <div><ListChecks size={18}/><span>{gameText("Leadership used")}</span><strong>{leadership} / {leadershipLimit}</strong></div>
@@ -41,6 +41,6 @@ export function ExecutivePlanReview({ quarter, entries, cash, capital, leadershi
     {invalidCreditDraft && <div role="alert" className="pop-experience-warning"><CircleAlert size={18}/><div><strong>{gameText("Incomplete credit request")}</strong><p>{gameText("Complete or clear the credit request before advancing.")}</p><button type="button" className="pop-quiet-button" onClick={() => onNavigate('corporation', 'finance')}>{gameText("Financial position")}</button></div></div>}
     {overBudget && <p role="alert" className="pop-experience-warning">{gameText("The plan exceeds available capital or leadership.")}</p>}
     {issues.length > 0 && <div role="alert" className="pop-issues">{issues.map((issue, index) => <p key={index}><strong>{issue.code}</strong> — {gameText(issue.message)}</p>)}</div>}
-    <div className="pop-experience-confirm"><button type="button" className="pop-secondary-button" onClick={() => onNavigate('strategy')}>{gameText("Back to planning")}</button><button type="button" className="pop-primary" data-testid="confirm-turn" disabled={closed || overBudget || invalidCreditDraft} onClick={onCommit}>{gameText("Confirm and advance")} <ArrowRight size={18}/></button></div>
+    <div className="pop-experience-confirm"><button type="button" className="pop-secondary-button" onClick={() => onNavigate('strategy')}>{gameText("Back to planning")}</button><button type="button" className="pop-primary" data-testid="confirm-turn" disabled={closed || overBudget || invalidCreditDraft} onClick={onCommit}>{gameText("Lock plan and begin")} <ArrowRight size={18}/></button></div>
   </section>;
 }
