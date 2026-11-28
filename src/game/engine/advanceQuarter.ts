@@ -1,3 +1,4 @@
+import { advanceTechnologyResearch } from '../systems/technologyResearch';
 import { advanceEnergyMarket } from '../systems/energyMarket';
 import { advanceCapitalMarket } from '../systems/capitalMarket';
 import { advanceBankingMarket, bankPolicy } from '../systems/bankingMarket';
@@ -1728,7 +1729,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = advanceEnergyMarket(advanceCapitalMarket(advanceBankingMarket(advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))));
+    const nextState = advanceCapitalMarket(advanceTechnologyResearch(advanceEnergyMarket(advanceBankingMarket(advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state)))))));
     if (nextState.energyMarket?.auction?.closedQuarter===nextState.quarter && state.energyMarket?.auction?.closedQuarter===undefined) report.powerAuctionOutcome=nextState.energyMarket.auction;
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
