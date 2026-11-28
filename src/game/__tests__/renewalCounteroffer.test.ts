@@ -73,7 +73,7 @@ describe('binding renewal counteroffers', () => {
   });
   it('restores a live offer from IndexedDB and accepts deterministically', async () => {
     const state = counterState();
-    const repository = new IndexedDbCampaignSaveRepository('counteroffer-roundtrip');
+    const repository = new IndexedDbCampaignSaveRepository({ databaseName: 'counteroffer-roundtrip' });
     const created = await createCampaignSave(state, { campaignId: 'counteroffer', simulationVersion: CAMPAIGN_SIMULATION_VERSION, createdAt: '2035-01-01T00:00:00.000Z', updatedAt: '2035-01-01T00:00:00.000Z' });
     if (!created.ok) throw new Error(created.error.message);
     const committed = await repository.commit(created.value);
@@ -85,7 +85,7 @@ describe('binding renewal counteroffers', () => {
     expect(restored.value.session.advance(commands)).toEqual(advanceQuarter(state, commands));
   });
   it('restores legacy 0.1.0 campaigns under the current version', async () => {
-    const repository = new IndexedDbCampaignSaveRepository('counteroffer-legacy');
+    const repository = new IndexedDbCampaignSaveRepository({ databaseName: 'counteroffer-legacy' });
     const state = initializeGame();
     const created = await createCampaignSave(state, { campaignId: 'legacy', simulationVersion: '0.1.0', createdAt: '2035-01-01T00:00:00.000Z', updatedAt: '2035-01-01T00:00:00.000Z' });
     if (!created.ok) throw new Error(created.error.message);
