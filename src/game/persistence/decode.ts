@@ -1,3 +1,4 @@
+import { isAcquisitionMarket } from '../systems/acquisitions';
 import { isExecutiveState } from '../systems/executiveManagement';
 import { isActivistPurchase } from '../systems/activistInvestors';
 import { isCorporateRecord } from '../systems/corporateOwnership';
@@ -38,6 +39,7 @@ export function isGameStateShape(value: unknown): value is GameState {
   if (state.schemaVersion !== 1 || !isString(state.scenarioId) || !isString(state.scenarioVersion) ||
       !Number.isSafeInteger(state.seed) || !Number.isInteger(state.quarter) || !isRecord(state.holding)) return false;
 
+  if (state.acquisitionMarket !== undefined && !isAcquisitionMarket(state.acquisitionMarket)) return false;
   if (state.executiveManagement !== undefined && !isExecutiveState(state.executiveManagement)) return false;
   if (state.activistHistory !== undefined && (!Array.isArray(state.activistHistory) || !state.activistHistory.every(isActivistPurchase))) return false;
   if (state.corporateHistory !== undefined && (!Array.isArray(state.corporateHistory) || !state.corporateHistory.every(isCorporateRecord))) return false;
@@ -184,22 +186,23 @@ export function decodeCampaignSaveShape(value: unknown): PersistenceResult<Campa
     return invalid('save.state_shape_invalid', 'The saved GameState has an invalid structure.');
   }
   const state = value.state;
-  if (value.simulationVersion !== '0.14.0' && state.executiveManagement !== undefined) return invalid('save.executive_version_invalid', 'Executive management requires simulation version 0.14.0.');
-  if (!['0.13.0', '0.14.0'].includes(value.simulationVersion) && (state.activistHistory !== undefined || state.corporateHistory?.some(row => row.action === 'buy-halden'))) return invalid('save.activist_version_invalid', 'Activist investor history requires simulation version 0.13.0.');
-  if (!['0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && state.corporateHistory !== undefined) return invalid('save.corporate_version_invalid', 'Corporate history requires simulation version 0.12.0.');
-  if (!['0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && state.campaignIdentity !== undefined) return invalid('save.identity_version_invalid', 'Campaign identity requires simulation version 0.11.0.');
-  if (!['0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && (state.extendedRiskEnabled !== undefined || state.projects.some((entry) => entry.risk !== undefined) || state.dilemmaHistory?.some((entry) => entry.family === 'project-milestone' || entry.family === 'sla-bargain'))) return invalid('save.extended_risk_version_invalid', 'Extended risks and contracts require simulation version 0.10.0.');
-  if (!['0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && (state.negotiationProgramEnabled !== undefined || state.exclusiveOffer !== undefined || state.exclusiveAgreement !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('exclusive-')))) return invalid('save.exclusive_version_invalid', 'Exclusive negotiations require simulation version 0.9.0.');
-  if (!['0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && (state.riskProgramEnabled !== undefined || state.quantaProjects !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('quanta-')))) return invalid('save.risk_version_invalid', 'Risk projects require simulation version 0.8.0.');
-  if (!['0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && state.characterMemory !== undefined) return invalid('save.character_version_invalid', 'Character memory requires simulation version 0.7.0.');
-  if (!['0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion) && state.dilemmaHistory !== undefined) {
+  if (value.simulationVersion !== '0.15.0' && state.acquisitionMarket !== undefined) return invalid('save.acquisition_version_invalid', 'Acquisition history requires simulation version 0.15.0.');
+  if (!['0.14.0', '0.15.0'].includes(value.simulationVersion) && state.executiveManagement !== undefined) return invalid('save.executive_version_invalid', 'Executive management requires simulation version 0.14.0.');
+  if (!['0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && (state.activistHistory !== undefined || state.corporateHistory?.some(row => row.action === 'buy-halden'))) return invalid('save.activist_version_invalid', 'Activist investor history requires simulation version 0.13.0.');
+  if (!['0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && state.corporateHistory !== undefined) return invalid('save.corporate_version_invalid', 'Corporate history requires simulation version 0.12.0.');
+  if (!['0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && state.campaignIdentity !== undefined) return invalid('save.identity_version_invalid', 'Campaign identity requires simulation version 0.11.0.');
+  if (!['0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && (state.extendedRiskEnabled !== undefined || state.projects.some((entry) => entry.risk !== undefined) || state.dilemmaHistory?.some((entry) => entry.family === 'project-milestone' || entry.family === 'sla-bargain'))) return invalid('save.extended_risk_version_invalid', 'Extended risks and contracts require simulation version 0.10.0.');
+  if (!['0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && (state.negotiationProgramEnabled !== undefined || state.exclusiveOffer !== undefined || state.exclusiveAgreement !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('exclusive-')))) return invalid('save.exclusive_version_invalid', 'Exclusive negotiations require simulation version 0.9.0.');
+  if (!['0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && (state.riskProgramEnabled !== undefined || state.quantaProjects !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('quanta-')))) return invalid('save.risk_version_invalid', 'Risk projects require simulation version 0.8.0.');
+  if (!['0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && state.characterMemory !== undefined) return invalid('save.character_version_invalid', 'Character memory requires simulation version 0.7.0.');
+  if (!['0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion) && state.dilemmaHistory !== undefined) {
     return invalid('save.dilemma_version_invalid', 'Event history requires simulation version 0.6.0.');
   }
   if (value.simulationVersion === '0.5.0' && isQuarterPulseShape(value.quarterPulse) &&
       (value.quarterPulse.eventsEnabled || value.quarterPulse.dilemmaResponse)) {
     return invalid('save.dilemma_version_invalid', 'New event responses require simulation version 0.6.0.');
   }
-  if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || !['0.5.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0'].includes(value.simulationVersion))) {
+  if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || !['0.5.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0', '0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0'].includes(value.simulationVersion))) {
     return invalid('save.pulse_shape_invalid', 'The saved monthly plan is malformed or belongs to another quarter.');
   }
   if (value.scenarioId !== state.scenarioId || value.scenarioVersion !== state.scenarioVersion ||
