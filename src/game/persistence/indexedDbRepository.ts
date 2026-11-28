@@ -12,6 +12,7 @@ interface StoredCampaign {
   previous: string | null;
   updatedAt: string;
   quarter: number;
+  month?: 1 | 2 | 3;
   scenarioId: string;
   scenarioVersion: string;
 }
@@ -99,8 +100,8 @@ export class IndexedDbCampaignSaveRepository implements CampaignSaveRepository {
         const request = transaction.objectStore(this.storeName).getAll() as IDBRequest<StoredCampaign[]>;
         request.onsuccess = () => resolve({
           ok: true,
-          value: request.result.map(({ campaignId, updatedAt, quarter, scenarioId, scenarioVersion }) => ({
-            campaignId, updatedAt, quarter, scenarioId, scenarioVersion,
+          value: request.result.map(({ campaignId, updatedAt, quarter, month, scenarioId, scenarioVersion }) => ({
+            campaignId, updatedAt, quarter, scenarioId, scenarioVersion, ...(month ? { month } : {}),
           })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
         });
         request.onerror = () => reject(request.error ?? new Error('Could not list saved campaigns.'));
@@ -170,6 +171,7 @@ export class IndexedDbCampaignSaveRepository implements CampaignSaveRepository {
             previous: observedCurrentIsValid ? observedCurrent : existing?.previous ?? null,
             updatedAt: save.updatedAt,
             quarter: save.quarter,
+            ...(save.quarterPulse ? { month: save.quarterPulse.month } : {}),
             scenarioId: save.scenarioId,
             scenarioVersion: save.scenarioVersion,
           };
