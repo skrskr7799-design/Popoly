@@ -1,3 +1,4 @@
+import { validateQuarterPulse } from '../campaign/quarterPulse';
 import { canonicalJson } from './canonicalJson';
 import { validateGameState } from '../domain/invariants';
 import { decodeCampaignSaveShape } from './decode';
@@ -11,6 +12,7 @@ interface StoredCampaign {
   previous: string | null;
   updatedAt: string;
   quarter: number;
+  month?: 1 | 2 | 3;
   scenarioId: string;
   scenarioVersion: string;
 }
@@ -38,7 +40,8 @@ async function isValidRevision(serialized: string): Promise<boolean> {
     const decoded = decodeCampaignSaveShape(parsed);
     if (!decoded.ok) return false;
     if (!await verifySaveChecksum(decoded.value)) return false;
-    return validateGameState(decoded.value.state).length === 0;
+    return validateGameState(decoded.value.state).length === 0 &&
+      (!decoded.value.quarterPulse || validateQuarterPulse(decoded.value.state, decoded.value.quarterPulse).length === 0);
   } catch {
     return false;
   }
@@ -97,8 +100,8 @@ export class IndexedDbCampaignSaveRepository implements CampaignSaveRepository {
         const request = transaction.objectStore(this.storeName).getAll() as IDBRequest<StoredCampaign[]>;
         request.onsuccess = () => resolve({
           ok: true,
-          value: request.result.map(({ campaignId, updatedAt, quarter, scenarioId, scenarioVersion }) => ({
-            campaignId, updatedAt, quarter, scenarioId, scenarioVersion,
+          value: request.result.map(({ campaignId, updatedAt, quarter, month, scenarioId, scenarioVersion }) => ({
+            campaignId, updatedAt, quarter, scenarioId, scenarioVersion, ...(month ? { month } : {}),
           })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
         });
         request.onerror = () => reject(request.error ?? new Error('Could not list saved campaigns.'));
@@ -168,6 +171,7 @@ export class IndexedDbCampaignSaveRepository implements CampaignSaveRepository {
             previous: observedCurrentIsValid ? observedCurrent : existing?.previous ?? null,
             updatedAt: save.updatedAt,
             quarter: save.quarter,
+            ...(save.quarterPulse ? { month: save.quarterPulse.month } : {}),
             scenarioId: save.scenarioId,
             scenarioVersion: save.scenarioVersion,
           };

@@ -1,3 +1,4 @@
+import { validateQuarterPulse } from '../campaign/quarterPulse';
 import { validateGameState } from '../domain/invariants';
 import type { GameState } from '../domain/types';
 import { calculateSaveChecksum, sha256Digest } from './checksum';
@@ -13,6 +14,10 @@ export async function createCampaignSave(
 ): Promise<PersistenceResult<CampaignSaveV1>> {
   try {
     const issues = validateGameState(state);
+    if (metadata.quarterPulse && metadata.simulationVersion !== '0.5.0') {
+      return { ok: false, error: { code: 'save.pulse_version_invalid', message: 'Monthly plans require simulation version 0.5.0.' } };
+    }
+    if (metadata.quarterPulse && issues.length === 0) issues.push(...validateQuarterPulse(state, metadata.quarterPulse));
     if (issues.length > 0) {
       return { ok: false, error: { code: 'save.state_invalid', message: 'Cannot save an invalid GameState.', issues } };
     }
@@ -33,6 +38,7 @@ export async function createCampaignSave(
       gameStateSchemaVersion: state.schemaVersion,
       quarter: state.quarter,
       state: structuredClone(state),
+      ...(metadata.quarterPulse ? { quarterPulse: structuredClone(metadata.quarterPulse) } : {}),
     } satisfies Omit<CampaignSaveV1, 'checksum'>;
     const checksum = await calculateSaveChecksum(payload, digest);
     return { ok: true, value: { ...payload, checksum } };

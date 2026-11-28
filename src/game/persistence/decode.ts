@@ -1,3 +1,4 @@
+import { isQuarterPulseShape } from '../campaign/quarterPulse';
 import type { GameState } from '../domain/types';
 import { SAVE_FORMAT, SAVE_SCHEMA_VERSION, type CampaignSaveV1, type PersistenceError, type PersistenceResult } from './types';
 
@@ -162,6 +163,9 @@ export function decodeCampaignSaveShape(value: unknown): PersistenceResult<Campa
     return invalid('save.state_shape_invalid', 'The saved GameState has an invalid structure.');
   }
   const state = value.state;
+  if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || value.simulationVersion !== '0.5.0')) {
+    return invalid('save.pulse_shape_invalid', 'The saved monthly plan is malformed or belongs to another quarter.');
+  }
   if (value.scenarioId !== state.scenarioId || value.scenarioVersion !== state.scenarioVersion ||
       value.gameStateSchemaVersion !== state.schemaVersion || value.quarter !== state.quarter) {
     return invalid('save.metadata_mismatch', 'Save metadata does not match its authoritative GameState.');

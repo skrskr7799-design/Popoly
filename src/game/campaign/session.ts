@@ -1,4 +1,4 @@
-import type { GameState } from '../domain/types';
+import type { GameState, ValidationIssue } from '../domain/types';
 import { advanceQuarter as resolveQuarter, type AdvanceQuarterResult, type QuarterCommands } from '../engine/advanceQuarter';
 import { initializeGame } from '../engine/initialize';
 import { COMPUTE_BOTTLENECK_SCENARIO_ID, COMPUTE_BOTTLENECK_SCENARIO_VERSION } from '../scenario/computeBottleneck';
@@ -12,13 +12,19 @@ import { restoreCampaign } from '../persistence/restore';
 import type { CampaignSaveRepository } from '../persistence/repository';
 import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../persistence/types';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.4.0';
+import { isPulsePlan, pulseCommands, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
+
+export const CAMPAIGN_SIMULATION_VERSION = '0.5.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
 export type CampaignStage = 'guided' | 'sandbox';
+type PulseFailure = { ok: false; issues: ValidationIssue[] };
+export type PulseTransition = { ok: true; pulse: QuarterPulse } | PulseFailure;
+export type MonthTransition = ({ ok: true; kind: 'month'; pulse: QuarterPulse } | ({ kind: 'resolved' } & Extract<AdvanceQuarterResult, { ok: true }>)) | PulseFailure;
+const pulseFailure = (code: string, message: string): PulseFailure => ({ ok: false, issues: [{ code, message }] });
 
 export interface CampaignSessionOptions {
   seed?: number;
@@ -70,11 +76,12 @@ function clone<T>(value: T): T {
  *
  * The engine remains pure: failed commands never replace the session state,
  * and callers only receive defensive snapshots. Persistence is explicit and
- * happens at stable quarter boundaries.
+ * includes any locked mid-quarter plan.
  */
 export class CampaignSession {
   private stateValue: GameState;
   private reportValue: QuarterReport;
+  private pulseValue: QuarterPulse | null;
   private readonly repository?: CampaignSaveRepository;
   private readonly now: () => Date;
   private readonly digest?: DigestProvider;
@@ -86,6 +93,7 @@ export class CampaignSession {
 
   private constructor(args: {
     state: GameState;
+    pulse?: QuarterPulse;
     campaignId: string;
     createdAt: string;
     simulationVersion: string;
@@ -95,6 +103,7 @@ export class CampaignSession {
     recoveredFromPrevious?: boolean;
   }) {
     this.stateValue = clone(args.state);
+    this.pulseValue = args.pulse ? clone(args.pulse) : null;
     this.reportValue = buildQuarterReport(this.stateValue);
     this.campaignId = args.campaignId;
     this.createdAt = args.createdAt;
@@ -133,6 +142,7 @@ export class CampaignSession {
 
     const session = new CampaignSession({
       state: restored.value.state,
+      pulse: restored.value.save.quarterPulse,
       campaignId: restored.value.save.campaignId,
       createdAt: restored.value.save.createdAt,
       simulationVersion: CAMPAIGN_SIMULATION_VERSION,
@@ -163,8 +173,68 @@ export class CampaignSession {
     return this.completedQuarters >= GUIDED_CAMPAIGN_QUARTERS ? 'sandbox' : 'guided';
   }
 
-  /** Resolve one quarter atomically; a rejected turn leaves session state untouched. */
+  get quarterPulse(): QuarterPulse | null {
+    return this.pulseValue ? clone(this.pulseValue) : null;
+  }
+
+  beginQuarter(plan: PulsePlan = {}): PulseTransition {
+    if (this.pulseValue) return pulseFailure('pulse.already_started', 'The quarter plan is already locked.');
+    if (!isPulsePlan(plan)) return pulseFailure('pulse.plan_invalid', 'The quarter plan is malformed.');
+    const pulse: QuarterPulse = { quarter: this.stateValue.quarter, month: 1, plan: clone(plan), emergencyChoice: null };
+    const issues = validateQuarterPulse(this.stateValue, pulse);
+    if (issues.length) return { ok: false, issues };
+    this.pulseValue = pulse;
+    return { ok: true, pulse: clone(pulse) };
+  }
+
+  chooseEmergency(quarter: number, id: string): PulseTransition {
+    const pulse = this.pulseValue;
+    if (!pulse || pulse.quarter !== quarter || pulse.month !== 2 || pulse.emergencyChoice !== null)
+      return pulseFailure('pulse.emergency_closed', 'Emergency decisions are available once, during month two.');
+    const option = pulseEmergencyOptions(this.stateValue, pulse).find((entry) => entry.id === id);
+    if (!option?.available) return pulseFailure('pulse.emergency_invalid', 'Emergency decision is not available for this plan.');
+    const next = { ...pulse, emergencyChoice: id };
+    const issues = validateQuarterPulse(this.stateValue, next);
+    if (issues.length) return { ok: false, issues };
+    this.pulseValue = next;
+    return { ok: true, pulse: clone(next) };
+  }
+
+  advanceMonth(quarter: number, month: PulseMonth): MonthTransition {
+    const pulse = this.pulseValue;
+    if (!pulse || pulse.quarter !== quarter || pulse.month !== month)
+      return pulseFailure('pulse.stale', 'This monthly action is no longer current.');
+    if (month < 3) {
+      const next: QuarterPulse = { ...pulse, month: month === 1 ? 2 : 3 };
+      this.pulseValue = next;
+      return { ok: true, kind: 'month', pulse: clone(next) };
+    }
+    const issues = validateQuarterPulse(this.stateValue, pulse);
+    if (issues.length) return { ok: false, issues };
+    const result = this.resolve(pulseCommands(pulse));
+    if (!result.ok) return result;
+    this.pulseValue = null;
+    return { ...result, kind: 'resolved' };
+  }
+
+  /** Skip only when there is no affordable emergency option to overlook. */
+  skipQuietMonths(quarter: number, month: PulseMonth): PulseTransition {
+    const pulse = this.pulseValue;
+    if (!pulse || pulse.quarter !== quarter || pulse.month !== month || month === 3 ||
+      (pulse.emergencyChoice === null && pulseEmergencyOptions(this.stateValue, pulse).some((entry) => entry.available)))
+      return pulseFailure('pulse.skip_unavailable', 'A live decision remains or this monthly action is no longer current.');
+    const next: QuarterPulse = { ...pulse, month: 3 };
+    this.pulseValue = next;
+    return { ok: true, pulse: clone(next) };
+  }
+
+  /** Headless quarter simulation remains available only outside an interactive pulse. */
   advance(commands: QuarterCommands = {}): AdvanceQuarterResult {
+    if (this.pulseValue) return pulseFailure('pulse.plan_locked', 'Complete the active monthly plan before advancing another quarter.');
+    return this.resolve(commands);
+  }
+
+  private resolve(commands: QuarterCommands): AdvanceQuarterResult {
     const result = resolveQuarter(this.stateValue, commands);
     if (!result.ok) return result;
 
@@ -180,6 +250,7 @@ export class CampaignSession {
 
   /** Open a formal administration case without changing cash or creditor balances. */
   openAdministration(entityId: string, trigger: AdministrationTrigger = 'voluntary'): AdministrationTransitionResult {
+    if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
     const result = fileAdministration(this.stateValue, entityId, trigger);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
@@ -194,6 +265,7 @@ export class CampaignSession {
 
   /** Exit administration only after operating liquidity and creditor arrears are back under control. */
   reorganizeAdministration(caseId: string): AdministrationTransitionResult {
+    if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
     const administrationCase = this.stateValue.administrationCases?.find((item) => item.id === caseId);
     if (!administrationCase || administrationCase.status !== 'active') {
       return { ok: false, code: 'administration.case_not_active', message: 'Only an active administration case can be reorganized.' };
@@ -226,6 +298,7 @@ export class CampaignSession {
 
   /** Submit a coordinated workout; votes and approved concessions commit atomically. */
   proposeCreditorWorkout(proposal: CreditorWorkoutProposal): CreditorWorkoutResult {
+    if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
     const result = proposeCreditorWorkout(this.stateValue, proposal);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
@@ -240,6 +313,7 @@ export class CampaignSession {
 
   /** Execute the final creditor waterfall and close an active administration case. */
   liquidateAdministration(caseId: string): AdministrationTransitionResult {
+    if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
     const result = executeLiquidation(this.stateValue, caseId);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
@@ -252,7 +326,7 @@ export class CampaignSession {
     return { ...result, state: clone(result.state) };
   }
 
-  /** Persist the current stable quarter boundary; no autosave occurs implicitly. */
+  /** Persist the current quarter and any locked monthly plan; no autosave occurs implicitly. */
   async save(): Promise<PersistenceResult<void>> {
     if (!this.repository) {
       return {
@@ -271,6 +345,7 @@ export class CampaignSession {
         createdAt: this.createdAt,
         updatedAt: new Date(timestamp).toISOString(),
         simulationVersion: this.simulationVersion,
+        ...(this.pulseValue ? { quarterPulse: this.pulseValue } : {}),
       }, this.digest);
       if (!created.ok) return created;
       return await this.repository.commit(created.value);

@@ -19,6 +19,20 @@ test('desktop: plan, cross-view decisions, explicit confirmation, renewal naviga
   await expect(page.locator('.pop-plan-order')).toHaveCount(1);
   await expect(page.locator('.pop-plan-order')).toContainText('Negotiate additional firm power');
   await page.getByTestId('confirm-turn').click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '1');
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+  await expect(page.getByTestId('nav-corporation')).toBeDisabled();
+  await page.getByTestId('advance-month').click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
+  await page.getByTestId('campaign-save').click();
+  await expect(page.getByRole('status')).toContainText('Campaign snapshot saved locally.');
+  await page.getByTestId('campaign-archive').click();
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
+  await page.getByTestId('advance-month').click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '3');
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+  await page.getByTestId('advance-month').click();
   await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
   await expect(page.getByText('The world has moved', { exact: true })).toBeVisible();
   await expect(page.locator('.pop-report')).toContainText('Q1 · 2035');
@@ -53,8 +67,16 @@ test('mobile: Russian navigation, turn review, no accidental advance and usable 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, 'horizontal overflow in ' + view).toBeLessThanOrEqual(2);
   }
-  await expect(page.getByTestId('confirm-turn')).toHaveText('Подтвердить и завершить ход');
+  await expect(page.getByTestId('confirm-turn')).toHaveText('Утвердить план и начать квартал');
   await page.getByTestId('confirm-turn').click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '1');
+  await page.getByTestId('advance-month').click();
+  await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
+  await page.getByTestId('emergency-study').click();
+  await expect(page.getByText('Экстренное распоряжение зафиксировано', { exact: false })).toBeVisible();
+  await page.getByTestId('advance-month').click();
+  await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2035');
+  await page.getByTestId('advance-month').click();
   await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
   await expect(page.locator('.pop-report')).toBeVisible();
   await page.getByRole('button', { name: 'Вернуться к управлению' }).click();

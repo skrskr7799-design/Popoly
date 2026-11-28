@@ -6,6 +6,7 @@ export interface CampaignSaveSummary {
   campaignId: string;
   updatedAt: string;
   quarter: number;
+  month?: 1 | 2 | 3;
   scenarioId: string;
   scenarioVersion: string;
 }

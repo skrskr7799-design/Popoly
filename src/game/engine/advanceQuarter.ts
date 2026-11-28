@@ -171,7 +171,7 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   return { ...state, operatingCompanies, regionalMarkets, playerIntelligence };
 }
 
-function validateCommands(state: GameState, commands: QuarterCommands): ValidationIssue[] {
+export function validateCommands(state: GameState, commands: QuarterCommands): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {

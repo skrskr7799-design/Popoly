@@ -30,6 +30,8 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
+import { QuarterPulsePanel } from './QuarterPulsePanel';
+import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
 import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
@@ -155,6 +157,7 @@ export default function CampaignApp() {
     setNavigationTarget(null);
   }, [activeView, navigationTarget]);
   const navigate = (view: ExecutiveView, target = 'campaign-view-title') => {
+    if (session?.quarterPulse && view !== 'review') return;
     setActiveView(view);
     if (view === 'review') setReviewMode('plan');
     setNavigationTarget(target);
@@ -337,6 +340,8 @@ export default function CampaignApp() {
 
   const state = session.state;
   const currentReport = session.currentReport;
+  const pulse = session.quarterPulse;
+  const lockedBudget = pulse ? pulseBudget(state, pulse) : null;
   const holdingCash = getCash(state, 'meridian-group');
   const nodeworksCash = getCash(state, 'nodeworks');
   const holdingDebt = getDebt(state, 'meridian-group');
@@ -442,8 +447,8 @@ export default function CampaignApp() {
     setRevision((value) => value + 1);
   };
 
-  const resolveQuarter = () => {
-    const result = session.advance({
+  const beginQuarter = () => {
+    const result = session.beginQuarter({
       launchInitiatives: selected,
       expediteEquipmentOrderIds: selectedExpediteOrders,
       ...(selectedQuote ? { acceptProcurementQuoteId: selectedQuote.id } : {}),
@@ -454,6 +459,21 @@ export default function CampaignApp() {
     });
     if (!result.ok) {
       setIssues(result.issues);
+      return;
+    }
+    setIssues([]);
+    setActiveView('review');
+    setReviewMode('plan');
+    setNavigationTarget('campaign-view-title');
+    setRevision((value) => value + 1);
+  };
+  const advanceMonth = () => {
+    if (!pulse) return;
+    const result = session.advanceMonth(pulse.quarter, pulse.month);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    if (result.kind === 'month') {
+      setRevision((value) => value + 1);
       return;
     }
     setReport(result.report);
@@ -471,6 +491,20 @@ export default function CampaignApp() {
     setRevision((value) => value + 1);
   };
 
+  const handleEmergency = (id: string) => {
+    if (!pulse) return;
+    const result = session.chooseEmergency(pulse.quarter, id);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
+  const skipQuietMonths = () => {
+    if (!pulse) return;
+    const result = session.skipQuietMonths(pulse.quarter, pulse.month);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
   const planEntries: PlanEntry[] = [
     ...selectedDefinitions.map((item) => ({ id: item.id, label: item.name, detail: `${money(item.upfrontCostCents)} · ${item.leadershipCost} ${gameText('leadership')}`, view: 'strategy' as const })),
     ...selectedTurnaroundActions.map((id) => ({ id: 'recovery-' + id, label: getTurnaroundAction(id)?.name ?? id, detail: gameText('Financial recovery program'), view: 'corporation' as const, target: 'finance' })),
@@ -489,20 +523,23 @@ export default function CampaignApp() {
     (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0 || creditRequests.length !== 1 ||
       Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
   const closed = company?.status === 'liquidated';
+  const lockedCommands = pulse ? pulseCommands(pulse) : null;
+  const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) : null;
+  const visibleView = pulse ? 'review' : activeView;
   const nav: { id: ExecutiveView; title: string; short: string; icon: typeof Activity; count?: number }[] = [
     { id: 'command', title: 'Command center', short: 'Command', icon: Activity },
     { id: 'corporation', title: 'Corporation', short: 'Group', icon: Building2 },
     { id: 'markets', title: 'Markets & intel', short: 'Markets', icon: Globe2 },
     { id: 'events', title: 'World events', short: 'Events', icon: RadioTower, count: eventCount },
     { id: 'strategy', title: 'Quarter strategy', short: 'Strategy', icon: Radar },
-    { id: 'review', title: 'Turn briefing', short: 'Turn', icon: ListChecks, count: planEntries.length },
+    { id: 'review', title: 'Turn briefing', short: 'Turn', icon: ListChecks, count: lockedCount ?? planEntries.length },
   ];
   const navItems = (mobile = false) => nav.map(({ id, title, short, icon: Icon, count }) =>
-    <button type="button" key={id} className={`${mobile ? 'pop-mobile-item' : 'pop-nav-item'} ${activeView === id ? 'active' : ''}`} aria-current={activeView === id ? 'page' : undefined} data-testid={`${mobile ? 'mobile-' : ''}nav-${id}`} onClick={() => navigate(id)}><Icon size={17}/><span>{gameText(mobile ? short : title)}</span>{count !== undefined && count > 0 && <b className="pop-nav-count">{count}</b>}</button>);
+    <button type="button" key={id} className={`${mobile ? 'pop-mobile-item' : 'pop-nav-item'} ${visibleView === id ? 'active' : ''}`} aria-current={visibleView === id ? 'page' : undefined} data-testid={`${mobile ? 'mobile-' : ''}nav-${id}`} disabled={Boolean(pulse && id !== 'review')} onClick={() => navigate(id)}><Icon size={17}/><span>{gameText(mobile ? short : title)}</span>{count !== undefined && count > 0 && <b className="pop-nav-count">{count}</b>}</button>);
   const openCorporation = (target: string) => navigate('corporation', target);
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
-  return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={activeView}>
+  return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={visibleView}>
     <aside className="pop-sidebar">
       <div className="pop-brand"><div className="pop-brand-mark">P</div><div><strong>POPOLY</strong><small>TECH DOMINION</small></div></div>
       <div className="pop-campaign-tag"><span className="pop-live-dot"/> {gameText(closed ? 'CAMPAIGN CONCLUDED' : 'LIVE CAMPAIGN')}</div>
@@ -510,21 +547,21 @@ export default function CampaignApp() {
       <div className="pop-sidebar-bottom"><span>{gameText("THE COMPUTE BOTTLENECK")}</span><small>{gameText('Simulation version')} {CAMPAIGN_SIMULATION_VERSION}</small><button type="button" className="pop-quiet-button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></div>
     </aside>
     <main className="pop-main">
-      <header className="pop-topbar"><div><span className="pop-eyebrow">{gameText("MERIDIAN GROUP / EXECUTIVE OFFICE")}</span><h1 id="campaign-view-title" tabIndex={-1}>{gameText(nav.find((item) => item.id === activeView)!.title)}</h1></div>
+      <header className="pop-topbar"><div><span className="pop-eyebrow">{gameText("MERIDIAN GROUP / EXECUTIVE OFFICE")}</span><h1 id="campaign-view-title" tabIndex={-1}>{gameText(nav.find((item) => item.id === visibleView)!.title)}</h1></div>
         <div className="pop-topbar-right"><span className="pop-quarter-chip" data-testid="current-quarter">{formatQuarter(state.quarter)}</span><button type="button" className="pop-quiet-button" onClick={() => setLocale(locale === 'ru' ? 'en' : 'ru')} aria-label={gameText("Change language")}>{locale === 'ru' ? 'EN' : 'RU'}</button><button type="button" className="pop-secondary-button" data-testid="campaign-save" onClick={() => void saveCurrentCampaign()} disabled={storageBusy}><Banknote size={14}/>{gameText("Save")}</button><button type="button" className="pop-quiet-button" data-testid="campaign-archive" aria-expanded={showStorage} onClick={() => showStorage ? setShowStorage(false) : openArchive()}><FolderOpen size={14}/>{gameText("Archive")}</button></div>
       </header>
       <nav className="pop-mobile-nav" aria-label={gameText("Game navigation")}>{navItems(true)}</nav>
       <div className="pop-turn-bar">
         <div className="pop-turn-stat"><small>{gameText('Holding cash')}</small><strong>{money(holdingCash)}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Investment committed')}</small><strong>{money(cashSelected)}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Leadership used')}</small><strong>{leadershipSelected + selectedTurnaroundActions.length}/{leadershipAvailable}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Queued decisions')}</small><strong>{planEntries.length}</strong></div>
-        <div className="pop-turn-actions">{report && <button type="button" className="pop-quiet-button" onClick={showOutcome}>{gameText('Last quarter')}</button>}<button type="button" className="pop-primary" data-testid="review-turn" disabled={closed} onClick={() => navigate('review')}>{gameText('Review decisions')} <ArrowUpRight size={16}/></button></div>
+        <div className="pop-turn-stat"><small>{gameText('Investment committed')}</small><strong>{money(lockedBudget?.capital ?? cashSelected)}</strong></div>
+        <div className="pop-turn-stat"><small>{gameText('Leadership used')}</small><strong>{lockedBudget?.leadership ?? (leadershipSelected + selectedTurnaroundActions.length)}/{leadershipAvailable}</strong></div>
+        <div className="pop-turn-stat"><small>{gameText('Queued decisions')}</small><strong>{lockedCount ?? planEntries.length}</strong></div>
+        <div className="pop-turn-actions">{report && !pulse && <button type="button" className="pop-quiet-button" onClick={showOutcome}>{gameText('Last quarter')}</button>}<button type="button" className="pop-primary" data-testid="review-turn" disabled={closed || Boolean(pulse)} onClick={() => navigate('review')}>{gameText(pulse ? 'Execution in progress' : 'Review decisions')} <ArrowUpRight size={16}/></button></div>
       </div>
       {storageMessage && <div role="status" className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
-      {issues.length > 0 && activeView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
-      {activeView === 'corporation' ? <CorporationOverview
+      {issues.length > 0 && visibleView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
+      {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
         state={state}
         report={currentReport}
         renewalDrafts={renewalDrafts}
@@ -552,7 +589,7 @@ export default function CampaignApp() {
         activeView === 'review' ? <>
           <div className="pop-review-tabs"><button type="button" aria-pressed={reviewMode === 'plan'} onClick={() => setReviewMode('plan')}>{gameText('Current plan')}</button><button type="button" aria-pressed={reviewMode === 'outcome'} disabled={!report} onClick={() => setReviewMode('outcome')}>{gameText('Last quarter')}</button></div>
           {reviewMode === 'outcome' && report ? <><div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('TURN RESOLVED')}</span><h2>{gameText('The world has moved')}</h2><p>{formatQuarter(report.quarter)} → {formatQuarter(state.quarter)}</p></div><QuarterReportPanel report={report} state={state} onOpenCorporation={openCorporation}/><div className="pop-experience-confirm"><button type="button" className="pop-primary" onClick={() => navigate('command')}>{gameText('Continue to command')} <ArrowUpRight size={16}/></button></div></> :
-          <ExecutivePlanReview quarter={state.quarter} entries={planEntries} cash={holdingCash} capital={cashSelected} leadership={leadershipSelected + selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} issues={issues} pendingEvents={eventCount + renewalCount} invalidCreditDraft={invalidCreditDraft} closed={closed} onNavigate={navigate} onCommit={resolveQuarter}/>}
+          <ExecutivePlanReview quarter={state.quarter} entries={planEntries} cash={holdingCash} capital={cashSelected} leadership={leadershipSelected + selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} issues={issues} pendingEvents={eventCount + renewalCount} invalidCreditDraft={invalidCreditDraft} closed={closed} onNavigate={navigate} onCommit={beginQuarter}/>}
         </> : <>
           <section className="pop-hero pop-command-hero">
         <div className="pop-hero-copy"><span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> {gameText('STRATEGIC POSITION')} · {gameText('North Region')} · {formatQuarter(state.quarter)}</span><h2>Meridian Group <em>{gameText("Strategic command")}</em></h2>
