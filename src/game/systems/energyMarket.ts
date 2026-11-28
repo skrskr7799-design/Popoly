@@ -30,7 +30,7 @@ function settleAuction(s:GameState,bid:number):GameState{
  const next=structuredClone(s),auction=next.energyMarket!.auction!,node=org(next,POWER_COMPANY),boreal=org(next,POWER_BUYER),supplier=org(next,POWER_SUPPLIER);
  const playerWins=eligible(next)&&bid>=rival&&!!node&&node.cashCents>=bid;
  const rivalWins=!playerWins&&!!boreal&&boreal.cashCents>=rival;
- const winner=available(next)&&supplier?(playerWins?'nodeworks':rivalWins?'boreal':'no-sale'):'no-sale';
+ const winner=available(next)&&supplier&&Number.isSafeInteger(supplier.cashCents+Math.max(bid,rival))?(playerWins?'nodeworks':rivalWins?'boreal':'no-sale'):'no-sale';
  const paid=winner==='nodeworks'?bid:winner==='boreal'?rival:0;
  auction.closedQuarter=next.quarter;auction.playerBidCents=bid;auction.rivalBidCents=rival;auction.winner=winner;auction.paidCents=paid;
  if(winner!=='no-sale'){
@@ -76,7 +76,7 @@ const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Ar
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export function isEnergyMarket(v:unknown):v is EnergyMarket{
  return rec(v)&&Object.keys(v).every(k=>['activatedQuarter','contracts','auction','entryCapitalCents'].includes(k))&&int(v.activatedQuarter)&&v.activatedQuarter>=2&&Array.isArray(v.contracts)&&v.contracts.every(c=>rec(c)&&Object.keys(c).length===4&&int(c.startQuarter)&&int(c.endQuarter)&&int(c.spotAtSigningCents)&&c.spotAtSigningCents>0&&c.fixedPriceCents===Math.ceil(c.spotAtSigningCents*103/100)&&c.endQuarter===c.startQuarter+FIXED_TERM-1)&&
- (v.entryCapitalCents===undefined||v.entryCapitalCents===POWER_CAPITAL)&&(v.auction===undefined||rec(v.auction)&&Object.keys(v.auction).every(k=>['openedQuarter','closedQuarter','playerBidCents','rivalBidCents','winner','paidCents'].includes(k))&&int(v.auction.openedQuarter)&&(v.auction.closedQuarter===undefined||int(v.auction.closedQuarter))&&(v.auction.playerBidCents===undefined||int(v.auction.playerBidCents))&&(v.auction.rivalBidCents===undefined||int(v.auction.rivalBidCents))&&(v.auction.paidCents===undefined||int(v.auction.paidCents))&&(v.auction.winner===undefined||['nodeworks','boreal','no-sale'].some(x=>x===v.auction?.winner)));
+ (v.entryCapitalCents===undefined||v.entryCapitalCents===POWER_CAPITAL)&&(v.auction===undefined||rec(v.auction)&&Object.keys(v.auction).every(k=>['openedQuarter','closedQuarter','playerBidCents','rivalBidCents','winner','paidCents'].includes(k))&&int(v.auction.openedQuarter)&&(v.auction.closedQuarter===undefined||int(v.auction.closedQuarter))&&(v.auction.playerBidCents===undefined||int(v.auction.playerBidCents))&&(v.auction.rivalBidCents===undefined||int(v.auction.rivalBidCents))&&(v.auction.paidCents===undefined||int(v.auction.paidCents))&&(v.auction.winner===undefined||['nodeworks','boreal','no-sale'].includes(String(v.auction.winner))));
 }
 export function validateEnergyMarket(s:GameState):ValidationIssue[]{
  const m=s.energyMarket,bad=():ValidationIssue[]=>[{code:'energy.history_invalid',message:'Energy market history is invalid.'}];
