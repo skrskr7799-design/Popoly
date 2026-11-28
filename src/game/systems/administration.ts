@@ -245,6 +245,11 @@ export function liquidateAdministration(
     administrationCases: (state.administrationCases ?? []).map((item) =>
       item.id === caseId ? resolvedCase : item),
   };
-  if (entityId === 'nodeworks') { delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer; }
+  if (entityId === 'nodeworks') {
+    delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer;
+    if (state.groupManagementEnabled) {
+      nextState.actors = state.actors.map(actor=>actor.organizationId==='asterion-ai'?{...actor,hiddenMetrics:{...actor.hiddenMetrics,nodeworksContractMW:0,nodeworksFlexibleMW:0,flexibleDemandMW:Math.max(0,(actor.hiddenMetrics.demandMW??0)-(actor.hiddenMetrics.kestrelContractMW??0))}}:actor);
+    }
+  }
   return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
 }
