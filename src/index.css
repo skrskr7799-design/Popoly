@@ -1720,3 +1720,6 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 @media(prefers-reduced-motion:reduce) {
   .pop-experience .pop-primary:hover { transform:none; }
 }
+
+.pop-app.pop-experience[data-view] .pop-footer { display:flex; }
+.pop-experience .pop-turn-stat strong,.pop-experience-resources strong { overflow-wrap:anywhere; }
