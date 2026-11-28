@@ -41,7 +41,7 @@ export function ContractPortfolioPanel({
     .filter((contract) => contract.flexibility === 'flexible')
     .reduce((sum, contract) => sum + contract.workloadMW, 0);
 
-  return <section className="pop-panel pop-contract-panel">
+  return <section id="commercial-portfolio" className="pop-panel pop-contract-panel">
     <div className="pop-section-title">
       <div><span className="pop-eyebrow">{gameText("COMMERCIAL PORTFOLIO")}</span><h2>{gameText("Customer contracts")}</h2></div>
       <span className="pop-pill">{company.contracts.length} {gameText('active agreements')}</span>
