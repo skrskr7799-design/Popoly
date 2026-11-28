@@ -1,3 +1,4 @@
+import { exclusivePriorityForNextQuarter } from './exclusiveNegotiation';
 import { customerRelationshipDelta, kestrelPolicy, kestrelTenderBenchmark } from './characters';
 import { moneyFromCents } from '../domain/money';
 import type { ActorState, GameState, RegionalMarketState, ServiceContract } from '../domain/types';
@@ -291,8 +292,12 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): Fle
     const priceAttractiveness = 41_500_000 / Math.max(1, supplier.price);
     return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor, allocation: 0 };
   });
-  let remaining = flexibleMW;
-  let active = suppliers.filter((supplier) => supplier.capacity > 0);
+  const preferred = suppliers.find((supplier) => supplier.id === 'nodeworks')!;
+  // Preserve fixed commitments and reserve only actual incremental demand/capacity.
+  const priority = Math.min(flexibleMW, preferred.capacity, exclusivePriorityForNextQuarter(state));
+  preferred.allocation = priority;
+  let remaining = flexibleMW - priority;
+  let active = suppliers.filter((supplier) => supplier.capacity - supplier.allocation > 1e-9);
   while (remaining > 1e-9 && active.length > 0) {
     const totalScore = active.reduce((sum, supplier) => sum + supplier.score, 0);
     if (totalScore <= 0) break;
