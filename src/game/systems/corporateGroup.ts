@@ -89,8 +89,13 @@ export function validateGroupHistory(s:GameState):ValidationIssue[]{
   // The recorded voting weight must be possible before or after that transaction.
   const prior=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0]]);
   for(const a of acquisitionTransfers(s).filter(a=>a.quarter<row.quarter)){prior.set(a.fromId,(prior.get(a.fromId)??0)-a.shares);prior.set(a.toId,(prior.get(a.toId)??0)+a.shares);}
-  const after=new Map(prior);for(const a of acquisitionTransfers(s).filter(a=>a.quarter===row.quarter)){after.set(a.fromId,(after.get(a.fromId)??0)-a.shares);after.set(a.toId,(after.get(a.toId)??0)+a.shares);}
-  const valid=[prior,after].filter(b=>b.get(holding)===row.votingShares&&row.votingShares>VELA_SHARES/2);
+  const snapshots=[prior];
+  for(const a of acquisitionTransfers(s).filter(a=>a.quarter===row.quarter)){
+    const after=new Map(snapshots.at(-1)!);after.set(a.fromId,(after.get(a.fromId)??0)-a.shares);after.set(a.toId,(after.get(a.toId)??0)+a.shares);
+    if('marketTrade' in a&&a.marketTrade==='fund')snapshots.length=0;
+    snapshots.push(after);
+  }
+  const valid=snapshots.filter(b=>b.get(holding)===row.votingShares&&row.votingShares>VELA_SHARES/2);
   if(!valid.length)return bad();
   const single=(from:string,to:string,cents:number)=>row.transfers.length===1&&row.transfers[0]?.fromId===from&&row.transfers[0]?.toId===to&&row.transfers[0]?.cents===cents;
   if(row.action==='capital-support'&&!single(holding,VELA_ID,SUPPORT_CENTS))return bad();

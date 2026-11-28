@@ -1396,3 +1396,16 @@ Object.assign(ru,{
  "Indicative limits do not reserve funds. Actual offers depend on borrower risk and available cash at settlement.":"Ориентировочные лимиты не резервируют средства. Предложения зависят от риска заёмщика и доступных средств при расчёте.",
  "Banking market activation is invalid.":"Некорректное состояние банковского рынка."
 });
+
+Object.assign(ru,{
+ "CAPITAL MARKET":"РЫНОК КАПИТАЛА",
+ "Quarterly secondary market quotes. Trades exchange existing voting shares with Atlas; company cash is not transferred.":"Квартальные котировки вторичного рынка. Сделки с Atlas передают существующие голосующие акции, не затрагивая средства самой компании.",
+ "Quote quarter":"Квартал котировки","Indicative market capitalization":"Ориентировочная капитализация","Reference share price":"Ориентир цены акции","Bid / ask":"Покупка / продажа","Shares held":"Акций в портфеле",
+ "Historical cost basis":"Историческая стоимость приобретения","Indicative portfolio value":"Оценочная стоимость портфеля","Realized trading gain/loss":"Реализованный результат сделок","Unrealized trading gain/loss":"Нереализованный результат",
+ "Portfolio value is not cash. Trading returns exclude dividends, taxes and operating earnings.":"Стоимость портфеля не является денежными средствами. Результат сделок не включает дивиденды, налоги и операционную прибыль.",
+ "Buy equity block":"Купить пакет акций","Sell equity block":"Продать пакет акций","Confirm equity trade":"Подтвердить сделку","Equity price history":"История котировок","Equity trade history":"История сделок",
+ "The equity quote is unavailable or stale.":"Котировка недоступна или устарела.","Only one player equity trade may close per quarter.":"За квартал можно закрыть одну рыночную сделку.",
+ "The fund cannot accept more exposure within its cash reserve and portfolio limit.":"Фонд ограничен денежным резервом и лимитом портфеля.","The buyer lacks cash or the seller lacks the offered shares.":"У покупателя недостаточно средств или у продавца нет пакета.",
+ "The secondary equity market supersedes fixed-price acquisition terms.":"Вторичный рынок заменил прежние фиксированные условия сделок.","Equity market history is invalid.":"Некорректная история рынка акций.",
+ "Complete the active monthly plan before trading shares.":"Завершите месячный план перед сделкой с акциями."
+});

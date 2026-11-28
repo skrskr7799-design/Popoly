@@ -1,3 +1,4 @@
+import { ATLAS_ID, type EquityTrade } from './capitalMarket';
 import { BIDDER_ID, type TenderSale } from './competitiveTender';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
@@ -41,6 +42,7 @@ const fail=(code:string,message:string):AcquisitionResult=>({ok:false,issues:[{c
 export function executeAcquisition(s:GameState,quarter:number,action:AcquisitionAction):AcquisitionResult{
   const m=s.acquisitionMarket,c=company(s),holding=s.holding.organizationId;
   if(!m||!c||quarter!==s.quarter||!ACQUISITION_ACTIONS.includes(action)||c.status==='liquidated'||c.status==='administration')return fail('acquisition.unavailable','Acquisition opportunity is unavailable or stale.');
+  if(s.capitalMarket)return fail('acquisition.market','The secondary equity market supersedes fixed-price acquisition terms.');
   if(s.competitiveTender && (s.competitiveTender.closedQuarter===undefined || s.competitiveTender.closedQuarter===quarter || action!=='dispose-block'))return fail('acquisition.tender','The competitive tender supersedes these acquisition terms.');
   if(m.history.some(row=>row.quarter===quarter))return fail('acquisition.limit','Only one acquisition transaction may close per quarter.');
   const own=stake(s,holding)?.shares??0;
@@ -71,17 +73,24 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&
 export function isAcquisitionMarket(v:unknown):v is AcquisitionMarket{
  return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=6&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
 }
-export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSale)[]{
+export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSale | EquityTrade)[]{
  const sale=s.competitiveTender?.sale;
- return [...(s.acquisitionMarket?.history??[]),...(sale?[sale]:[])].sort((a,b)=>a.quarter-b.quarter);
+ return [...(s.acquisitionMarket?.history??[]),...(sale?[sale]:[]),...(s.capitalMarket?.trades??[])].sort((a,b)=>a.quarter-b.quarter);
 }
 export function validateAcquisitionMarket(s:GameState):ValidationIssue[]{
  const m=s.acquisitionMarket,c=company(s),invalid=():ValidationIssue[]=>[{code:'acquisition.history_invalid',message:'Acquisition history or ownership is invalid.'}];
  if(!m)return c||[VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].some(id=>org(s,id))?invalid():[];
  if(!isAcquisitionMarket(m)||m.introducedQuarter>s.quarter||!c||c.issuedShares!==VELA_SHARES||![VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].every(id=>org(s,id)))return invalid();
- const holding=s.holding.organizationId, balances=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0],[BIDDER_ID,0]]);
+ const holding=s.holding.organizationId, balances=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0],[BIDDER_ID,0],[ATLAS_ID,0]]);
  let last=m.introducedQuarter-1;
  for(const row of acquisitionTransfers(s)){
+   if('marketTrade' in row){
+     if(!s.capitalMarket||row.quarter<s.capitalMarket.openedQuarter||row.quarter<last||row.quarter>s.quarter||!balances.has(row.fromId)||!balances.has(row.toId)||(balances.get(row.fromId)??0)<row.shares)return invalid();
+     balances.set(row.fromId,balances.get(row.fromId)!-row.shares);balances.set(row.toId,balances.get(row.toId)!+row.shares);
+     if(balances.get(ATLAS_ID)!>500_000)return invalid();
+     last=row.quarter;continue;
+   }
+   if(s.capitalMarket&&row.quarter>=s.capitalMarket.openedQuarter)return invalid();
    if(!('action' in row)){
      if(row.quarter<=last||row.quarter>s.quarter||row.fromId!==VELA_FOUNDER||![holding,BIDDER_ID].includes(row.toId)||row.shares!==600_000||(balances.get(row.fromId)??0)<row.shares)return invalid();
      balances.set(row.fromId,balances.get(row.fromId)!-row.shares);balances.set(row.toId,(balances.get(row.toId)??0)+row.shares);last=row.quarter;continue;

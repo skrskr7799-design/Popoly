@@ -1,3 +1,4 @@
+import { advanceCapitalMarket } from '../systems/capitalMarket';
 import { advanceBankingMarket, bankPolicy } from '../systems/bankingMarket';
 import { advanceTender } from '../systems/competitiveTender';
 import { advanceCorporateGroup, canManageCompany, controlsCompany, canContinueGroup } from '../systems/corporateGroup';
@@ -1726,7 +1727,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = advanceBankingMarket(advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))));
+    const nextState = advanceCapitalMarket(advanceBankingMarket(advanceTender(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state)))));
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);

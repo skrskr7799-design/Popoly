@@ -628,7 +628,7 @@ export default function CampaignApp() {
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}
         onProposeWorkout={proposeNodeWorksWorkout}
-      /> : activeView === 'markets' ? <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined}/> :
+      /> : activeView === 'markets' ? <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined} onTrade={(quarter,action)=>{const result=session.executeMarket(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}}/> :
         activeView === 'events' ? <section className="pop-event-workspace">
           <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('WORLD SIGNALS')}</span><h2>{gameText('Events and opportunities')}</h2><p>{gameText('The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.')}</p></div>
           {eventCount === 0 && <div className="pop-panel pop-event-empty"><RadioTower size={24}/><strong>{gameText('No time-limited world decisions')}</strong><p>{gameText('New supplier offers and logistics incidents appear as the campaign develops.')}</p></div>}
