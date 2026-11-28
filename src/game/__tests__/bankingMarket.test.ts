@@ -67,8 +67,11 @@ describe('banking market',()=>{
   expect(offer(t.state)).toBeDefined();
   expect(offer(t.state).principalCents).toBeLessThan(offer(h.state).principalCents);
   expect(offer(t.state).quarterlyInterestRate).toBeGreaterThan(offer(h.state).quarterlyInterestRate);
-  expect(offer(t.state).covenantTerms!.minimumDebtServiceCoverage).toBeGreaterThan(offer(h.state).covenantTerms!.minimumDebtServiceCoverage);
-  expect(offer(t.state).covenantTerms!.maximumDebtToAnnualCashFlow).toBeLessThan(offer(h.state).covenantTerms!.maximumDebtToAnnualCashFlow);
+  const healthyTerms=offer(h.state).covenantTerms,tightTerms=offer(t.state).covenantTerms;
+  if(healthyTerms?.minimumDebtServiceCoverage===undefined||healthyTerms.maximumDebtToAnnualCashFlow===undefined||
+    tightTerms?.minimumDebtServiceCoverage===undefined||tightTerms.maximumDebtToAnnualCashFlow===undefined)throw Error('Expected both quoted covenant thresholds');
+  expect(tightTerms.minimumDebtServiceCoverage).toBeGreaterThan(healthyTerms.minimumDebtServiceCoverage);
+  expect(tightTerms.maximumDebtToAnnualCashFlow).toBeLessThan(healthyTerms.maximumDebtToAnnualCashFlow);
   expect(t.state.debts.map(d=>d.quarterlyInterestRate)).toEqual(healthy.debts.map(d=>d.quarterlyInterestRate));
  });
  it('rejects new lending when cash is exhausted without changing old contractual instruments',()=>{
