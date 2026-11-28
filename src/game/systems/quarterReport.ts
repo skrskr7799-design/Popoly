@@ -1,3 +1,4 @@
+import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
 import { energyEfficiency } from './technologyResearch';
 import { fixedPowerContract } from './energyMarket';
 import type { GameState, MoneyCents, OperatingPayable } from '../domain/types';
@@ -129,6 +130,7 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  cyberDisruption?: {incidentQuarter:number; multiplier:number};
   economicShock?: import('./economicIntegration').EconomicIntegration;
   integratedAuctionOutcome?: import('./economicIntegration').IntegratedAuction;
   resourceQuote?: import('./resourceEconomy').ResourceQuote;
@@ -181,7 +183,7 @@ export function buildQuarterReport(state: GameState): QuarterReport {
     const market = state.regionalMarkets[0];
     if (!market) throw new Error('Scenario has no regional market for operating company.');
     const pressureResult = applyOperatingCreditorPressure(company, state.operatingPayables ?? [], state.quarter);
-    const operations = calculateOperatingQuarter(pressureResult.company, market, fixedPowerContract(state,company.organizationId), energyEfficiency(state,company.organizationId));
+    const operations = calculateOperatingQuarter(applyCyberPressure(state,pressureResult.company), market, fixedPowerContract(state,company.organizationId), energyEfficiency(state,company.organizationId));
     const organization = state.organizations.find((item) => item.id === company.organizationId);
     if (!organization) throw new Error(`Missing organization: ${company.organizationId}`);
     return {
@@ -233,5 +235,5 @@ export function buildQuarterReport(state: GameState): QuarterReport {
     .map((contract) => contract.id));
   const operatingPayables = (state.operatingPayables ?? []).map((payable) => ({ ...payable }));
   const operatingPayablesOutstandingCents = moneyFromCents(operatingPayables.reduce((sum, payable) => sum + payable.outstandingAmountCents, 0));
-  return { quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
+  return { ...(state.cyberResilience?.incident && cyberMultiplier(state)<1 && state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&(c.status??'operating')==='operating')?{cyberDisruption:{incidentQuarter:state.cyberResilience.incident.quarter,multiplier:cyberMultiplier(state)}}:{}), quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
 }
