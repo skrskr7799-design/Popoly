@@ -3,7 +3,10 @@ name: Game Engine CI
 on:
   push:
     branches:
+      - main
       - docs/game-foundation
+      - 'work/**'
+  workflow_dispatch:
   pull_request:
     branches:
       - main
