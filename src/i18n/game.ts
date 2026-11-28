@@ -845,3 +845,16 @@ Object.assign(ru, {
   "Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.": "Согласуйте цену, объём и срок или позвольте договору истечь. Клиент может выбрать другого поставщика.",
   "Review renewal terms": "Перейти к условиям продления",
 });
+
+Object.assign(ru, {
+  "CAPACITY TRADE-OFF": "ЭФФЕКТ И ОГРАНИЧЕНИЯ",
+  "Physical ceiling": "Физический предел",
+  "Remaining constraints": "Оставшиеся ограничения",
+  "Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.": "Условная оценка при завершении выбранных проектов и неизменных условиях. Без учёта текущих проектов, ограничений кредиторов и будущих изменений рынка.",
+  "This plan does not raise the physical ceiling. Other constraints may need investment.": "Этот план не увеличивает физический предел. Возможно, нужны инвестиции в другие направления.",
+  "NEGOTIATION OUTCOMES": "ИТОГИ ПЕРЕГОВОРОВ",
+  "Quarter review": "Итоги квартала",
+  "Customer counterprice": "Встречная цена клиента",
+  "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.": "Пока окно продления открыто, можно отправить новое предложение. Его принятие не гарантировано.",
+  "The previous renewal window is no longer open.": "Прежнее окно продления больше не открыто.",
+});
