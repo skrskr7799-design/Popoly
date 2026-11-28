@@ -226,7 +226,6 @@ export function liquidateAdministration(
         capacity: { installedITMW: 0, gridAllocationMW: 0, commissionedEquipmentMW: 0, operationalLimitMW: 0, reliability: 0 },
         contracts: [],
       } : item),
-    ...(entityId === 'nodeworks' ? { exclusiveAgreement: undefined, exclusiveOffer: undefined } : {}),
     ...(state.quantaProjects && entityId === 'nodeworks' ? { quantaProjects: state.quantaProjects.map((project) =>
       ['ordered','on-track','rework','salvage'].includes(project.status) ? { ...project, status: 'cancelled' as const } : project) } : {}),
     ...(state.procurementOrders ? { procurementOrders: state.procurementOrders.map((order) =>
@@ -245,5 +244,6 @@ export function liquidateAdministration(
     administrationCases: (state.administrationCases ?? []).map((item) =>
       item.id === caseId ? resolvedCase : item),
   };
+  if (entityId === 'nodeworks') { delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer; }
   return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
 }
