@@ -39,7 +39,7 @@ export function activistVote(state: GameState, ownerId: string, action: 'subscri
  * cash-backed transfers. Existing minority holders accept only a premium and
  * retain founder voting shares. No purchases from Meridian or forced sale. */
 export function advanceActivistInvestors(state: GameState): { state: GameState; purchase?: ActivistPurchase } {
-  if (state.quarter < 4 || (!state.campaignIdentity && !state.corporateHistory?.length)) return { state };
+  if (state.quarter < 4 || (!state.campaignIdentity && !state.corporateHistory?.length && !state.activistHistory?.length)) return { state };
   const company = state.operatingCompanies.find(c => c.organizationId === TARGET);
   if (!company || company.status === 'administration' || company.status === 'liquidated') return { state };
   if ((state.activistHistory ?? []).some(row => row.quarter === state.quarter)) return { state };
@@ -83,7 +83,9 @@ export function validateActivistHistory(state:GameState):ValidationIssue[] {
     previous=row.quarter;
   }
   const sold=(state.corporateHistory??[]).filter(row=>row.action==='buy-halden');
-  for(const row of sold)if(!history.some(p=>p.quarter<=row.quarter))return invalid();
+  let balance=0;
+  const chronology=[...history.map(p=>({quarter:p.quarter,delta:p.shares})),...sold.map(p=>({quarter:p.quarter,delta:-p.shares}))].sort((a,b)=>a.quarter-b.quarter||b.delta-a.delta);
+  for(const row of chronology){balance+=row.delta;if(balance<0)return invalid();}
   // Existing creditor workouts issue new shares, but never transfer Halden's
   // shares. Liquidation preserves the shareholder ledger for its waterfall.
   const expected=history.reduce((n,p)=>n+p.shares,0)-sold.reduce((n,p)=>n+p.shares,0);
