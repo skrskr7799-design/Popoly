@@ -155,7 +155,7 @@ export function validateExecutiveManagement(s:GameState):ValidationIssue[]{
     last=row.quarter;
   }
   if(role!==m.cto||vest!==m.optionVestQuarter||Math.abs(lost-m.lostReliability)>1e-9)return invalid();
-  if(live(s)&&!answered&&s.quarter>m.offerQuarter)return invalid();
+  // A suspended company may resume after the original offer deadline; the next close resolves the missed offer.
   const delivered=m.history.some(r=>r.action==='option-vested')?OPTION_NET_SHARES:0;
   if((s.ownership.find(o=>o.ownerId===LENA&&o.companyId===TARGET)?.shares??0)!==delivered)return invalid();
   return [];
