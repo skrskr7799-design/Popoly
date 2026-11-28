@@ -1,6 +1,7 @@
+import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
 import { advanceQuantaProjects } from '../systems/quantaForge';
 import { recordCharacterMemories } from '../systems/characters';
-import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
+import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, resolveDilemmaChoice, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
@@ -541,6 +542,9 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
     if (!company || !contract) {
       issues.push(issue('command.contract_unknown', 'Contract offer references an unknown contract.', offer.contractId));
       continue;
+    }
+    if (contract.id === 'flexible-workload' && exclusivePriceLocked(state)) {
+      issues.push(issue('exclusive.price_locked', 'The active exclusive agreement or binding counteroffer locks flexible pricing.', contract.id));
     }
     if (contract.flexibility !== 'flexible') {
       issues.push(issue('command.contract_not_flexible', 'Only flexible contracts can be renegotiated in this scenario.', offer.contractId));
@@ -1574,6 +1578,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     };
     if (restructuringResults.length > 0) report.debtRestructurings = restructuringResults;
 
+    const exclusiveResponse = resolveDilemmaChoice(state, commands.dilemmaResponse);
+    candidate = settleExclusive(candidate, state, exclusiveResponse?.event.family, exclusiveResponse?.selected.id);
     const autonomousTurn = advanceAutonomousActors(candidate, serviceSnapshot);
     candidate = autonomousTurn.state;
     const eventSettlement = settleDilemma(candidate, state, commands.dilemmaResponse);
@@ -1661,6 +1667,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       ...candidate,
       quarter: state.quarter + 1,
       riskProgramEnabled: true,
+      negotiationProgramEnabled: true,
       organizations: candidate.organizations.map((organization) => {
         const cashCents = closingCash.get(organization.id);
         if (cashCents === undefined) return organization;
