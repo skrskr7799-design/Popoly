@@ -1,3 +1,4 @@
+import { isDilemmaRecord } from '../systems/dilemmas';
 import { isQuarterPulseShape } from '../campaign/quarterPulse';
 import type { GameState } from '../domain/types';
 import { SAVE_FORMAT, SAVE_SCHEMA_VERSION, type CampaignSaveV1, type PersistenceError, type PersistenceResult } from './types';
@@ -29,6 +30,7 @@ export function isGameStateShape(value: unknown): value is GameState {
   if (state.schemaVersion !== 1 || !isString(state.scenarioId) || !isString(state.scenarioVersion) ||
       !Number.isSafeInteger(state.seed) || !Number.isInteger(state.quarter) || !isRecord(state.holding)) return false;
 
+  if (state.dilemmaHistory !== undefined && (!Array.isArray(state.dilemmaHistory) || !state.dilemmaHistory.every(isDilemmaRecord))) return false;
   if (!state.organizations.every((item) => isString(item.id) && isString(item.name) && isString(item.kind) &&
       isNumber(item.cashCents) && isNumber(item.debtCents) && isNumber(item.reputation))) return false;
   if (!state.ownership.every((item) => isString(item.ownerId) && isString(item.companyId) &&
@@ -163,7 +165,7 @@ export function decodeCampaignSaveShape(value: unknown): PersistenceResult<Campa
     return invalid('save.state_shape_invalid', 'The saved GameState has an invalid structure.');
   }
   const state = value.state;
-  if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || value.simulationVersion !== '0.5.0')) {
+  if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || !['0.5.0', '0.6.0'].includes(value.simulationVersion))) {
     return invalid('save.pulse_shape_invalid', 'The saved monthly plan is malformed or belongs to another quarter.');
   }
   if (value.scenarioId !== state.scenarioId || value.scenarioVersion !== state.scenarioVersion ||
