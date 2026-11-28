@@ -1,3 +1,4 @@
+import { riskTerms } from '../systems/projectRisk';
 import { gameText } from '../../i18n/game';
 import { ArrowRight, Check, Cpu, Gauge, LockKeyhole, Radar, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -106,6 +107,7 @@ export function QuarterStrategyOverview({
               <div className="pop-strategy-card-top"><span className="pop-strategy-index">0{index + 1}</span><span className="pop-strategy-glyph"><InitiativeGlyph type={initiative.effect.type} /></span>{isActive ? <span className="pop-strategy-status">{gameText("IN PROGRESS")}</span> : isSelected ? <span className="pop-strategy-status selected"><Check size={11} /> {gameText("SELECTED")}</span> : <span className="pop-strategy-add">＋</span>}</div>
               <h4>{gameText(initiative.name)}</h4><p>{gameText(initiative.description)}</p>
               <div className="pop-strategy-effect"><span>{gameText("PROJECTED EFFECT")}</span><strong>{gameText(effectLabel(initiative))}</strong></div>
+              {state.extendedRiskEnabled && riskTerms(initiative.id) && <small className="pop-muted">{gameText('Milestone failure risk')}: {riskTerms(initiative.id)?.probability}%</small>}
               <div className="pop-strategy-card-foot"><span>{initiative.leadershipCost} {gameText('leadership')}</span><span>{formatMillions(initiative.upfrontCostCents)}</span><span>{initiative.durationQuarters} {gameText('qtrs')}</span></div>
             </button>;
           })}
@@ -123,7 +125,7 @@ export function QuarterStrategyOverview({
         <div className="pop-strategy-total"><span>{gameText("LEADERSHIP USED")}</span><strong>{leadershipUsed} / {leadershipCapacity}</strong></div>
         <div className="pop-strategy-total remaining"><span>{gameText("REMAINING CAPITAL")}</span><strong>{formatMillions(Math.max(0, cashAvailable - capitalUsed))}</strong></div>
         {preview && definitions.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("CAPACITY TRADE-OFF")}</span><div><span>{gameText("Physical ceiling")}</span><b>{preview.physicalBeforeMW.toFixed(1)} → {preview.physicalAfterMW.toFixed(1)} MW</b></div><div><span>{gameText("Reliability-adjusted capacity")}</span><b>{preview.effectiveBeforeMW.toFixed(2)} → {preview.effectiveAfterMW.toFixed(2)} MW</b></div><div><span>{gameText("Remaining constraints")}</span><b>{preview.limitingAfter.map((key) => gameText(constraintLabels[key])).join(" / ")}</b></div><p className="pop-muted">{gameText("Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.")}</p>{preview.physicalBeforeMW === preview.physicalAfterMW && <p>{gameText("This plan does not raise the physical ceiling. Other constraints may need investment.")}</p>}</div>}
-        {projects.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("ONGOING PROJECTS")}</span>{projects.map((project) => <div key={project.id}><span>{gameText(COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId)?.name ?? project.initiativeId)}</span><b>{project.remainingQuarters} {gameText('qtr left')}</b></div>)}</div>}
+        {projects.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("ONGOING PROJECTS")}</span>{projects.map((project) => <div key={project.id}><span>{gameText(COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId)?.name ?? project.initiativeId)}</span><b>{project.remainingQuarters} {gameText('qtr left')}{project.risk && <> · {gameText('Project risk: ' + project.risk.status)}</>}</b></div>)}</div>}
         <button type="button" className="pop-strategy-resolve" disabled={leadershipUsed > leadershipCapacity || capitalUsed > cashAvailable} onClick={onResolve}>{gameText("Review decisions")} <ArrowRight size={16} /></button>
         <p className="pop-strategy-disclaimer">{gameText("Decisions take effect only after the simulation validates and resolves the quarter.")}</p>
       </aside>
