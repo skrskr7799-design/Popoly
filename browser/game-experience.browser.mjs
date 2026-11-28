@@ -496,3 +496,27 @@ test('living world: autonomous rival evidence and persistence',async({page})=>{
  await page.getByTestId('nav-markets').click();
  await expect.poll(()=>page.getByTestId('rival-economy-signals').textContent()).toBe(before);
 });
+
+
+test('living world: Regional Herald feed and public reputation survive reload',async({page})=>{
+ test.setTimeout(120_000);
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=15;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ const panel=page.getByTestId('regional-herald');
+ await expect(panel).toContainText('Regional Herald');
+ await expect(page.getByTestId('press-reputation')).toBeVisible();
+ const before=await panel.textContent();
+ expect(before).not.toBeNull();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect.poll(()=>page.getByTestId('regional-herald').textContent()).toBe(before);
+});
