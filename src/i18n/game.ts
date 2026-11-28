@@ -1327,3 +1327,31 @@ Object.assign(ru, {
   "Executive management history is invalid.":"Некорректная история руководства.",
   "Complete the active monthly plan before changing management.":"Завершите месячный план перед изменением руководства."
 });
+
+Object.assign(ru, {
+ "MERGERS & ACQUISITIONS":"СЛИЯНИЯ И ПОГЛОЩЕНИЯ",
+ "Negotiate controlling stake":"Договориться о покупке контрольного пакета",
+ "Acquire minority block":"Приобрести миноритарный пакет",
+ "Launch premium tender":"Выкупить дополнительный пакет с премией",
+ "Dispose of share block":"Продать пакет акций",
+ "Controlled investment — integration pending":"Подконтрольная инвестиция — ожидает интеграции",
+ "Independent acquisition target":"Независимая компания для приобретения",
+ "Quarterly revenue estimate":"Прогноз квартальной выручки",
+ "Company cash":"Средства компании",
+ "Buying shares transfers cash to the selling shareholder, not to the acquired company. Its operating cash remains legally separate.":"При покупке акций деньги получает продавец, а не приобретаемая компания. Её операционные средства остаются обособленными.",
+ "Cash consideration":"Денежное вознаграждение",
+ "Controlling stake after settlement":"Контрольный пакет после расчёта",
+ "Minority position after settlement":"Миноритарная позиция после расчёта",
+ "Confirm acquisition transaction":"Подтвердить приобретение",
+ "Acquisition history":"История приобретений и продаж",
+ "New acquisition opportunity":"Новая возможность приобретения",
+ "Review acquisition market":"Открыть рынок приобретений",
+ "Acquisition opportunity is unavailable or stale.":"Возможность приобретения недоступна или устарела.",
+ "Only one acquisition transaction may close per quarter.":"За квартал можно закрыть одну сделку приобретения или продажи.",
+ "The current shareholding does not satisfy these transaction terms.":"Текущая доля не соответствует условиям сделки.",
+ "The seller does not hold the offered block.":"У продавца нет предлагаемого пакета.",
+ "The buyer cannot fund the offered consideration.":"У покупателя недостаточно средств для расчёта.",
+ "Acquisition history or ownership is invalid.":"Некорректная история приобретений или структура собственности.",
+ "Direct management of the acquisition target is not yet available.":"Прямое управление приобретаемой компанией появится после интеграции.",
+ "Complete the active monthly plan before closing acquisitions.":"Завершите месячный план до закрытия сделки."
+});
