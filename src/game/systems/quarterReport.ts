@@ -129,6 +129,8 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  economicShock?: import('./economicIntegration').EconomicIntegration;
+  integratedAuctionOutcome?: import('./economicIntegration').IntegratedAuction;
   resourceQuote?: import('./resourceEconomy').ResourceQuote;
   factoryExpansion?: import('./resourceEconomy').FactoryInvestment;
   powerAuctionOutcome?: import('./energyMarket').PowerAuction;
