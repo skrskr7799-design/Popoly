@@ -1,22 +1,24 @@
 import { ArrowRight, Check, Clock3, LockKeyhole, RadioTower, Zap } from 'lucide-react';
 import { gameText } from '../../i18n/game';
 import type { GameState, ValidationIssue } from '../domain/types';
-import { pulseBudget, pulseCommands, pulseEmergencyOptions, type QuarterPulse } from '../campaign/quarterPulse';
+import { DilemmaPanel } from './DilemmaPanel';
+import { pulseBudget, pulseCommands, pulseDilemma, pulseEmergencyOptions, type QuarterPulse } from '../campaign/quarterPulse';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { formatMoney, formatQuarter } from './format';
 
-export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onNext, onSkip }: {
+export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma, onNext, onSkip }: {
   state: GameState;
   pulse: QuarterPulse;
   issues: ValidationIssue[];
   onEmergency: (id: string) => void;
+  onDilemma: (eventId: string, choiceId: string) => void;
   onNext: () => void;
   onSkip: () => void;
 }) {
   const budget = pulseBudget(state, pulse);
-  const commands = pulseCommands(pulse);
+  const commands = pulseCommands(pulse, state);
   const options = pulseEmergencyOptions(state, pulse);
-  const canSkip = pulse.month !== 3 && (pulse.emergencyChoice !== null || !options.some((entry) => entry.available));
+  const canSkip = pulse.month !== 3 && (!pulseDilemma(state, pulse) || Boolean(pulse.dilemmaResponse)) && (pulse.emergencyChoice !== null || !options.some((entry) => entry.available));
   const selectedEmergency = options.find((entry) => entry.id === pulse.emergencyChoice);
   const activeProjects = state.projects.filter((entry) => entry.remainingQuarters > 0);
   const pendingCount = (commands.contractRenewals?.length ?? 0) + (commands.acceptLoanOffers?.length ?? 0) +
@@ -41,6 +43,7 @@ export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onNext, o
       <p className="pop-muted">{gameText('Milestones show the opening schedule, not guaranteed completion or actual monthly production.')}</p>
     </section>
     {pulse.month === 1 && <section className="pop-panel pop-pulse-projects"><h3>{gameText('Opening signals')}</h3><p>{gameText('Review the execution schedule. An emergency decision can be added next month if resources permit.')}</p></section>}
+    <DilemmaPanel state={state} pulse={pulse} onChoose={onDilemma}/>
     {pulse.month === 2 && <section className="pop-panel pop-pulse-projects"><h3><RadioTower size={17}/> {gameText('Emergency decisions')}</h3>
       {selectedEmergency ? <p role="status">{gameText('Emergency order locked')}: {gameText(selectedEmergency.label)} · {formatMoney(selectedEmergency.costCents)}</p> : options.length ? options.map((option) => <div className="pop-pulse-row" key={option.id}><div><strong>{gameText(option.label)}</strong><small>{formatMoney(option.costCents)} · {option.leadership} {gameText('leadership')} · {gameText('Settles at quarter close')}</small></div><button type="button" className="pop-secondary-button" data-testid={`emergency-${option.id}`} disabled={!option.available} onClick={() => onEmergency(option.id)}>{gameText(option.available ? 'Authorize emergency order' : 'Insufficient resources')}</button></div>) : <p>{gameText('No emergency orders are available this month.')}</p>}
       {!selectedEmergency && <p className="pop-muted">{gameText('Continue without authorizing an emergency order if you prefer to preserve resources.')}</p>}
