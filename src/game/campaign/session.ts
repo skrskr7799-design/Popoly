@@ -365,6 +365,7 @@ export class CampaignSession {
   /** Submit a coordinated workout; votes and approved concessions commit atomically. */
   proposeCreditorWorkout(proposal: CreditorWorkoutProposal): CreditorWorkoutResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    if (proposal.entityId === VELA_ID) return {ok:false,code:'acquisition.integration_pending',message:'Direct management of the acquisition target is not yet available.'};
     const result = proposeCreditorWorkout(this.stateValue, proposal);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
