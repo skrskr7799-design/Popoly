@@ -321,3 +321,25 @@ test('competitive tender: rejected offer, binding counter and controlling settle
  await expect(page.getByTestId('competitive-tender')).toContainText('Meridian won the tender');
  await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
 });
+
+
+test('banking market: distinct lender policies and save persistence',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=2;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-corporation').click();
+ await expect(page.getByTestId('banking-market')).toBeVisible();
+ await expect(page.getByTestId('bank-policy-northstar-commercial-bank')).toContainText('Northstar Commercial Bank');
+ await expect(page.getByTestId('bank-policy-frontier-development-bank')).toContainText('Frontier Development Bank');
+ await expect(page.getByTestId('bank-policy-northstar-commercial-bank')).toContainText('Base quarterly lending rate');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-corporation').click();
+ await expect(page.getByTestId('banking-market')).toBeVisible();
+});

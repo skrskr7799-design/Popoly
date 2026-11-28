@@ -1,3 +1,4 @@
+import { BankingMarketPanel } from './BankingMarketPanel';
 import { gameText } from '../../i18n/game';
 import type { GameState, TurnaroundActionId } from '../domain/types';
 import type { CreditorWorkoutProposal } from '../systems/creditorWorkout';
@@ -102,6 +103,7 @@ export function FinancePanel({
       <span className="pop-pill">{gameText("Legal-entity cash kept separate")}</span>
     </div>
     <p className="pop-panel-intro">{gameText("Debt belongs to the named borrower. Meridian's cash is not automatically available to NodeWorks, and subsidiary cash is not pooled at holding level.")}</p>
+    <BankingMarketPanel state={state}/>
     {onProposeWorkout && <CreditorWorkoutPanel state={state} onPropose={onProposeWorkout} onFileAdministration={onFileAdministration} />}
 
     <div className="pop-finance-summary">

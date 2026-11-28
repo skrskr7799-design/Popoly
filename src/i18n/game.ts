@@ -1388,3 +1388,11 @@ Object.assign(ru,{
  "The tender response is stale or unavailable.":"Ответ на предложение устарел или недоступен.","Meridian cannot fund the tender consideration.":"Meridian не может оплатить предложенную цену.",
  "Competitive tender history is invalid.":"Некорректная история конкурентного предложения.","Complete the active monthly plan before responding to a tender.":"Завершите месячный план перед ответом на предложение."
 });
+
+Object.assign(ru,{
+ "Banking market":"Банковский рынок","Expansionary lending":"Активное кредитование","Normal lending":"Обычное кредитование","Tight lending":"Ужесточённое кредитование","Restricted lending":"Ограниченное кредитование",
+ "New credit quotes respond to bank liquidity and distressed loans. Existing contracts retain their agreed terms.":"Новые кредитные предложения зависят от ликвидности банка и проблемных кредитов. Действующие договоры сохраняют согласованные условия.",
+ "Bank cash":"Денежные средства банка","Outstanding loan portfolio":"Действующий кредитный портфель","Portfolio liquidity ratio":"Доля денежных средств в портфеле","Distressed principal share":"Доля проблемных кредитов","Internal liquidity reserve":"Внутренний резерв ликвидности","Indicative new loan limit":"Ориентировочный лимит нового кредита","Base quarterly lending rate":"Базовая квартальная ставка","Minimum borrower score":"Минимальный рейтинг заёмщика",
+ "Indicative limits do not reserve funds. Actual offers depend on borrower risk and available cash at settlement.":"Ориентировочные лимиты не резервируют средства. Предложения зависят от риска заёмщика и доступных средств при расчёте.",
+ "Banking market activation is invalid.":"Некорректное состояние банковского рынка."
+});
