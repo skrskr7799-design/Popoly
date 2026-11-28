@@ -1,3 +1,4 @@
+import { dilemmaCost, expandDilemmaCommands, getDilemma, type DilemmaResponse } from '../systems/dilemmas';
 import { validateCommands, type QuarterCommands } from '../engine/advanceQuarter';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { getInitiativeDefinition } from '../scenario/initiatives';
@@ -13,6 +14,9 @@ export interface QuarterPulse {
   month: PulseMonth;
   plan: PulsePlan;
   emergencyChoice: string | null;
+  /** Missing on legacy 0.5.0 in-progress saves; new events start next quarter. */
+  eventsEnabled?: true;
+  dilemmaResponse?: DilemmaResponse;
 }
 export interface PulseEmergency {
   id: string;
@@ -49,28 +53,37 @@ export function isPulsePlan(value: unknown): value is PulsePlan {
       str(e.borrowerId) && num(e.requestedPrincipalCents) && num(e.termQuarters) && optional(e.collateralDescription, str))));
 }
 export function isQuarterPulseShape(value: unknown): value is QuarterPulse {
-  return record(value) && exactKeys(value, ['quarter', 'month', 'plan', 'emergencyChoice']) &&
+  return record(value) && exactKeys(value, ['quarter', 'month', 'plan', 'emergencyChoice', 'eventsEnabled', 'dilemmaResponse']) &&
     num(value.quarter) && Number.isSafeInteger(value.quarter) && value.quarter > 0 &&
     (value.month === 1 || value.month === 2 || value.month === 3) &&
-    isPulsePlan(value.plan) && (value.emergencyChoice === null || str(value.emergencyChoice));
+    isPulsePlan(value.plan) && (value.emergencyChoice === null || str(value.emergencyChoice)) &&
+    (value.eventsEnabled === undefined || value.eventsEnabled === true) &&
+    optional(value.dilemmaResponse, (v) => item(v, ['eventId', 'choiceId'], (e) => str(e.eventId) && str(e.choiceId)));
 }
 
 /** Only the added emergency directive differs from the committed plan. */
-export function pulseCommands(pulse: QuarterPulse): QuarterCommands {
-  const commands = structuredClone(pulse.plan);
+export function pulseDilemma(state: GameState, pulse: QuarterPulse) {
+  return pulse.eventsEnabled ? getDilemma(state) : undefined;
+}
+export function pulseCommands(pulse: QuarterPulse, state?: GameState): QuarterCommands {
+  const commands: QuarterCommands = structuredClone(pulse.plan);
   if (pulse.emergencyChoice === studyChoice) commands.launchInitiatives = [...(commands.launchInitiatives ?? []), studyId];
   else if (pulse.emergencyChoice?.startsWith(freightPrefix)) commands.expediteEquipmentOrderIds =
     [...(commands.expediteEquipmentOrderIds ?? []), pulse.emergencyChoice.slice(freightPrefix.length)];
+  const event = state ? pulseDilemma(state, pulse) : undefined;
+  if (event) commands.dilemmaResponse = pulse.dilemmaResponse ?? { eventId: event.id, choiceId: event.defaultChoice };
   return commands;
 }
 export function pulseBudget(state: GameState, pulse: QuarterPulse) {
-  const commands = pulseCommands(pulse);
+  const raw = pulseCommands(pulse, state);
+  const cost = dilemmaCost(state, raw);
+  const commands = expandDilemmaCommands(state, raw);
   const initiatives = (commands.launchInitiatives ?? []).map(getInitiativeDefinition);
   const quote = getProcurementQuotes(state).find((entry) => entry.id === commands.acceptProcurementQuoteId);
   const freightCount = commands.expediteEquipmentOrderIds?.length ?? 0;
   return {
-    capital: initiatives.reduce((sum, def) => sum + (def?.upfrontCostCents ?? 0), 0) + freightCount * EXPEDITE_COST_CENTS + (quote?.costCents ?? 0),
-    leadership: initiatives.reduce((sum, def) => sum + (def?.leadershipCost ?? 0), 0) + freightCount * EXPEDITE_LEADERSHIP + (quote ? PROCUREMENT_LEADERSHIP : 0) + (commands.turnaroundActions?.length ?? 0),
+    capital: cost.capital + initiatives.reduce((sum, def) => sum + (def?.upfrontCostCents ?? 0), 0) + freightCount * EXPEDITE_COST_CENTS + (quote?.costCents ?? 0),
+    leadership: cost.leadership + initiatives.reduce((sum, def) => sum + (def?.leadershipCost ?? 0), 0) + freightCount * EXPEDITE_LEADERSHIP + (quote ? PROCUREMENT_LEADERSHIP : 0) + (commands.turnaroundActions?.length ?? 0),
   };
 }
 function emergencyCandidates(state: GameState, pulse: QuarterPulse): Omit<PulseEmergency, 'available'>[] {
@@ -89,18 +102,19 @@ function emergencyCandidates(state: GameState, pulse: QuarterPulse): Omit<PulseE
 }
 export function pulseEmergencyOptions(state: GameState, pulse: QuarterPulse): PulseEmergency[] {
   return emergencyCandidates(state, pulse).map((option) => ({ ...option,
-    available: validateCommands(state, pulseCommands({ ...pulse, emergencyChoice: option.id })).length === 0 }));
+    available: validateCommands(state, pulseCommands({ ...pulse, emergencyChoice: option.id }, state)).length === 0 }));
 }
 export function validateQuarterPulse(state: GameState, pulse: QuarterPulse): ValidationIssue[] {
   if (!isQuarterPulseShape(pulse) || pulse.quarter !== state.quarter ||
       state.operatingCompanies.some((company) => company.organizationId === 'nodeworks' && company.status === 'liquidated') ||
-      (pulse.month === 1 && pulse.emergencyChoice !== null)) {
+      (pulse.month === 1 && (pulse.emergencyChoice !== null || pulse.dilemmaResponse !== undefined)) ||
+      (pulse.dilemmaResponse !== undefined && !pulseDilemma(state, pulse))) {
     return [{ code: 'pulse.invalid', message: 'Monthly plan is malformed or belongs to another quarter.' }];
   }
   const issues = validateCommands(state, pulse.plan);
   if (pulse.emergencyChoice !== null && !emergencyCandidates(state, pulse).some((option) => option.id === pulse.emergencyChoice)) {
     issues.push({ code: 'pulse.emergency_invalid', message: 'Emergency decision is not available for this plan.' });
   }
-  if (pulse.emergencyChoice !== null) issues.push(...validateCommands(state, pulseCommands(pulse)));
+  if (pulse.emergencyChoice !== null || pulseDilemma(state, pulse)) issues.push(...validateCommands(state, pulseCommands(pulse, state)));
   return issues;
 }

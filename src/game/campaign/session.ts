@@ -12,11 +12,11 @@ import { restoreCampaign } from '../persistence/restore';
 import type { CampaignSaveRepository } from '../persistence/repository';
 import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../persistence/types';
 
-import { isPulsePlan, pulseCommands, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
+import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.5.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.6.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -180,7 +180,7 @@ export class CampaignSession {
   beginQuarter(plan: PulsePlan = {}): PulseTransition {
     if (this.pulseValue) return pulseFailure('pulse.already_started', 'The quarter plan is already locked.');
     if (!isPulsePlan(plan)) return pulseFailure('pulse.plan_invalid', 'The quarter plan is malformed.');
-    const pulse: QuarterPulse = { quarter: this.stateValue.quarter, month: 1, plan: clone(plan), emergencyChoice: null };
+    const pulse: QuarterPulse = { quarter: this.stateValue.quarter, month: 1, plan: clone(plan), emergencyChoice: null, eventsEnabled: true };
     const issues = validateQuarterPulse(this.stateValue, pulse);
     if (issues.length) return { ok: false, issues };
     this.pulseValue = pulse;
@@ -200,18 +200,34 @@ export class CampaignSession {
     return { ok: true, pulse: clone(next) };
   }
 
+  chooseDilemma(quarter: number, eventId: string, choiceId: string): PulseTransition {
+    const pulse = this.pulseValue;
+    if (!pulse || pulse.quarter !== quarter || pulse.month !== 2 || pulse.dilemmaResponse)
+      return pulseFailure('dilemma.closed', 'The dilemma is no longer open for a response.');
+    const event = pulseDilemma(this.stateValue, pulse);
+    if (!event || event.id !== eventId || !event.choices.some((item) => item.id === choiceId))
+      return pulseFailure('dilemma.invalid', 'The event or response is stale or unavailable.');
+    const next: QuarterPulse = { ...pulse, dilemmaResponse: { eventId, choiceId } };
+    const issues = validateQuarterPulse(this.stateValue, next);
+    if (issues.length) return { ok: false, issues };
+    this.pulseValue = next;
+    return { ok: true, pulse: clone(next) };
+  }
+
   advanceMonth(quarter: number, month: PulseMonth): MonthTransition {
     const pulse = this.pulseValue;
     if (!pulse || pulse.quarter !== quarter || pulse.month !== month)
       return pulseFailure('pulse.stale', 'This monthly action is no longer current.');
     if (month < 3) {
-      const next: QuarterPulse = { ...pulse, month: month === 1 ? 2 : 3 };
+      const event = pulseDilemma(this.stateValue, pulse);
+      const next: QuarterPulse = { ...pulse, month: month === 1 ? 2 : 3,
+        ...(month === 2 && event && !pulse.dilemmaResponse ? { dilemmaResponse: { eventId: event.id, choiceId: event.defaultChoice } } : {}) };
       this.pulseValue = next;
       return { ok: true, kind: 'month', pulse: clone(next) };
     }
     const issues = validateQuarterPulse(this.stateValue, pulse);
     if (issues.length) return { ok: false, issues };
-    const result = this.resolve(pulseCommands(pulse));
+    const result = this.resolve(pulseCommands(pulse, this.stateValue));
     if (!result.ok) return result;
     this.pulseValue = null;
     return { ...result, kind: 'resolved' };
@@ -221,6 +237,7 @@ export class CampaignSession {
   skipQuietMonths(quarter: number, month: PulseMonth): PulseTransition {
     const pulse = this.pulseValue;
     if (!pulse || pulse.quarter !== quarter || pulse.month !== month || month === 3 ||
+      (pulseDilemma(this.stateValue, pulse) && !pulse.dilemmaResponse) ||
       (pulse.emergencyChoice === null && pulseEmergencyOptions(this.stateValue, pulse).some((entry) => entry.available)))
       return pulseFailure('pulse.skip_unavailable', 'A live decision remains or this monthly action is no longer current.');
     const next: QuarterPulse = { ...pulse, month: 3 };

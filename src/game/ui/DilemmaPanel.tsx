@@ -1,0 +1,59 @@
+import { gameText } from '../../i18n/game';
+import type { GameState } from '../domain/types';
+import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quarterPulse';
+import { validateCommands } from '../engine/advanceQuarter';
+import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
+import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
+import { formatMoney, formatQuarter } from './format';
+
+export function DilemmaPanel({ state, pulse, onChoose }: {
+  state: GameState; pulse: QuarterPulse; onChoose: (eventId: string, choiceId: string) => void;
+}) {
+  const event = pulseDilemma(state, pulse);
+  if (!event || pulse.month === 1) return null;
+  const locked = pulse.dilemmaResponse;
+  return <section className="pop-panel pop-dilemma" data-testid="monthly-dilemma" data-family={event.family}>
+    <span className="pop-eyebrow">{gameText('WORLD DILEMMA')}</span>
+    <h3>{gameText(event.title)}</h3>
+    <p>{gameText(event.description)}</p>
+    {event.family === 'sla-premium' && <p className="pop-muted">{event.targetId}</p>}
+    <div className="pop-dilemma-choices">
+      {event.choices.map((choice) => {
+        const response = { eventId: event.id, choiceId: choice.id };
+        const selected = locked?.choiceId === choice.id;
+        const budget = dilemmaChoiceTotal(choice);
+        const available = !validateCommands(state, pulseCommands({ ...pulse, dilemmaResponse: response }, state)).length;
+        return <article className={'pop-dilemma-choice' + (selected ? ' is-selected' : '')} key={choice.id}>
+          <strong>{gameText(choice.label)}</strong><p>{gameText(choice.detail)}</p>
+          <small>{formatMoney(budget.capital)} · {budget.leadership} {gameText('leadership')}{choice.id === event.defaultChoice ? ' · ' + gameText('Default response') : ''}</small>
+          {selected ? <p role="status">{gameText('Response locked')}</p> : !locked && pulse.month === 2 && <button type="button" className="pop-secondary-button" data-testid={'dilemma-choice-' + choice.id} disabled={!available} onClick={() => onChoose(event.id, choice.id)}>{gameText(available ? 'Choose response' : 'Unavailable under current plan')}</button>}
+        </article>;
+      })}
+    </div>
+    {!locked && pulse.month === 2 && <p className="pop-muted">{gameText('If you continue without choosing, the default response is locked. Effects settle at quarter close.')}</p>}
+  </section>;
+}
+
+export function EventChronicle({ state }: { state: GameState }) {
+  const entries = [
+    ...(state.dilemmaHistory ?? []).map((entry) => {
+      const copy = dilemmaDescription(entry);
+      return { id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail), cost: entry.costCents };
+    }),
+    ...state.equipmentOrders.filter((order) => order.disruption && order.disruption.response !== 'pending').map((order) => ({
+      id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,
+      title: order.disruption!.response === 'expedited' ? 'Alternative freight secured' : 'Shipment delayed',
+      detail: gameText('Actual arrival schedule') + ': ' + formatQuarter(order.disruption!.arrivalQuarter),
+      cost: order.disruption!.response === 'expedited' ? EXPEDITE_COST_CENTS : 0,
+    })),
+    ...(state.procurementOrders ?? []).map((order) => ({
+      id: 'procurement:' + order.id, quarter: order.acceptedQuarter, title: 'Alternative equipment ordered',
+      detail: order.supplierId + ' · ' + order.quantityMWEquivalent + ' MW-eq · ' + gameText(order.status === 'delivered' ? 'Delivered' : order.status === 'cancelled' ? 'Cancelled' : 'Awaiting delivery'),
+      cost: order.costCents,
+    })),
+  ].sort((a, b) => b.quarter - a.quarter || a.id.localeCompare(b.id));
+  return <section className="pop-panel pop-dilemma" id="event-chronicle">
+    <span className="pop-eyebrow">{gameText('CAMPAIGN HISTORY')}</span><h3>{gameText('Event chronicle')}</h3>
+    {entries.length ? entries.map((entry) => <article className="pop-pulse-row" key={entry.id}><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText('No resolved events yet.')}</p>}
+  </section>;
+}
