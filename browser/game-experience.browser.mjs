@@ -297,3 +297,27 @@ test('corporate group: control acquisition, subsidiary funding and persistence',
  await expect(page.getByTestId('group-controlled-count')).toHaveText('2');
  await expect(page.getByTestId('group-record-7')).toBeVisible();
 });
+
+
+test('competitive tender: rejected offer, binding counter and controlling settlement',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=7;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-corporation').click();
+ await expect(page.getByTestId('competitive-tender')).toContainText('Competing offer for control');
+ await page.getByTestId('tender-base-bid').click();
+ await page.getByTestId('confirm-tender').click();
+ await expect(page.getByTestId('competitive-tender')).toContainText('Seller counteroffer');
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('tender-accept-counter').click();
+ await page.getByTestId('confirm-tender').click();
+ await expect(page.getByTestId('competitive-tender')).toContainText('Meridian won the tender');
+ await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
+});
