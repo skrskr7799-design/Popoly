@@ -12,9 +12,9 @@ import { restoreCampaign } from '../persistence/restore';
 import type { CampaignSaveRepository } from '../persistence/repository';
 import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../persistence/types';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.3.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.4.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
