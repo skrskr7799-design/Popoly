@@ -1,3 +1,4 @@
+import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
 import { recentDistribution, HALDEN_ID } from './activistInvestors';
@@ -59,7 +60,7 @@ function departure(next:GameState, action:'release-cto'|'offer-expired', votes:B
  * external cash. One decision per quarter, excluding automatic vesting. */
 export function executeExecutiveAction(state:GameState,quarter:number,action:ExecutiveAction):ExecutiveResult{
   const m=state.executiveManagement;
-  if(!m||quarter!==state.quarter||!live(state))return fail('executive.unavailable','Executive decision is unavailable or stale.');
+  if(!m||quarter!==state.quarter||!live(state)||(state.groupManagementEnabled&&!canManageCompany(state,'nodeworks')))return fail('executive.unavailable','Executive decision is unavailable or stale.');
   if(m.history.some(r=>r.quarter===quarter&&r.action!=='option-vested'))return fail('executive.limit','An executive decision has already been settled this quarter.');
   const isOffer=m.cto==='lena'&&quarter===m.offerQuarter&&!m.history.some(r=>['retain-cash','retain-options','release-cto','offer-expired'].includes(r.action));
   if(action==='hire-successor'?m.cto!=='vacant':!isOffer||!['retain-cash','retain-options','release-cto'].includes(action))return fail('executive.unavailable','Executive decision is unavailable or stale.');
