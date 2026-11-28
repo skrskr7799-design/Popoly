@@ -1,3 +1,4 @@
+import type { TenderAction } from '../systems/competitiveTender';
 import { CorporateGroupPanel } from './CorporateGroupPanel';
 import { groupPortfolio, type GroupAction } from '../systems/corporateGroup';
 import { AcquisitionMarketPanel } from './AcquisitionMarketPanel';
@@ -29,6 +30,7 @@ type CreditRequest = {
 };
 
 type Props = {
+  onTender: (quarter:number,action:TenderAction)=>void;
   onExecuteGroup: (quarter:number, companyId:string, action:GroupAction)=>void;
   onExecuteAcquisition: (quarter: number, action: AcquisitionAction) => void;
   onExecuteExecutive: (quarter: number, action: ExecutiveAction) => void;
@@ -64,7 +66,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup,
+  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -204,7 +206,7 @@ export function CorporationOverview({
 
     <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
     <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>
-    <AcquisitionMarketPanel state={state} report={report} onExecute={onExecuteAcquisition}/>
+    <AcquisitionMarketPanel state={state} report={report} onExecute={onExecuteAcquisition} onTender={onTender}/>
     <ExclusiveAgreementPanel state={state}/>
     <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />

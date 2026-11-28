@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  competitiveTender?: import('../systems/competitiveTender').CompetitiveTender;
   groupManagementEnabled?: true;
   groupHistory?: import('../systems/corporateGroup').GroupRecord[];
   acquisitionMarket?: import('../systems/acquisitions').AcquisitionMarket;

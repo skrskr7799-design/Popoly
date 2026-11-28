@@ -1373,3 +1373,18 @@ Object.assign(ru,{
  "Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.":"Ликвидировать NodeWorks? Это необратимо. Остальные подконтрольные компании продолжат работу.",
  "legal entities":"юридических лиц","operating subsidiaries":"дочерних компаний","Across controlled legal entities":"По подконтрольным юридическим лицам"
 });
+
+Object.assign(ru,{
+ "Indicative equity valuation":"Ориентировочная стоимость капитала",
+ "Eight quarterly operating contributions plus cash less debt; indicative range, not a market quote.":"Восемь квартальных операционных денежных потоков плюс денежные средства минус долг; ориентир, а не рыночная котировка.",
+ "COMPETITIVE TENDER":"КОНКУРЕНТНОЕ ПРЕДЛОЖЕНИЕ","Meridian won the tender":"Meridian выиграл сделку","Apex won the tender":"Apex выиграл сделку","Tender closed without sale":"Сделка не состоялась",
+ "Seller counteroffer":"Встречное предложение продавца","Competing offer for control":"Конкурирующее предложение о контроле",
+ "Reference valuation at opening":"Оценка на момент открытия","Offered block":"Предлагаемый пакет","Rival consideration":"Цена предложения конкурента",
+ "The founder will reject a reference bid below the competing offer. A counteroffer opens next quarter at a higher price. Withdrawal or expiry awards the block to the funded rival.":"Основатель отклонит базовую ставку ниже предложения конкурента. В следующем квартале будет встречное предложение по более высокой цене. При отказе или истечении срока пакет приобретает обеспеченный средствами конкурент.",
+ "Response deadline":"Срок ответа","Submit reference bid":"Предложить базовую цену","Submit premium bid":"Предложить цену с премией","Accept binding counteroffer":"Принять обязательное встречное предложение","Withdraw from tender":"Отказаться от участия",
+ "Reference bid is below the competing offer; no payment on rejection.":"Базовая ставка ниже предложения конкурента; при отклонении деньги не списываются.","Apex will attempt to close the competing purchase.":"Apex попытается закрыть конкурирующую сделку.","Settlement transfers the offered shares and consideration immediately.":"При расчёте акции и денежное вознаграждение передаются немедленно.",
+ "Confirm tender response":"Подтвердить ответ","No transaction":"Без сделки",
+ "The competitive tender supersedes these acquisition terms.":"Конкурентное предложение заменило прежние условия приобретения.",
+ "The tender response is stale or unavailable.":"Ответ на предложение устарел или недоступен.","Meridian cannot fund the tender consideration.":"Meridian не может оплатить предложенную цену.",
+ "Competitive tender history is invalid.":"Некорректная история конкурентного предложения.","Complete the active monthly plan before responding to a tender.":"Завершите месячный план перед ответом на предложение."
+});
