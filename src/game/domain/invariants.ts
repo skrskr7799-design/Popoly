@@ -1,3 +1,4 @@
+import { currentResourceQuote, validateResourceEconomy } from '../systems/resourceEconomy';
 import { validateTechnologyResearch } from '../systems/technologyResearch';
 import { validateEnergyMarket } from '../systems/energyMarket';
 import { validateCapitalMarket } from '../systems/capitalMarket';
@@ -428,7 +429,7 @@ export function validateGameState(state: GameState): ValidationIssue[] {
   const procurementQuarters = new Set<number>();
   let activeProcurement = 0;
   for (const order of state.procurementOrders ?? []) {
-    const quote = quotesForQuarter(state.seed, order.acceptedQuarter).find((item) => item.id === order.id);
+    const quote = quotesForQuarter(state.seed, order.acceptedQuarter, currentResourceQuote(state,order.acceptedQuarter)).find((item) => item.id === order.id);
     if (!quote || procurementIds.has(order.id) || procurementQuarters.has(order.acceptedQuarter) ||
         order.buyerId !== 'nodeworks' || !state.operatingCompanies.some((company) => company.organizationId === order.buyerId) ||
         order.supplierId !== quote.supplierId || order.quantityMWEquivalent !== quote.quantityMWEquivalent ||
@@ -579,6 +580,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state));
   return issues;
 }
