@@ -1,4 +1,4 @@
-import { isAmbition, withCampaignIdentity, type Ambition } from './identity';
+import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { advanceQuarter as resolveQuarter, type AdvanceQuarterResult, type QuarterCommands } from '../engine/advanceQuarter';
 import { initializeGame } from '../engine/initialize';
@@ -265,7 +265,7 @@ export class CampaignSession {
     const result = resolveQuarter(this.stateValue, commands);
     if (!result.ok) return result;
 
-    const workoutState = advanceCreditorWorkouts(result.state, result.report);
+    const workoutState = reconcileCampaignClose(advanceCreditorWorkouts(result.state, result.report), result.report);
     const workoutIssues = validateGameState(workoutState);
     if (workoutIssues.length > 0) return { ok: false, issues: workoutIssues };
     this.stateValue = clone(workoutState);
