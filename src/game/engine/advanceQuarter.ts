@@ -1,3 +1,4 @@
+import { advanceResourceEconomy, currentResourceQuote } from '../systems/resourceEconomy';
 import { advanceTechnologyResearch } from '../systems/technologyResearch';
 import { advanceEnergyMarket } from '../systems/energyMarket';
 import { advanceCapitalMarket } from '../systems/capitalMarket';
@@ -1729,7 +1730,10 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = advanceEnergyMarket(advanceCapitalMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state)))))));
+    const nextState = advanceResourceEconomy(advanceEnergyMarket(advanceCapitalMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))));
+    const settledResourceQuote=currentResourceQuote(state);
+    if(settledResourceQuote)report.resourceQuote=settledResourceQuote;
+    if(nextState.resourceEconomy?.investment?.completedQuarter===nextState.quarter && state.resourceEconomy?.investment?.completedQuarter===undefined)report.factoryExpansion=nextState.resourceEconomy.investment;
     if (nextState.energyMarket?.auction?.closedQuarter===nextState.quarter && state.energyMarket?.auction?.closedQuarter===undefined) report.powerAuctionOutcome=nextState.energyMarket.auction;
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
