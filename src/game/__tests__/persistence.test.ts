@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
 import { initializeGame } from '../engine/initialize';
 import { liquidateAdministration, openAdministration } from '../systems/administration';
 import { decodeCampaignSaveShape } from '../persistence/decode';
@@ -209,7 +210,7 @@ describe('campaign save core', () => {
     const laterState = initializeGame(2035);
     laterState.quarter = 2;
     const second = await createCampaignSave(laterState, {
-      ...metadata, updatedAt: '2035-04-01T00:00:00.000Z',
+      ...metadata, simulationVersion: CAMPAIGN_SIMULATION_VERSION, updatedAt: '2035-04-01T00:00:00.000Z',
     }, testDigest);
     expect(second.ok).toBe(true);
     if (!second.ok) return;
@@ -251,7 +252,7 @@ describe('campaign save core', () => {
     }, testDigest);
     expect(created.ok).toBe(true);
     if (!created.ok) return;
-    const loaded = await loadCampaignSave(serializeCampaignSave(created.value), compatibility, testDigest);
+    const loaded = await loadCampaignSave(serializeCampaignSave(created.value), { ...compatibility, isSimulationCompatible: (version) => version === CAMPAIGN_SIMULATION_VERSION }, testDigest);
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
 
