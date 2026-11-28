@@ -2,7 +2,7 @@ import type { GameState, ValidationIssue } from '../domain/types';
 import type { QuarterReport } from './quarterReport';
 import { moneyFromCents } from '../domain/money';
 import { calculateEffectiveCapacityMW } from './economy';
-import { VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_SHARES } from './acquisitions';
+import { acquisitionTransfers, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_SHARES } from './acquisitions';
 
 export const GROUP_ACTIONS=['capital-support','dividend','resilience-upgrade','conserve-workload','restore-workload'] as const;
 export type GroupAction=typeof GROUP_ACTIONS[number];
@@ -88,8 +88,8 @@ export function validateGroupHistory(s:GameState):ValidationIssue[]{
   // Same-quarter acquisition/disposal can precede or follow a group decision.
   // The recorded voting weight must be possible before or after that transaction.
   const prior=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0]]);
-  for(const a of s.acquisitionMarket.history.filter(a=>a.quarter<row.quarter)){prior.set(a.fromId,(prior.get(a.fromId)??0)-a.shares);prior.set(a.toId,(prior.get(a.toId)??0)+a.shares);}
-  const after=new Map(prior);for(const a of s.acquisitionMarket.history.filter(a=>a.quarter===row.quarter)){after.set(a.fromId,(after.get(a.fromId)??0)-a.shares);after.set(a.toId,(after.get(a.toId)??0)+a.shares);}
+  for(const a of acquisitionTransfers(s).filter(a=>a.quarter<row.quarter)){prior.set(a.fromId,(prior.get(a.fromId)??0)-a.shares);prior.set(a.toId,(prior.get(a.toId)??0)+a.shares);}
+  const after=new Map(prior);for(const a of acquisitionTransfers(s).filter(a=>a.quarter===row.quarter)){after.set(a.fromId,(after.get(a.fromId)??0)-a.shares);after.set(a.toId,(after.get(a.toId)??0)+a.shares);}
   const valid=[prior,after].filter(b=>b.get(holding)===row.votingShares&&row.votingShares>VELA_SHARES/2);
   if(!valid.length)return bad();
   const single=(from:string,to:string,cents:number)=>row.transfers.length===1&&row.transfers[0]?.fromId===from&&row.transfers[0]?.toId===to&&row.transfers[0]?.cents===cents;
