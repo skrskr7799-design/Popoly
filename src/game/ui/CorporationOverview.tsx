@@ -1,3 +1,5 @@
+import { ExecutiveManagementPanel } from './ExecutiveManagementPanel';
+import type { ExecutiveAction } from '../systems/executiveManagement';
 import { CorporateOwnershipPanel } from './CorporateOwnershipPanel';
 import type { CorporateAction } from '../systems/corporateOwnership';
 import { ExclusiveAgreementPanel } from './DilemmaPanel';
@@ -23,6 +25,7 @@ type CreditRequest = {
 };
 
 type Props = {
+  onExecuteExecutive: (quarter: number, action: ExecutiveAction) => void;
   onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
@@ -55,7 +58,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate,
+  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -192,6 +195,7 @@ export function CorporationOverview({
     </section>
 
     <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
+    <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>
     <ExclusiveAgreementPanel state={state}/>
     <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
