@@ -1,3 +1,4 @@
+import { introduceAcquisitionMarket, VELA_ID } from '../systems/acquisitions';
 import { advanceExecutiveManagement, validateBoardPlan } from '../systems/executiveManagement';
 import { advanceActivistInvestors } from '../systems/activistInvestors';
 import { recordCampaignQuarter } from '../campaign/identity';
@@ -187,6 +188,21 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
   const eventCost = dilemmaCost(state, commands);
   commands = expandDilemmaCommands(state, commands);
   issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
+  // Until group management is implemented, the independent operating target
+  // is never directly commandable, even after an equity acquisition.
+  const velaDebt = (id: string) => state.debts.some(d=>d.id===id&&d.borrowerId===VELA_ID);
+  const velaOffer = (id: string) => state.loanOffers.some(o=>o.id===id&&o.borrowerId===VELA_ID);
+  const velaContract = (id: string) => state.operatingCompanies.some(c=>c.organizationId===VELA_ID&&c.contracts.some(t=>t.id===id));
+  if ((commands.workloadDecisions??[]).some(c=>c.companyId===VELA_ID) ||
+      (commands.turnaroundActions??[]).some(c=>c.companyId===VELA_ID) ||
+      (commands.contractOffers??[]).some(c=>velaContract(c.contractId)) ||
+      (commands.contractRenewals??[]).some(c=>velaContract(c.contractId)) ||
+      (commands.requestCredit??[]).some(c=>c.borrowerId===VELA_ID) ||
+      (commands.acceptLoanOffers??[]).some(c=>velaOffer(c.offerId)) ||
+      [...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>velaDebt(c.debtId)) ||
+      (commands.refinanceDebts??[]).some(c=>velaOffer(c.offerId))) {
+    issues.push(issue('acquisition.integration_pending','Direct management of the acquisition target is not yet available.'));
+  }
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {
       issues.push(issue('administration.investment_restricted', 'New discretionary investment is suspended while the operating company is in administration.', company.organizationId));
@@ -1693,7 +1709,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const nextState = managementTurn.state;
+    const nextState = introduceAcquisitionMarket(managementTurn.state);
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);
