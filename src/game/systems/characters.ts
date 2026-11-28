@@ -26,7 +26,7 @@ export interface CharacterMemory { characterId: CharacterId; quarter: number; ki
 const kinds: readonly MemoryKind[] = ['service-kept','service-shortfall','sla-breach','commercial-revision','margin-protection',
   'expansion-started','expansion-completed','expansion-delayed','grid-price','grid-review','equipment-booked',
   'shipment-delayed','shipment-rescued','credit-offered','credit-declined','loan-accepted','renewal-accepted',
-  'renewal-countered','renewal-rejected','project-completed'];
+  'renewal-countered','renewal-rejected','project-completed', 'exclusive-accepted', 'exclusive-countered', 'exclusive-declined'];
 
 /** The rival is given only its own utilization/pipeline, public regional
  * constraints and a scenario market benchmark, never private player prices. */
