@@ -49,7 +49,7 @@ export function withCampaignIdentity(state: GameState, ambition: Ambition): Game
   if (state.campaignIdentity || !isAmbition(ambition)) return state;
   return { ...state, campaignIdentity: { ambition, startedQuarter: state.quarter, baseline: measureCampaign(state), quarters: [] } };
 }
-/** Record resolved facts only, after creditor workout settlement. No predicted
+/** Record resolved facts only, at the engine quarter boundary. No predicted
  * future values or hidden actor metrics are copied into the journal. */
 export function recordCampaignQuarter(state: GameState, report: QuarterReport): GameState {
   const identity = state.campaignIdentity;
