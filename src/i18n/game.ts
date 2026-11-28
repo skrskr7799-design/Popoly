@@ -1432,3 +1432,14 @@ Object.assign(ru,{
 });
 
 Object.assign(ru,{"Offer nonexclusive patent license":"Предложить неисключительную лицензию","Patent license offered; awaiting a funded buyer":"Лицензия предложена; ожидается платёжеспособный покупатель","Allow Vela to buy the technology for USD 100k":"Разрешить Vela приобрести технологию за $100 тыс.","No upfront payment. A funded license sale helps another operator reduce costs.":"Без предварительных затрат. Продажа лицензии позволит другому оператору снизить расходы."});
+
+Object.assign(ru,{
+ "RESOURCE ECONOMY":"РЕСУРСНАЯ ЭКОНОМИКА","Upstream supply chain":"Производственная цепочка",
+ "Material availability and regional energy prices determine new alternative equipment quotes. Existing orders keep their agreed prices and delivery dates.":"Доступность сырья и региональные цены энергии влияют на новые предложения альтернативных поставщиков. Действующие заказы сохраняют согласованные цену и срок.",
+ "Material cost index":"Индекс стоимости сырья","Equipment quote price index":"Индекс цен оборудования","Supplier stock reduction":"Сокращение доступного запаса","Reference energy input price":"Цена энергии для производства","Silicon Vein factory delivery pool":"Производственный лимит Silicon Vein","Supplier capacity expansion":"Расширение мощностей поставщика",
+ "Fund a shared factory expansion. Additional delivery slots are available to competing buyers too; no equipment is granted directly.":"Профинансируйте расширение общего производства. Дополнительные слоты доступны и конкурентам; оборудование напрямую не выдаётся.",
+ "Factory expansion under construction":"Расширение завода в процессе","Factory expansion completed":"Расширение завода завершено",
+ "The holding company pays Silicon Vein immediately. No ownership, dividend or preferential allocation rights are acquired.":"Холдинг сразу перечисляет средства Silicon Vein. Доли собственности, дивиденды и приоритетное распределение не приобретаются.",
+ "Confirm factory investment":"Подтвердить инвестицию в завод","Resource price history":"История ресурсных цен",
+ "Factory investment requires current control of operating NodeWorks.":"Для инвестиции требуется контроль действующей NodeWorks.","The supplier expansion has already been funded.":"Расширение поставщика уже профинансировано.","The holding company cannot fund this supplier expansion.":"У холдинга недостаточно средств для расширения поставщика.","Resource market history is invalid.":"Некорректная история ресурсного рынка.","Complete the active monthly plan before investing in supplier capacity.":"Завершите месячный план перед инвестициями в поставщика."
+});
