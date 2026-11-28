@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Status:** Active development plan. The simulation foundation, versioned campaign persistence, and playable vertical slice are implemented on `docs/game-foundation`; final validation and migration preparation remain.
+**Status:** Active development plan. The foundation was squash-merged into `main` on 2026-11-14 (PR #1). Development resumes from `main` in focused `work/*` branches. Detailed browser validation and gameplay depth remain active priorities.
 
 ## Guiding approach
 
@@ -8,10 +8,10 @@ Build a coherent, testable vertical slice before expanding the simulation. Do no
 
 ## Phase 0 — Preserve and document
 
-- [ ] Preserve the current prototype with a clearly named Git tag or snapshot.
+- [x] Preserve the original prototype in `legacy/prototype/` with recorded commit provenance.
 - [x] Create a documentation branch for the new foundation.
 - [x] Establish the initial vision, design, architecture, workflow, and decision records.
-- [ ] Mark legacy prototype behavior separately from the future design.
+- [x] Mark legacy prototype behavior separately from the future design.
 
 **Exit criteria:** The existing work can be recovered, and the agreed direction is documented.
 
@@ -83,10 +83,21 @@ The core strategy-game interface, onboarding, and main destinations are implemen
 - [ ] Complete and record the full browser checklist on desktop, tablet, and mobile.
 - [x] Archive the exact pre-cutover `main` prototype under `legacy/prototype/` (27 tracked files from commit `3c8c118`).
 - [x] Open a draft migration PR to `main` and verify it is mergeable without modifying `main` ([PR #1](https://github.com/skrskr7799-design/Popoly/pull/1)).
-- [ ] Review the full over-650-commit PR history and select the final merge strategy.
-- [ ] Complete the full browser checklist before merging.
+- [x] Select squash merge and complete the foundation cutover ([PR #1](https://github.com/skrskr7799-design/Popoly/pull/1), merge `9c6c172`).
+- [ ] Record the full browser checklist against the current main-derived build (outstanding after cutover).
 
-**Current release posture:** `docs/game-foundation` is the candidate release branch. `main` remains unchanged. See [MIGRATION_REHEARSAL.md](MIGRATION_REHEARSAL.md) for the current comparison and exact cutover sequence.
+**Current release posture:** `main` includes the foundation, HTTP campaign-start UUID fallback, Russian localization and translation polish. `docs/game-foundation` is historical; its divergent history must not be merged again. See [MIGRATION_REHEARSAL.md](MIGRATION_REHEARSAL.md) for the historical rehearsal.
+
+## Phase 9 — Stabilization and gameplay depth
+
+- [ ] Verify lint, TypeScript build, tests, Docker build and HTTP smoke test on the current main-derived branch.
+- [ ] Verify the full browser checklist on desktop, tablet and mobile, recording exact commit and results; cover both Russian and English, including non-secure LAN HTTP.
+- [ ] Record a fresh gameplay playthrough and identify where the player observes rather than makes consequential decisions.
+- [ ] Specify a bounded interactive decision loop: meaningful competing choices, counterparty response, visible trade-offs, and causal quarter feedback. Preserve existing accounting and deterministic simulation rules.
+- [ ] Implement and test the decision loop before broadening the world or adding new sectors.
+- [ ] Integrate the agreed strategy-game visual direction with working mechanics and responsive behavior.
+
+Corporate expansion, acquisition, institutions and influence systems are subsequent milestones; detailed rules and acceptance criteria remain to be designed. Keep main stable; no merge without review.
 
 ## Phase 7 — Future options
 
