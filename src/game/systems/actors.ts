@@ -1,3 +1,4 @@
+import { rivalStance } from './rivalEconomy';
 import { exclusivePriorityForNextQuarter } from './exclusiveNegotiation';
 import { customerRelationshipDelta, kestrelPolicy, kestrelTenderBenchmark } from './characters';
 import { moneyFromCents } from '../domain/money';
@@ -195,7 +196,7 @@ function updateActor(
             : 'Kestrel Compute completed construction but its expansion is waiting for firm grid capacity.',
         });
       }
-    } else if (roll < kestrelPolicy(state, actor).expansionChance) {
+    } else if (!state.rivalEconomy && roll < kestrelPolicy(state, actor).expansionChance) {
       const market = state.regionalMarkets[0];
       const deliveryQuarter = state.quarter + 2;
       const reserved = state.equipmentOrders
@@ -255,7 +256,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
   if (capacity - fixedWorkload + 1e-9 < contract.workloadMW) return undefined;
   const roll = actorRandom(state, `kestrel-renewal-${contract.id}`);
-  const discount = 0.04 + roll * 0.025;
+  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : 0.04 + roll * 0.025;
   return {
     providerId: 'kestrel-compute',
     offeredPriceCentsPerMWQuarter: Math.round(kestrelTenderBenchmark(contract) * (1 - discount)),
