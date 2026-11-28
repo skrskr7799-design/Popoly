@@ -85,7 +85,11 @@ describe('technology research',()=>{
  it('licenses the patent to Vela only when it can pay and expected savings justify the fee',()=>{
   const started=act(fixture(),'launch-research');
   const done=boundary(boundary(started,6),7);
-  const introduced=introduceAcquisitionMarket(withCampaignIdentity({...done,quarter:8},'scale'));
+  const unoffered=introduceAcquisitionMarket(withCampaignIdentity({...done,quarter:8},'scale'));
+  unoffered.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(15_000);
+  expect(advanceTechnologyResearch(unoffered).technologyResearch?.licenseQuarter).toBeUndefined();
+  const offered=act(done,'offer-license');
+  const introduced=introduceAcquisitionMarket(withCampaignIdentity({...offered,quarter:8},'scale'));
   introduced.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(15_000);
   const before=structuredClone(introduced);
   const licensed=advanceTechnologyResearch(introduced);
