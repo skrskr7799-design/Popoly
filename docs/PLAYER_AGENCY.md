@@ -30,10 +30,20 @@ Selected initiative portfolio now displays the conditional physical and reliabil
 
 Browser acceptance: toggle expansion/power/resilience/research and verify the preview, resource totals, no mutation before commitment, and readable RU/EN on narrow viewports.
 
+## PA-04 — Binding counteroffers and crisis desk (implemented; validation pending)
+
+Customer counteroffers issued before contract expiry are now binding for the next decision quarter only. Price, volume, duration, issue and expiry quarter live on the contract; they survive save and restore. The player can accept the exact terms, issue a fresh proposal under normal competitive evaluation, or let the offer lapse. An acceptance is explicit and exact-match validated; duplicates, stale or altered terms are rejected atomically. Acceptance changes future contract terms only. A counter returned in the final eligible quarter cannot extend the expired agreement. Existing counteroffers are consumed or expire at the boundary, not silently renewed. The rival bid stays private. No new cash flows or random bonuses are created.
+
+Save schema remains 1; simulation version is 0.2.0. Legacy 0.1.0 saves have no counteroffer and are accepted without altering their authoritative state; a restored session writes the current simulation version on its next save. Older application builds must not be used to continue 0.2.0 saves. Shape validation and domain invariants enforce the new terms and window. Tests cover acceptance, tampering, lapse, deterministic resolution, malformed state, IndexedDB restoration and legacy loading.
+
+Dynamic executive crises are derived from own-company financial health, contractual workload shortfalls and public firm-power headroom. They link to actual existing finance, contract and strategic tools; do not add fictitious penalties. Recovery decisions use existing one-time turnaround effects and compete for the same leadership capacity as initiatives. The player can ignore warnings; underlying economics determine consequences. Crises disappear when their conditions clear. No additional persistent event ledger or authored random shocks in this increment.
+
+Browser acceptance: receive a counter in Q2, save/reload Q3, accept or renegotiate, confirm price applies from next quarter, let the offer lapse in a second campaign; inspect crisis links and leadership budget across screens, verify RU/EN and small viewports.
+
 ## Next increment (proposed)
 
-PA-04: Add genuinely new event/negotiation mechanics only after measuring the first three increments. Specify triggers, expiration, explicit choices, costs, actor reactions and save compatibility before changing the state model. No fake random bonuses or forced choices.
+PA-05: authored supply disruptions, emergency offers, alternative supplier/customer routes and multi-quarter crisis outcomes. Design balance, accounting, persistence and deterministic ordering before implementation.
 
 ## Scope boundaries
 
-PA-01 through PA-03 do not yet implement new negotiations, new events, additional industries, acquisitions, or political systems. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
+PA-01 through PA-04 do not yet implement new random world shocks, additional industries, acquisitions, or political systems. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
