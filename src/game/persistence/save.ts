@@ -14,6 +14,9 @@ export async function createCampaignSave(
 ): Promise<PersistenceResult<CampaignSaveV1>> {
   try {
     const issues = validateGameState(state);
+    if (metadata.quarterPulse && metadata.simulationVersion !== '0.5.0') {
+      return { ok: false, error: { code: 'save.pulse_version_invalid', message: 'Monthly plans require simulation version 0.5.0.' } };
+    }
     if (metadata.quarterPulse && issues.length === 0) issues.push(...validateQuarterPulse(state, metadata.quarterPulse));
     if (issues.length > 0) {
       return { ok: false, error: { code: 'save.state_invalid', message: 'Cannot save an invalid GameState.', issues } };
