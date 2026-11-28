@@ -1,3 +1,4 @@
+import { energyEfficiency } from './technologyResearch';
 import { fixedPowerContract } from './energyMarket';
 import type { GameState, MoneyCents, OperatingPayable } from '../domain/types';
 import { calculateOperatingQuarter, type OperatingQuarterResult } from './economy';
@@ -176,7 +177,7 @@ export function buildQuarterReport(state: GameState): QuarterReport {
     const market = state.regionalMarkets[0];
     if (!market) throw new Error('Scenario has no regional market for operating company.');
     const pressureResult = applyOperatingCreditorPressure(company, state.operatingPayables ?? [], state.quarter);
-    const operations = calculateOperatingQuarter(pressureResult.company, market, fixedPowerContract(state,company.organizationId));
+    const operations = calculateOperatingQuarter(pressureResult.company, market, fixedPowerContract(state,company.organizationId), energyEfficiency(state,company.organizationId));
     const organization = state.organizations.find((item) => item.id === company.organizationId);
     if (!organization) throw new Error(`Missing organization: ${company.organizationId}`);
     return {

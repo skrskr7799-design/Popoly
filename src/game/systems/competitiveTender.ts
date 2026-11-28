@@ -1,3 +1,4 @@
+import { energyEfficiency } from './technologyResearch';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import {calculateOperatingQuarter} from './economy';
@@ -14,7 +15,7 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export function valuation(s:GameState){
  const c=company(s),market=s.regionalMarkets[0];if(!c||!market)return 0;
- const contribution=calculateOperatingQuarter(c,market).operatingCashContributionCents;
+ const contribution=calculateOperatingQuarter(c,market,undefined,energyEfficiency(s,c.organizationId)).operatingCashContributionCents;
  const debt=s.debts.filter(d=>d.borrowerId===VELA_ID).reduce((n,d)=>n+d.principalCents,0);
  // Indicative equity value, not an appraisal: 8 quarterly contributions + cash - debt.
  return Math.max(100_000_000,Math.min(600_000_000,Math.round(Math.max(0,contribution)*8+(org(s,VELA_ID)?.cashCents??0)-debt)));
