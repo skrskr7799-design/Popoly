@@ -29,7 +29,7 @@ function InitiativeGlyph({ type }: { type: StrategicInitiativeDefinition['effect
 }
 
 export function QuarterStrategyOverview({
-  state, selected, active, issues, turnaroundCount, expediteCount, onToggle, onResolve,
+  state, selected, active, issues, turnaroundCount, expediteCount, procurementCost, procurementLeadership, onToggle, onResolve,
 }: {
   state: GameState;
   selected: string[];
@@ -37,14 +37,16 @@ export function QuarterStrategyOverview({
   issues: ValidationIssue[];
   turnaroundCount: number;
   expediteCount: number;
+  procurementCost: number;
+  procurementLeadership: number;
   onToggle: (initiative: StrategicInitiativeDefinition) => void;
   onResolve: () => void;
 }) {
   const definitions = COMPUTE_BOTTLENECK_INITIATIVES.filter((item) => selected.includes(item.id));
   const leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
-  const leadershipUsed = turnaroundCount + expediteCount * EXPEDITE_LEADERSHIP + definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
+  const leadershipUsed = procurementLeadership + turnaroundCount + expediteCount * EXPEDITE_LEADERSHIP + definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
   const cashAvailable = cashOf(state, 'meridian-group');
-  const capitalUsed = expediteCount * EXPEDITE_COST_CENTS + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
+  const capitalUsed = procurementCost + expediteCount * EXPEDITE_COST_CENTS + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
   const leadershipPct = leadershipCapacity ? Math.min(100, leadershipUsed / leadershipCapacity * 100) : 0;
   const capitalPct = cashAvailable ? Math.min(100, capitalUsed / cashAvailable * 100) : 0;
   const market = state.regionalMarkets[0];
@@ -115,6 +117,7 @@ export function QuarterStrategyOverview({
         {definitions.length === 0 ? <div className="pop-strategy-empty"><Radar size={22} /><strong>{gameText("No initiatives selected")}</strong><p>{gameText("Your capital and leadership capacity remain uncommitted. Choose a strategic move to build the plan.")}</p></div>
           : <div className="pop-strategy-plan-list">{definitions.map((item) => <div className="pop-strategy-plan-item" key={item.id}><span><Check size={13} /></span><div><strong>{gameText(item.name)}</strong><small>{item.leadershipCost} {gameText('leadership')} · {item.durationQuarters} {gameText('quarters')}</small></div><b>{formatMillions(item.upfrontCostCents)}</b></div>)}</div>}
         <div className="pop-strategy-total"><span>{gameText("TOTAL CAPITAL")}</span><strong>{formatMillions(capitalUsed)}</strong></div>
+        {procurementCost > 0 && <div className="pop-strategy-total"><span>{gameText("Alternative procurement")}</span><strong>{formatMillions(procurementCost)} · {procurementLeadership} {gameText("leadership")}</strong></div>}
         {expediteCount > 0 && <div className="pop-strategy-total"><span>{gameText("Alternative freight")}</span><strong>{formatMillions(expediteCount * EXPEDITE_COST_CENTS)} · {expediteCount * EXPEDITE_LEADERSHIP} {gameText("leadership")}</strong></div>}
         {turnaroundCount > 0 && <div className="pop-strategy-total"><span>{gameText("Turnaround leadership")}</span><strong>{turnaroundCount}</strong></div>}
         <div className="pop-strategy-total"><span>{gameText("LEADERSHIP USED")}</span><strong>{leadershipUsed} / {leadershipCapacity}</strong></div>
