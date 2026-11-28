@@ -2,7 +2,7 @@ import type { GameState, ValidationIssue, ServiceContract } from '../domain/type
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
-import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound } from './exclusiveNegotiation';
+import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
 import { moneyFromCents } from '../domain/money';
 
 export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final';
@@ -11,6 +11,7 @@ export interface DilemmaRecord {
   eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
   costCents: number; leadership: number;
   parentEventId?: string;
+  exclusiveDecision?: ExclusiveDecision;
 }
 type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment' | 'quanta-pilot' | 'quanta-full';
 interface Choice {
@@ -225,7 +226,8 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
   const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : exclusiveRound(event.family) && event.family !== 'exclusive-offer' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === (event.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && entry.choiceId === 'counter' && entry.quarter + 1 === opening.quarter) : undefined;
-  const outcome: DilemmaRecord = { ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
+  const exclusiveDecision = recordExclusiveDecision(opening, candidate, event.family, selected.id);
+  const outcome: DilemmaRecord = { ...(exclusiveDecision ? { exclusiveDecision } : {}), ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
@@ -245,7 +247,8 @@ export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
   return ['eventId','family','targetId','choiceId'].every((key) => typeof row[key] === 'string') &&
     ['quarter','costCents','leadership'].every((key) => Number.isSafeInteger(row[key])) &&
     (row.parentEventId === undefined || typeof row.parentEventId === 'string') &&
-    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership','parentEventId'].includes(key));
+    (row.exclusiveDecision === undefined || isExclusiveDecision(row.exclusiveDecision)) &&
+    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership','parentEventId','exclusiveDecision'].includes(key));
 }
 export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -257,7 +260,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     const def = catalog.find((item) => item.family === entry.family);
     const selected = def ? choicesFor(def, state, entry.targetId).find((item) => item.id === entry.choiceId) : undefined;
     const targetValid = entry.family === 'sla-premium' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.targetId === 'nodeworks';
-    if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
+    if (!def || !selected || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
       entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
       (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'exclusive-counter' || entry.family === 'exclusive-final' ? !history.some((parent) => parent?.family === (entry.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && parent.choiceId === 'counter' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
