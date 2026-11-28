@@ -1,3 +1,4 @@
+import type { QuarterPulse } from '../campaign/quarterPulse';
 import type { GameState, ValidationIssue } from '../domain/types';
 
 export const SAVE_FORMAT = 'popoly-campaign-save' as const;
@@ -16,9 +17,11 @@ export interface CampaignSaveV1 {
   quarter: number;
   checksum: string;
   state: GameState;
+  quarterPulse?: QuarterPulse;
 }
 
 export interface SaveMetadata {
+  quarterPulse?: QuarterPulse;
   campaignId: string;
   createdAt: string;
   updatedAt: string;
