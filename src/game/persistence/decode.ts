@@ -165,6 +165,13 @@ export function decodeCampaignSaveShape(value: unknown): PersistenceResult<Campa
     return invalid('save.state_shape_invalid', 'The saved GameState has an invalid structure.');
   }
   const state = value.state;
+  if (value.simulationVersion !== '0.6.0' && state.dilemmaHistory !== undefined) {
+    return invalid('save.dilemma_version_invalid', 'Event history requires simulation version 0.6.0.');
+  }
+  if (value.simulationVersion === '0.5.0' && isQuarterPulseShape(value.quarterPulse) &&
+      (value.quarterPulse.eventsEnabled || value.quarterPulse.dilemmaResponse)) {
+    return invalid('save.dilemma_version_invalid', 'New event responses require simulation version 0.6.0.');
+  }
   if (value.quarterPulse !== undefined && (!isQuarterPulseShape(value.quarterPulse) || value.quarterPulse.quarter !== state.quarter || !['0.5.0', '0.6.0'].includes(value.simulationVersion))) {
     return invalid('save.pulse_shape_invalid', 'The saved monthly plan is malformed or belongs to another quarter.');
   }
