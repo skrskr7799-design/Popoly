@@ -1,3 +1,4 @@
+import { QUANTA_TERMS } from '../systems/quantaForge';
 import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
 import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quarterPulse';
@@ -55,5 +56,19 @@ export function EventChronicle({ state }: { state: GameState }) {
   return <section className="pop-panel pop-dilemma" id="event-chronicle">
     <span className="pop-eyebrow">{gameText('CAMPAIGN HISTORY')}</span><h3>{gameText('Event chronicle')}</h3>
     {entries.length ? entries.map((entry) => <article className="pop-pulse-row" key={entry.id}><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText('No resolved events yet.')}</p>}
+  </section>;
+}
+
+export function QuantaProjectsPanel({ state }: { state: GameState }) {
+  const projects = state.quantaProjects ?? [];
+  if (!projects.length) return null;
+  return <section className="pop-panel pop-dilemma" id="quanta-projects">
+    <span className="pop-eyebrow">QUANTA FORGE</span><h3>{gameText('Technology project portfolio')}</h3>
+    {projects.slice().reverse().map((project) => <article className="pop-pulse-row" key={project.id}>
+      <div><strong>{gameText(project.mode === 'pilot' ? 'Fund a pilot lot' : 'Fund the full lot')}</strong>
+      <p>{gameText('Ordered equipment')}: {QUANTA_TERMS[project.mode].quantity} MW-eq · {formatMoney(QUANTA_TERMS[project.mode].costCents)}</p>
+      <small>{gameText('Milestone')}: {formatQuarter(project.startedQuarter + 1)} · {gameText('Delivery')}: {formatQuarter(project.deliveryQuarter)}</small></div>
+      <div><strong>{gameText('Quanta status: ' + project.status)}</strong><small>{gameText('Commissioned equipment')}: {project.deliveredMW} MW-eq</small></div>
+    </article>)}
   </section>;
 }
