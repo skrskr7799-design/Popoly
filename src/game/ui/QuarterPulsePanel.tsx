@@ -1,8 +1,7 @@
-import { QuantaProjectsPanel } from './DilemmaPanel';
 import { ArrowRight, Check, Clock3, LockKeyhole, RadioTower, Zap } from 'lucide-react';
 import { gameText } from '../../i18n/game';
 import type { GameState, ValidationIssue } from '../domain/types';
-import { DilemmaPanel } from './DilemmaPanel';
+import { DilemmaPanel, QuantaProjectsPanel } from './DilemmaPanel';
 import { pulseBudget, pulseCommands, pulseDilemma, pulseEmergencyOptions, type QuarterPulse } from '../campaign/quarterPulse';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { formatMoney, formatQuarter } from './format';
