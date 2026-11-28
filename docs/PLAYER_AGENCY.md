@@ -18,14 +18,22 @@ Acceptance:
 - Existing engine, persistence, build and Docker checks remain green; verify the new targeted tests.
 - Browser checks: Q1 no card, Q2 card A, Q3 both cards, Q4 last-chance label on A, link and editable draft, resolve and inspect real report, verify save/reload and narrow viewport. These are pending until observed.
 
-## Next increments (proposed, not implemented)
+## PA-02 — Causal negotiation recap (implemented; validation pending)
 
-PA-02: Make the quarter outcome a causal decision recap (proposal, counterparty response, why, next available action), without revealing private actor state. Verify whether a counteroffer is actionable in the current engine before designing a persistent negotiation state.
+Successful quarter resolution returns to the command center, with the resolved quarter report above the briefing. The recap displays submitted price/volume, actual customer response/reason, any returned counterprice, and accepted term where supplied. A rejected or countered proposal can link to a fresh proposal only while the contract remains in its renewal window. The current engine has no durable binding counteroffer; never claim a counterprice guarantees acceptance. The historical report is session-local as before; no new save fields.
 
-PA-03: Expose competing infrastructure and resilience choices tied to actual bottlenecks, costs and project deadlines, using existing initiative commands.
+Browser acceptance: commit from Strategy, see the correct resolved quarter, inspect accepted/countered/rejected responses, verify retry link only when eligible and verify failed resolution retains drafts.
+
+## PA-03 — Infrastructure trade-offs (implemented; validation pending)
+
+Selected initiative portfolio now displays the conditional physical and reliability-adjusted capacity before and after completion and all tied limiting constraints. Uses scenario definitions and visible current headroom, not private data. Excludes ongoing projects and future market conditions; not a forecast, not a feasibility guarantee, and does not change engine rules. Four focused tests cover expansion alone, power constraints, resilience and research/input immutability.
+
+Browser acceptance: toggle expansion/power/resilience/research and verify the preview, resource totals, no mutation before commitment, and readable RU/EN on narrow viewports.
+
+## Next increment (proposed)
 
 PA-04: Add genuinely new event/negotiation mechanics only after measuring the first three increments. Specify triggers, expiration, explicit choices, costs, actor reactions and save compatibility before changing the state model. No fake random bonuses or forced choices.
 
 ## Scope boundaries
 
-PA-01 does not yet implement new negotiations, new events, additional industries, acquisitions, or political systems. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
+PA-01 through PA-03 do not yet implement new negotiations, new events, additional industries, acquisitions, or political systems. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
