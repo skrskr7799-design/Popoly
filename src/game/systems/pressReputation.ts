@@ -4,7 +4,7 @@ import {moneyFromCents} from '../domain/money';
 import {hasVotingControl} from './corporateOwnership';
 export const PRESS_START=16,AUDIT_COST=15_000_000,AUDITOR_ID='independent-assurance-office';
 export type PressAction='disclose'|'audit'|'silence';
-export type StoryKind='service-leak'|'supplier-booking'|'grid-payment-delay'|'factory-expansion';
+export type StoryKind='cyber-incident'|'service-leak'|'supplier-booking'|'grid-payment-delay'|'factory-expansion';
 export interface PressStory {quarter:number;kind:StoryKind;subjectId:string;evidenceQuarter:number;reputationBefore?:number;reputationAfter?:number;response?:{quarter:number;action:PressAction;costCents:number;reputationBefore:number;reputationAfter:number;trustBefore:number;trustAfter:number}}
 export interface PressReputation {activatedQuarter:number;stories:PressStory[]}
 export type PressResult={ok:true;state:GameState}|{ok:false;issues:ValidationIssue[]};
@@ -13,7 +13,7 @@ const customer=(s:GameState)=>s.actors.find(a=>a.organizationId==='asterion-ai')
 const clamp=(n:number)=>Math.max(0,Math.min(100,n));
 const eligible=(s:GameState)=>hasVotingControl(s)&&s.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&(c.status??'operating')==='operating');
 const fail=(code:string,message:string):PressResult=>({ok:false,issues:[{code,message}]});
-export function pendingPress(s:GameState){return s.pressReputation?.stories.find(row=>row.kind==='service-leak'&&!row.response);}
+export function pendingPress(s:GameState){return s.pressReputation?.stories.find(row=>(row.kind==='service-leak'||row.kind==='cyber-incident')&&!row.response);}
 const effects:Record<PressAction,{reputation:number;trust:number;cost:number}>={disclose:{reputation:2,trust:2,cost:0},audit:{reputation:4,trust:4,cost:AUDIT_COST},silence:{reputation:-4,trust:-3,cost:0}};
 function closeStory(s:GameState,action:PressAction){
  const row=pendingPress(s)!,company=org(s,'nodeworks')!,a=customer(s)!,e=effects[action],before=company.reputation,trust=a.hiddenMetrics.relationshipScore??65;
@@ -55,11 +55,12 @@ export function advancePress(s:GameState,report:QuarterReport):GameState{
  const pending=pendingPress(next);
  if(pending&&pending.quarter<next.quarter)closeStory(next,'silence');
  if(t.stories.some(row=>row.quarter===next.quarter))return next;
- const lastLeak=t.stories.filter(row=>row.kind==='service-leak').at(-1);
+ const lastLeak=t.stories.filter(row=>(row.kind==='service-leak'||row.kind==='cyber-incident')).at(-1);
  const breach=report.quarter===next.quarter-1&&report.companies.some(c=>c.companyId==='nodeworks'&&c.operations.fulfilledContracts.some(line=>line.serviceCreditCents>0));
- if(breach&&eligible(next)&&(!lastLeak||next.quarter-lastLeak.quarter>=4)){
+ const cyber=report.quarter===next.quarter-1&&report.cyberDisruption?.incidentQuarter===report.quarter&&next.cyberResilience?.incident?.quarter===report.quarter;
+ if(cyber&&eligible(next)||breach&&eligible(next)&&(!lastLeak||next.quarter-lastLeak.quarter>=4)){
   const company=org(next,'nodeworks')!,before=company.reputation;company.reputation=clamp(before-5);
-  t.stories.push({quarter:next.quarter,kind:'service-leak',subjectId:'nodeworks',evidenceQuarter:report.quarter,reputationBefore:before,reputationAfter:company.reputation});
+  t.stories.push({quarter:next.quarter,kind:cyber?'cyber-incident':'service-leak',subjectId:'nodeworks',evidenceQuarter:report.quarter,reputationBefore:before,reputationAfter:company.reputation});
  }else if(report.factoryExpansion?.completedQuarter===next.quarter){
   t.stories.push({quarter:next.quarter,kind:'factory-expansion',subjectId:'silicon-vein',evidenceQuarter:next.quarter});
  }else{
@@ -75,8 +76,8 @@ const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Ar
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const score=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100;
 export function isPressReputation(v:unknown):v is PressReputation{
- return rec(v)&&Object.keys(v).length===2&&int(v.activatedQuarter)&&v.activatedQuarter>=PRESS_START&&Array.isArray(v.stories)&&v.stories.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','kind','subjectId','evidenceQuarter','reputationBefore','reputationAfter','response'].includes(k))&&int(row.quarter)&&int(row.evidenceQuarter)&&typeof row.subjectId==='string'&&['service-leak','supplier-booking','grid-payment-delay','factory-expansion'].some(k=>k===row.kind)&&
- (row.kind==='service-leak'?score(row.reputationBefore)&&score(row.reputationAfter)&&(row.response===undefined||rec(row.response)&&Object.keys(row.response).length===7&&int(row.response.quarter)&&['disclose','audit','silence'].includes(String(row.response.action))&&int(row.response.costCents)&&score(row.response.reputationBefore)&&score(row.response.reputationAfter)&&score(row.response.trustBefore)&&score(row.response.trustAfter)):row.reputationBefore===undefined&&row.reputationAfter===undefined&&row.response===undefined));
+ return rec(v)&&Object.keys(v).length===2&&int(v.activatedQuarter)&&v.activatedQuarter>=PRESS_START&&Array.isArray(v.stories)&&v.stories.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','kind','subjectId','evidenceQuarter','reputationBefore','reputationAfter','response'].includes(k))&&int(row.quarter)&&int(row.evidenceQuarter)&&typeof row.subjectId==='string'&&['cyber-incident','service-leak','supplier-booking','grid-payment-delay','factory-expansion'].some(k=>k===row.kind)&&
+ ((row.kind==='service-leak'||row.kind==='cyber-incident')?score(row.reputationBefore)&&score(row.reputationAfter)&&(row.response===undefined||rec(row.response)&&Object.keys(row.response).length===7&&int(row.response.quarter)&&['disclose','audit','silence'].includes(String(row.response.action))&&int(row.response.costCents)&&score(row.response.reputationBefore)&&score(row.response.reputationAfter)&&score(row.response.trustBefore)&&score(row.response.trustAfter)):row.reputationBefore===undefined&&row.reputationAfter===undefined&&row.response===undefined));
 }
 export function validatePress(s:GameState):ValidationIssue[]{
  const t=s.pressReputation,bad=():ValidationIssue[]=>[{code:'press.history_invalid',message:'Press history is invalid.'}];
@@ -85,8 +86,8 @@ export function validatePress(s:GameState):ValidationIssue[]{
  let last=0,lastLeak=-100;
  for(const row of t.stories){
   if(row.quarter<=last||row.quarter<t.activatedQuarter||row.quarter>s.quarter||!org(s,row.subjectId))return bad();last=row.quarter;
-  if(row.kind==='service-leak'){
-   if(row.subjectId!=='nodeworks'||row.evidenceQuarter!==row.quarter-1||row.quarter-lastLeak<4||row.reputationAfter!==clamp(row.reputationBefore!-5))return bad();
+  if((row.kind==='service-leak'||row.kind==='cyber-incident')){
+   if(row.subjectId!=='nodeworks'||row.evidenceQuarter!==row.quarter-1||(row.kind==='service-leak'&&row.quarter-lastLeak<4)||(row.kind==='cyber-incident'&&s.cyberResilience?.incident?.quarter!==row.evidenceQuarter)||row.reputationAfter!==clamp(row.reputationBefore!-5))return bad();
    lastLeak=row.quarter;
    if(!row.response){if(row.quarter!==s.quarter)return bad();continue;}
    const a=row.response,e=effects[a.action];
