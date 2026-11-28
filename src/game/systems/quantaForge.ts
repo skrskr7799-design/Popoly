@@ -65,7 +65,7 @@ export function isQuantaProject(value: unknown): value is QuantaProject {
   const row = value as Record<string, unknown>;
   return Object.keys(row).length === 6 && typeof row.id === 'string' && (row.mode === 'pilot' || row.mode === 'full') &&
     Number.isSafeInteger(row.startedQuarter) && Number.isSafeInteger(row.deliveryQuarter) &&
-    ['ordered','on-track','rework','salvage','delivered','abandoned','cancelled'].includes(String(row.status)) &&
+    typeof row.status === 'string' && ['ordered','on-track','rework','salvage','delivered','abandoned','cancelled'].includes(row.status) &&
     typeof row.deliveredMW === 'number' && Number.isFinite(row.deliveredMW);
 }
 export function validateQuantaProjects(state: GameState): ValidationIssue[] {
@@ -86,6 +86,8 @@ export function validateQuantaProjects(state: GameState): ValidationIssue[] {
       project.startedQuarter < 2 || project.startedQuarter >= state.quarter ||
       project.deliveryQuarter !== project.startedQuarter + 2 + extraQuarter ||
       (project.status === 'ordered' && state.quarter !== project.startedQuarter + 1) ||
+      (project.status !== 'ordered' && project.status !== 'cancelled' && state.quarter < project.startedQuarter + 2) ||
+      (recovery && !failed) ||
       (project.status === 'on-track' && failed) ||
       (project.status === 'rework' && (!failed || recovery?.choiceId !== 'rework')) ||
       (project.status === 'salvage' && (!failed || (recovery && recovery.choiceId !== 'salvage'))) ||
