@@ -66,7 +66,7 @@ export function pulseDilemma(state: GameState, pulse: QuarterPulse) {
   return pulse.eventsEnabled ? getDilemma(state) : undefined;
 }
 export function pulseCommands(pulse: QuarterPulse, state?: GameState): QuarterCommands {
-  const commands = structuredClone(pulse.plan);
+  const commands: QuarterCommands = structuredClone(pulse.plan);
   if (pulse.emergencyChoice === studyChoice) commands.launchInitiatives = [...(commands.launchInitiatives ?? []), studyId];
   else if (pulse.emergencyChoice?.startsWith(freightPrefix)) commands.expediteEquipmentOrderIds =
     [...(commands.expediteEquipmentOrderIds ?? []), pulse.emergencyChoice.slice(freightPrefix.length)];
