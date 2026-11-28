@@ -6,6 +6,9 @@ import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbReposit
 import { createCampaignSave } from '../persistence/save';
 import { loadCampaignSave } from '../persistence/load';
 import { serializeCampaignSave } from '../persistence/save';
+import { initializeGame } from '../engine/initialize';
+import { moneyFromCents } from '../domain/money';
+import { announceWorldEvents, pendingSupplyEvents, EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 
 const start = (seed = 2035) => CampaignSession.start({ seed, campaignId: 'pulse-' + seed });
 function settle(session: CampaignSession, plan: PulsePlan = {}) {
@@ -109,6 +112,41 @@ describe('interactive quarter pulse', () => {
     expect(isQuarterPulseShape({ ...pulse, plan: { acceptLoanOffers: [null] } })).toBe(false);
   });
 
+  it('rescues an actual disrupted delivery through a locked monthly freight response', async () => {
+    const orderId = 'nodeworks-equipment-q7';
+    const fixture = (seed: number) => {
+      const state = initializeGame(seed);
+      state.quarter = 9;
+      state.loanOffers = [];
+      for (const contract of state.operatingCompanies[0]!.contracts) {
+        if (contract.flexibility === 'contracted') contract.termEndQuarter = 12;
+      }
+      state.equipmentOrders.push({ id: orderId, buyerId: 'nodeworks', quantityMWEquivalent: 6, placedQuarter: 7, deliveryQuarter: 9, status: 'reserved' });
+      state.projects.push({ id: 'secure-equipment-allocation-q7', initiativeId: 'secure-equipment-allocation', startedQuarter: 7, remainingQuarters: 1, leadershipCost: 1, initialCostCents: moneyFromCents(120_000_000) });
+      return announceWorldEvents(state);
+    };
+    const seed = Array.from({ length: 100 }, (_, i) => i + 1).find((value) => pendingSupplyEvents(fixture(value)).length === 1)!;
+    const state = fixture(seed);
+    const repo = new IndexedDbCampaignSaveRepository({ databaseName: 'pulse-freight' });
+    const saved = await createCampaignSave(state, { campaignId: 'pulse-freight', simulationVersion: CAMPAIGN_SIMULATION_VERSION, createdAt: '2035-01-01T00:00:00.000Z', updatedAt: '2035-01-01T00:00:00.000Z' });
+    if (!saved.ok) throw Error(saved.error.message);
+    expect((await repo.commit(saved.value)).ok).toBe(true);
+    const restored = await CampaignSession.restore('pulse-freight', repo);
+    if (!restored.ok) throw Error(restored.error.message);
+    const session = restored.value.session;
+    expect(session.beginQuarter({}).ok).toBe(true);
+    expect(session.advanceMonth(9, 1).ok).toBe(true);
+    expect(session.chooseEmergency(9, 'freight:' + orderId).ok).toBe(true);
+    expect(pulseBudget(session.state, session.quarterPulse!).capital).toBe(EXPEDITE_COST_CENTS);
+    expect(session.state).toEqual(state);
+    expect(session.advanceMonth(9, 2).ok).toBe(true);
+    const outcome = session.advanceMonth(9, 3);
+    if (!outcome.ok || outcome.kind !== 'resolved') throw Error(JSON.stringify(outcome));
+    expect(outcome.report.supplyEventOutcomes).toEqual([{ orderId, response: 'expedited', arrivalQuarter: 9, costCents: EXPEDITE_COST_CENTS }]);
+    expect(outcome.state.equipmentOrders.find((order) => order.id === orderId)?.status).toBe('delivered');
+    expect(outcome.state.operatingCompanies[0]!.capacity.commissionedEquipmentMW).toBe(state.operatingCompanies[0]!.capacity.commissionedEquipmentMW + 6);
+  });
+
   it('restores month two with an authorized emergency, then produces the same settlement', async () => {
     const repository = new IndexedDbCampaignSaveRepository({ databaseName: 'quarter-pulse-mid-save' });
     const session = CampaignSession.start({ seed: 2035, campaignId: 'pulse-mid-save', repository });
@@ -116,6 +154,9 @@ describe('interactive quarter pulse', () => {
     expect(session.advanceMonth(1, 1).ok).toBe(true);
     expect(session.chooseEmergency(1, 'study').ok).toBe(true);
     expect((await session.save()).ok).toBe(true);
+    const listed = await repository.list();
+    if (!listed.ok) throw Error(listed.error.message);
+    expect(listed.value[0]?.month).toBe(2);
     const restored = await CampaignSession.restore(session.campaignId, repository);
     if (!restored.ok) throw Error(restored.error.message);
     const loaded = restored.value.session;
