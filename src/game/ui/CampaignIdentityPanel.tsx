@@ -48,7 +48,7 @@ export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { sta
   const goals = campaignGoals(identity,measureCampaign(state));
   const rows = identity.quarters.slice().reverse();
   const exportChronicle = () => {
-    const url = URL.createObjectURL(new Blob([exportCampaignChronicle(identity)],{type:'application/json'}));
+    const url = URL.createObjectURL(new Blob([exportCampaignChronicle(identity,state)],{type:'application/json'}));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'popoly-chronicle.json'; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url),1000);
   };
@@ -78,6 +78,7 @@ export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { sta
           <strong>{formatQuarter(row.quarter)}</strong>
           <div className="pop-identity-metrics"><div><small>{gameText('Revenue')}</small><strong>{formatMillions(row.revenueCents)}</strong></div><div><small>{gameText('Operating cash contribution')}</small><strong>{formatMillions(row.operatingContributionCents)}</strong></div><div><small>{gameText('Effective capacity')}</small><strong>{row.effectiveMW.toFixed(2)} MW</strong></div></div>
           {copy && <p>{gameText(copy.title)} · {gameText(copy.label)}</p>}
+          {row.riskOutcomes.map((entry) => <p key={entry}>{gameText('Milestone')}: {entry}</p>)}
           {row.projectsCompleted.map((id) => <p key={id}>{gameText('Project completed')}: {gameText(getInitiativeDefinition(id)?.name ?? id)}</p>)}
           {row.renewalsAccepted.length > 0 && <p>{gameText('Renewal accepted')}: {row.renewalsAccepted.join(', ')}</p>}
           <small>{gameText('Investment')}: {formatMillions(row.investmentCents)} · {gameText('Service credits')}: {formatMillions(row.serviceCreditCents)}</small>
