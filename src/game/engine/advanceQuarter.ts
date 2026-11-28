@@ -1,3 +1,4 @@
+import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
@@ -89,6 +90,7 @@ export interface ContractRenewalCommand {
 }
 
 export interface QuarterCommands {
+  dilemmaResponse?: DilemmaResponse;
   expediteEquipmentOrderIds?: string[];
   acceptProcurementQuoteId?: string;
   workloadDecisions?: WorkloadDecision[];
@@ -172,7 +174,9 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
 }
 
 export function validateCommands(state: GameState, commands: QuarterCommands): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
+  const issues: ValidationIssue[] = validateDilemmaResponse(state, commands);
+  const eventCost = dilemmaCost(state, commands);
+  commands = expandDilemmaCommands(state, commands);
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {
       issues.push(issue('administration.investment_restricted', 'New discretionary investment is suspended while the operating company is in administration.', company.organizationId));
@@ -603,8 +607,8 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
     }
   }
   const seenInitiatives = new Set<string>();
-  let leadershipCommitted = 0;
-  let cashCommitted = 0;
+  let leadershipCommitted = eventCost.leadership;
+  let cashCommitted = eventCost.capital;
   for (const initiativeId of launches) {
     if (seenInitiatives.has(initiativeId)) {
       issues.push(issue('command.initiative_duplicate', 'An initiative can only be launched once per quarter.', initiativeId));
@@ -817,12 +821,14 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
   if (commandIssues.length > 0) return { ok: false, issues: commandIssues };
 
   try {
+    const eventCost = dilemmaCost(state, commands);
+    commands = expandDilemmaCommands(state, commands);
     const decisions = commands.workloadDecisions ?? [];
     const launches = commands.launchInitiatives ?? [];
     const definitions = launches.map((id) => getInitiativeDefinition(id)!);
     const procurementQuote = getProcurementQuotes(state).find((item) => item.id === commands.acceptProcurementQuoteId);
-    const leadershipCommitted = (procurementQuote ? PROCUREMENT_LEADERSHIP : 0) + definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
-    const cashCommitted = (procurementQuote?.costCents ?? 0) + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
+    const leadershipCommitted = eventCost.leadership + (procurementQuote ? PROCUREMENT_LEADERSHIP : 0) + definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
+    const cashCommitted = eventCost.capital + (procurementQuote?.costCents ?? 0) + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
 
     const decisionByCompany = new Map(decisions.map((decision) => [decision.companyId, decision.desiredWorkloadMW]));
     let candidate: GameState = {
@@ -949,7 +955,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const procurement = resolveProcurement(candidate, commands.acceptProcurementQuoteId);
     candidate = procurement.state;
-    const report = buildQuarterReport(candidate);
+    const report = buildQuarterReport(dilemmaOperatingState(candidate, state, commands.dilemmaResponse));
     if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
     if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
     for (const debt of candidate.debts) {
@@ -1565,6 +1571,9 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const autonomousTurn = advanceAutonomousActors(candidate, serviceSnapshot);
     candidate = autonomousTurn.state;
+    const eventSettlement = settleDilemma(candidate, state, commands.dilemmaResponse);
+    candidate = eventSettlement.state;
+    if (eventSettlement.outcome) report.dilemmaOutcome = eventSettlement.outcome;
     // Project commitments are real holding-company investment outflows and must
     // appear in the same bridge used to derive final legal-entity cash.
     if (cashCommitted > 0) {
