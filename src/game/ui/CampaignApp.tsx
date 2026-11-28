@@ -70,7 +70,7 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
 }
 
 function OpeningScreen({ onStart, onOpenArchive }: { onStart: () => void; onOpenArchive: () => void }) {
-  return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
+  return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
     <div className="pop-opening-mark"><Building2 size={28} /></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
     <h1>{gameText("The Compute")}<br /><em>{gameText("Bottleneck")}</em></h1>
@@ -78,7 +78,7 @@ function OpeningScreen({ onStart, onOpenArchive }: { onStart: () => void; onOpen
     <div className="pop-opening-facts">
       <span><Landmark size={16} /> {gameText("Meridian Group")}</span><span><Cpu size={16} /> {gameText("NodeWorks")}</span><span><Globe2 size={16} /> {gameText('North Region · 2035')}</span>
     </div>
-    <button className="pop-primary pop-start" onClick={onStart}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={onStart}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
     <small className="pop-muted">{gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
@@ -480,16 +480,16 @@ export default function CampaignApp() {
     (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0 || creditRequests.length !== 1 ||
       Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
   const closed = company?.status === 'liquidated';
-  const nav = [
+  const nav: { id: ExecutiveView; title: string; short: string; icon: typeof Activity; count?: number }[] = [
     { id: 'command', title: 'Command center', short: 'Command', icon: Activity },
     { id: 'corporation', title: 'Corporation', short: 'Group', icon: Building2 },
     { id: 'markets', title: 'Markets & intel', short: 'Markets', icon: Globe2 },
     { id: 'events', title: 'World events', short: 'Events', icon: RadioTower, count: eventCount },
     { id: 'strategy', title: 'Quarter strategy', short: 'Strategy', icon: Radar },
     { id: 'review', title: 'Turn briefing', short: 'Turn', icon: ListChecks, count: planEntries.length },
-  ] as const;
-  const navItems = (mobile = false) => nav.map(({ id, title, short, icon: Icon, ...extra }) =>
-    <button type="button" key={id} className={`${mobile ? 'pop-mobile-item' : 'pop-nav-item'} ${activeView === id ? 'active' : ''}`} aria-current={activeView === id ? 'page' : undefined} data-testid={`${mobile ? 'mobile-' : ''}nav-${id}`} onClick={() => navigate(id)}><Icon size={17}/><span>{gameText(mobile ? short : title)}</span>{'count' in extra && extra.count > 0 && <b className="pop-nav-count">{extra.count}</b>}</button>);
+  ];
+  const navItems = (mobile = false) => nav.map(({ id, title, short, icon: Icon, count }) =>
+    <button type="button" key={id} className={`${mobile ? 'pop-mobile-item' : 'pop-nav-item'} ${activeView === id ? 'active' : ''}`} aria-current={activeView === id ? 'page' : undefined} data-testid={`${mobile ? 'mobile-' : ''}nav-${id}`} onClick={() => navigate(id)}><Icon size={17}/><span>{gameText(mobile ? short : title)}</span>{count !== undefined && count > 0 && <b className="pop-nav-count">{count}</b>}</button>);
   const openCorporation = (target: string) => navigate('corporation', target);
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
