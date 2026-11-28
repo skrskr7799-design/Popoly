@@ -446,3 +446,28 @@ test('resource economy: shared factory funding and commissioned supplier capacit
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('resource-factory-pool')).toHaveText('12 MW-eq');
 });
+
+
+test('economic integration: shock and sealed two-megawatt Kestrel auction',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=11;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('economic-integration')).toContainText('Energy shock active');
+ await expect(page.getByTestId('kestrel-power-auction')).toContainText('2 MW');
+ await expect(page.getByTestId('kestrel-power-auction')).not.toContainText('Rival bid');
+ await page.getByTestId('kestrel-bid-pass').click();
+ await expect(page.getByTestId('kestrel-auction-preview')).toBeVisible();
+ await page.getByTestId('confirm-kestrel-bid').click();
+ await expect(page.getByTestId('kestrel-power-auction')).toContainText('Kestrel won power rights');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('kestrel-power-auction')).toContainText('Kestrel won power rights');
+});
