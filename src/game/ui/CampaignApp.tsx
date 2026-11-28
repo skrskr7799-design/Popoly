@@ -143,7 +143,7 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
           <div className="pop-contract-heading"><div><strong>{state.organizations.find((entry) => entry.id === item.customerId)?.name ?? item.customerId}</strong><small>{item.contractId}</small></div><span className={item.status === 'accepted' ? 'pop-pill pop-pill-green' : 'pop-pill pop-pill-warn'}>{gameText(item.status)}</span></div>
           <div className="pop-contract-metrics"><span><small>{gameText("Offered price · USD / MW-quarter")}</small><strong>{money(item.offeredPriceCents)}</strong></span><span><small>{gameText("Guaranteed workload · MW")}</small><strong>{item.offeredWorkloadMW.toFixed(1)}</strong></span>{item.counterPriceCents !== undefined && <span><small>{gameText("Customer counterprice")}</small><strong>{money(item.counterPriceCents)}</strong></span>}{item.termQuarters !== undefined && <span><small>{gameText("New term")}</small><strong>{item.termQuarters} {gameText("quarters")}</strong></span>}</div>
           <p>{gameText(item.message)}</p>
-          {canRetry ? <><p className="pop-muted">{gameText("You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.")}</p><a className="pop-primary" href={`#contract-${item.contractId}`}>{gameText("Review renewal terms")} <ArrowUpRight size={14} /></a></> : item.status !== 'accepted' ? <p className="pop-muted">{gameText("The previous renewal window is no longer open.")}</p> : null}
+          {canRetry ? <><p className="pop-muted">{gameText(contract?.renewalCounteroffer ? "A binding counteroffer is available this quarter. Accept it or propose different terms." : "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.")}</p><a className="pop-primary" href={`#contract-${item.contractId}`}>{gameText("Review renewal terms")} <ArrowUpRight size={14} /></a></> : item.status !== 'accepted' ? <p className="pop-muted">{gameText("The previous renewal window is no longer open.")}</p> : null}
         </article>;
       })}
     </div>}
@@ -300,6 +300,7 @@ export default function CampaignApp() {
         setSession(restored.value.session);
         setActiveView('command');
         setSelected([]);
+        setSelectedTurnaroundActions([]);
         setRenewalDrafts({});
         setSelectedLoanOffers([]);
         setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
@@ -339,7 +340,7 @@ export default function CampaignApp() {
   const leadershipSelected = selectedDefinitions.reduce((sum, item) => sum + item.leadershipCost, 0);
   const cashSelected = selectedDefinitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
   const leadershipAvailable = state.holding.leadershipCapacityPerQuarter;
-  const remainingLeadership = Math.max(0, leadershipAvailable - leadershipSelected);
+  const remainingLeadership = Math.max(0, leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length);
   const remainingCash = Math.max(0, holdingCash - cashSelected);
   const toggle = (initiative: StrategicInitiativeDefinition) => {
     setIssues([]);
@@ -495,7 +496,7 @@ export default function CampaignApp() {
       {showStorage && storagePanel}
       <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("MARKET INTELLIGENCE")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
       </> : activeView === 'strategy' ? <>
-      {company?.status === 'liquidated' ? <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has been liquidated. The subsidiary's assets and remaining creditor claims have been resolved through the administration waterfall. Post-insolvency group operations are not yet part of this campaign.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} onToggle={toggle} onResolve={resolveQuarter} />}
+      {company?.status === 'liquidated' ? <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has been liquidated. The subsidiary's assets and remaining creditor claims have been resolved through the administration waterfall. Post-insolvency group operations are not yet part of this campaign.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} onToggle={toggle} onResolve={resolveQuarter} />}
       {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
       <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("STRATEGIC PLANNING")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
@@ -530,14 +531,14 @@ export default function CampaignApp() {
             <SectionTitle eyebrow={gameText('EXECUTIVE AGENDA')} title={gameText("Choose this quarter's priorities")} right={<span className="pop-pill">{selected.length} selected</span>} />
             <p className="pop-panel-intro">{gameText("Sponsor initiatives using Meridian's cash and limited leadership bandwidth. Routine operations continue automatically.")}</p>
             <div className="pop-budget">
-              <div><span>{gameText("Leadership bandwidth")}</span><strong>{remainingLeadership} <small>/ {leadershipAvailable} units left</small></strong><div className="pop-budget-track"><i style={{ width: `${leadershipAvailable ? leadershipSelected / leadershipAvailable * 100 : 0}%` }} /></div></div>
+              <div><span>{gameText("Leadership bandwidth")}</span><strong>{remainingLeadership} <small>/ {leadershipAvailable} units left</small></strong><div className="pop-budget-track"><i style={{ width: `${leadershipAvailable ? Math.min(100, (leadershipSelected + selectedTurnaroundActions.length) / leadershipAvailable * 100) : 0}%` }} /></div></div>
               <div><span>{gameText("Capital commitment")}</span><strong>{money(cashSelected)} <small>committed · {money(remainingCash)} remaining</small></strong><div className="pop-budget-track cash"><i style={{ width: `${holdingCash ? cashSelected / holdingCash * 100 : 0}%` }} /></div></div>
             </div>
             <div className="pop-initiative-list">
               {COMPUTE_BOTTLENECK_INITIATIVES.map((initiative) => {
                 const isSelected = selected.includes(initiative.id);
                 const canFit = isSelected || (!active.has(initiative.id) &&
-                  leadershipSelected + initiative.leadershipCost <= leadershipAvailable &&
+                  leadershipSelected + selectedTurnaroundActions.length + initiative.leadershipCost <= leadershipAvailable &&
                   cashSelected + initiative.upfrontCostCents <= holdingCash);
                 return <InitiativeCard key={initiative.id} initiative={initiative} selected={isSelected}
                   active={active.has(initiative.id)} affordable={canFit} onToggle={() => toggle(initiative)} />;
