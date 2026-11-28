@@ -1,3 +1,4 @@
+import { tenderTerms, tenderPrice, TENDER_SHARES, valuation, type TenderAction } from '../systems/competitiveTender';
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
@@ -5,8 +6,11 @@ import { acquisitionOptions, velaControl, VELA_ID, type AcquisitionAction } from
 import { gameText } from '../../i18n/game';
 import { formatMoney, formatPercent, formatQuarter } from './format';
 const labels:Record<AcquisitionAction,string>={'friendly-control':'Negotiate controlling stake','minority-block':'Acquire minority block','contested-tender':'Launch premium tender','dispose-block':'Dispose of share block'};
-export function AcquisitionMarketPanel({state,report,onExecute}:{state:GameState;report:QuarterReport;onExecute:(q:number,a:AcquisitionAction)=>void}){
+const tenderLabels:Record<TenderAction,string>={'base-bid':'Submit reference bid','premium-bid':'Submit premium bid','accept-counter':'Accept binding counteroffer','withdraw':'Withdraw from tender'};
+export function AcquisitionMarketPanel({state,report,onExecute,onTender}:{state:GameState;report:QuarterReport;onExecute:(q:number,a:AcquisitionAction)=>void;onTender:(q:number,a:TenderAction)=>void}){
   const [choice,setChoice]=useState<AcquisitionAction|null>(null);
+  const [bid,setBid]=useState<TenderAction|null>(null);
+  const terms=tenderTerms(state),selectedBid=terms.find(t=>t.action===bid),tender=state.competitiveTender;
   const market=state.acquisitionMarket,company=state.operatingCompanies.find(c=>c.organizationId===VELA_ID);
   if(!market||!company)return null;
   const org=state.organizations.find(o=>o.id===VELA_ID)!;
@@ -28,6 +32,19 @@ export function AcquisitionMarketPanel({state,report,onExecute}:{state:GameState
       <div><small>{gameText('Grid allocation')}</small><strong>{company.capacity.gridAllocationMW} MW</strong></div>
     </div>
     <p>{gameText('Buying shares transfers cash to the selling shareholder, not to the acquired company. Its operating cash remains legally separate.')}</p>
+    <div className="pop-identity-goal"><small>{gameText('Indicative equity valuation')}</small><strong>{formatMoney(valuation(state))}</strong><small>{gameText('Eight quarterly operating contributions plus cash less debt; indicative range, not a market quote.')}</small></div>
+    {tender&&<article className="pop-identity-profile" data-testid="competitive-tender">
+      <span className="pop-eyebrow">APEX CAPITAL · {gameText('COMPETITIVE TENDER')}</span>
+      <h3>{gameText(tender.outcome==='meridian'?'Meridian won the tender':tender.outcome==='apex'?'Apex won the tender':tender.outcome==='no-sale'?'Tender closed without sale':tender.counterQuarter?'Seller counteroffer':'Competing offer for control')}</h3>
+      <div className="pop-identity-metrics">
+        <div><small>{gameText('Reference valuation at opening')}</small><strong>{formatMoney(tender.valuationCents)}</strong></div>
+        <div><small>{gameText('Offered block')}</small><strong>{TENDER_SHARES.toLocaleString('en-GB')} {gameText('shares')}</strong></div>
+        <div><small>{gameText('Rival consideration')}</small><strong>{formatMoney(TENDER_SHARES*tenderPrice(tender,'rival'))}</strong></div>
+      </div>
+      {tender.closedQuarter===undefined?<><p>{gameText('The founder will reject a reference bid below the competing offer. A counteroffer opens next quarter at a higher price. Withdrawal or expiry awards the block to the funded rival.')}</p><p>{gameText('Response deadline')}: {formatQuarter(tender.counterQuarter??tender.openedQuarter)}</p>
+      {terms.map(term=><div className="pop-identity-goal" key={term.action}><strong>{gameText(tenderLabels[term.action])}</strong><small>{formatMoney(term.priceCents*TENDER_SHARES)}</small><button type="button" className="pop-secondary-button" data-testid={'tender-'+term.action} disabled={!term.available} onClick={()=>setBid(term.action)}>{gameText('Review transaction')}</button></div>)}
+      {selectedBid?.available&&<section className="pop-identity-profile" data-testid="tender-preview"><strong>{gameText(tenderLabels[selectedBid.action])}</strong><p>{gameText(selectedBid.action==='base-bid'?'Reference bid is below the competing offer; no payment on rejection.':selectedBid.action==='withdraw'?'Apex will attempt to close the competing purchase.':'Settlement transfers the offered shares and consideration immediately.')}</p><button type="button" className="pop-primary" data-testid="confirm-tender" onClick={()=>{onTender(state.quarter,selectedBid.action);setBid(null);}}>{gameText('Confirm tender response')}</button><button type="button" className="pop-secondary-button" onClick={()=>setBid(null)}>{gameText('Cancel')}</button></section>}</>:<p>{formatQuarter(tender.closedQuarter)} · {tender.sale?formatMoney(tender.sale.costCents):gameText('No transaction')}</p>}
+    </article>}
     <h3>{gameText('Shareholder register')}</h3>
     {owners.map(o=><div className="pop-pulse-row" key={o.ownerId}><span>{name(o.ownerId)}</span><strong>{formatPercent(o.shares/company.issuedShares,2)}</strong></div>)}
     <div className="pop-identity-goals">
