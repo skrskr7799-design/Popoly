@@ -858,3 +858,11 @@ Object.assign(ru, {
   "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.": "Пока окно продления открыто, можно отправить новое предложение. Его принятие не гарантировано.",
   "The previous renewal window is no longer open.": "Прежнее окно продления больше не открыто.",
 });
+
+Object.assign(ru, {
+  "Asterion declined the proposed guaranteed volume because it does not secure enough strategic capacity.": "Asterion отклонила предложенный гарантированный объём: он не обеспечивает необходимой стратегической мощности.",
+  "Asterion selected a credible competing proposal with sufficient available capacity. The rival price remains confidential.": "Asterion выбрала конкурентное предложение с достаточной доступной мощностью. Цена конкурента остаётся конфиденциальной.",
+  "Asterion renewed the service agreement. Revised price, guaranteed volume and term begin next quarter.": "Asterion продлила договор. Новая цена, гарантированный объём и срок действуют со следующего квартала.",
+  "Asterion returned a lower counterprice for the proposed renewal.": "Asterion предложила более низкую встречную цену за продление договора.",
+  "Asterion rejected the renewal as commercially uncompetitive.": "Asterion отклонила продление: предложение коммерчески неконкурентоспособно.",
+});
