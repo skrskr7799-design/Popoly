@@ -8,6 +8,7 @@ export interface DilemmaResponse { eventId: string; choiceId: string }
 export interface DilemmaRecord {
   eventId: string; family: DilemmaFamily; quarter: number; targetId: string; choiceId: string;
   costCents: number; leadership: number;
+  parentEventId?: string;
 }
 type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment';
 interface Choice {
@@ -162,7 +163,8 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   const resolved = resolveDilemmaChoice(opening, response);
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
-  const outcome: DilemmaRecord = { eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
+  const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : undefined;
+  const outcome: DilemmaRecord = { ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = selected.effect === 'sla' ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
@@ -179,11 +181,13 @@ export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
   const row = value as Record<string, unknown>;
   return ['eventId','family','targetId','choiceId'].every((key) => typeof row[key] === 'string') &&
     ['quarter','costCents','leadership'].every((key) => Number.isSafeInteger(row[key])) &&
-    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership'].includes(key));
+    (row.parentEventId === undefined || typeof row.parentEventId === 'string') &&
+    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership','parentEventId'].includes(key));
 }
 export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const history = state.dilemmaHistory ?? [];
+  if (!Array.isArray(history)) return [{ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }];
   let previousQuarter = 1;
   for (const entry of history) {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
@@ -193,7 +197,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     if (!def || !selected || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
       entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
-      (entry.family === 'grid-inspection' && !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter)) ||
+      (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
     }
