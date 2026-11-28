@@ -52,6 +52,14 @@ export interface DebtInstrument {
   overdueQuarters?: number;
   paymentStatus?: 'current' | 'overdue' | 'defaulted' | 'settled';
 }
+/** A customer-issued, binding renewal offer valid in the next quarter only. */
+export interface RenewalCounteroffer {
+  priceCentsPerMWQuarter: MoneyCents;
+  workloadMW: number;
+  termQuarters: number;
+  issuedQuarter: number;
+  expiresQuarter: number;
+}
 export interface ServiceContract {
   id: EntityId; customerId: EntityId; providerId: EntityId; workloadMW: number;
   priceCentsPerMWQuarter: MoneyCents; flexibility: 'contracted' | 'flexible';
@@ -63,6 +71,7 @@ export interface ServiceContract {
   slaTargetReliability?: number;
   /** Share of this contract's quarterly revenue credited when the SLA is breached, in basis points. */
   slaServiceCreditBps?: number;
+  renewalCounteroffer?: RenewalCounteroffer;
 }
 export interface InfrastructureCapacity {
   installedITMW: number; gridAllocationMW: number; commissionedEquipmentMW: number;
