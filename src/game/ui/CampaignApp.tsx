@@ -30,6 +30,8 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
+import { EventChronicle } from './DilemmaPanel';
+import { dilemmaDescription } from '../systems/dilemmas';
 import { QuarterPulsePanel } from './QuarterPulsePanel';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
 import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
@@ -112,6 +114,7 @@ function QuarterReportPanel({ report, state, onOpenCorporation }: { report: Quar
     {launched.length > 0 && <div className="pop-report-line"><Check size={15} /> Initiatives launched: {launched.map(initiativeName).join(', ')}</div>}
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
+    {report.dilemmaOutcome && <div className="pop-report-line"><strong>{gameText(dilemmaDescription(report.dilemmaOutcome).title)}</strong> · {gameText(dilemmaDescription(report.dilemmaOutcome).label)} · {money(report.dilemmaOutcome.costCents)}</div>}
     {report.procurementOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.kind === 'ordered' ? "Alternative equipment ordered" : "Alternative equipment commissioned")} · {outcome.quantityMWEquivalent} MW-eq · {formatQuarter(outcome.deliveryQuarter)} · {money(outcome.costCents)}</div>)}
     {report.supplyEventOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.response === 'expedited' ? "Alternative freight secured" : "Shipment delayed")} · {formatQuarter(outcome.arrivalQuarter)} · {money(outcome.costCents)}</div>)}
     {!!report.contractRenewals?.length && <div className="pop-contract-list">
@@ -491,6 +494,13 @@ export default function CampaignApp() {
     setRevision((value) => value + 1);
   };
 
+  const handleDilemma = (eventId: string, choiceId: string) => {
+    if (!pulse) return;
+    const result = session.chooseDilemma(pulse.quarter, eventId, choiceId);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
   const handleEmergency = (id: string) => {
     if (!pulse) return;
     const result = session.chooseEmergency(pulse.quarter, id);
@@ -523,8 +533,8 @@ export default function CampaignApp() {
     (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0 || creditRequests.length !== 1 ||
       Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
   const closed = company?.status === 'liquidated';
-  const lockedCommands = pulse ? pulseCommands(pulse) : null;
-  const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) : null;
+  const lockedCommands = pulse ? pulseCommands(pulse, state) : null;
+  const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
   const visibleView = pulse ? 'review' : activeView;
   const nav: { id: ExecutiveView; title: string; short: string; icon: typeof Activity; count?: number }[] = [
     { id: 'command', title: 'Command center', short: 'Command', icon: Activity },
@@ -561,7 +571,7 @@ export default function CampaignApp() {
       {storageMessage && <div role="status" className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
       {issues.length > 0 && visibleView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
-      {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
+      {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onDilemma={handleDilemma} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
         state={state}
         report={currentReport}
         renewalDrafts={renewalDrafts}
@@ -583,6 +593,7 @@ export default function CampaignApp() {
           <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('WORLD SIGNALS')}</span><h2>{gameText('Events and opportunities')}</h2><p>{gameText('The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.')}</p></div>
           {eventCount === 0 && <div className="pop-panel pop-event-empty"><RadioTower size={24}/><strong>{gameText('No time-limited world decisions')}</strong><p>{gameText('New supplier offers and logistics incidents appear as the campaign develops.')}</p></div>}
           <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={holdingCash - cashSelected} availableLeadership={leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length} onSelect={setSelectedProcurement} />
+      <EventChronicle state={state}/>
       <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       
         </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
