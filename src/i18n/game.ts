@@ -1443,3 +1443,11 @@ Object.assign(ru,{
  "Confirm factory investment":"Подтвердить инвестицию в завод","Resource price history":"История ресурсных цен",
  "Factory investment requires current control of operating NodeWorks.":"Для инвестиции требуется контроль действующей NodeWorks.","The supplier expansion has already been funded.":"Расширение поставщика уже профинансировано.","The holding company cannot fund this supplier expansion.":"У холдинга недостаточно средств для расширения поставщика.","Resource market history is invalid.":"Некорректная история ресурсного рынка.","Complete the active monthly plan before investing in supplier capacity.":"Завершите месячный план перед инвестициями в поставщика."
 });
+
+Object.assign(ru,{
+ "ECONOMIC INTEGRATION":"ЭКОНОМИЧЕСКАЯ ИНТЕГРАЦИЯ","Energy and technology shock":"Энергетический и технологический шок","Energy shock active":"Энергетический шок действует","Energy shock ended":"Энергетический шок завершён",
+ "Higher spot prices increase operating costs and new equipment quote prices; fixed supply agreements keep their terms.":"Рост спотовых цен повышает операционные расходы и новые цены оборудования; фиксированные договоры сохраняют условия.",
+ "Compute fleet realizable value before shift":"Реализуемая стоимость вычислительного парка до сдвига","Compute fleet realizable value after shift":"Реализуемая стоимость вычислительного парка после сдвига",
+ "Kestrel submits a private funded bid between USD 500k and USD 900k. Winning buys grid rights, not commissioned equipment. Losing bids are not charged.":"Kestrel подаёт закрытую обеспеченную ставку от $500 до $900 тыс. Победа даёт право на энергомощность, а не готовое оборудование. Проигравшие ставки не оплачиваются.",
+ "Kestrel won power rights":"Kestrel получил права на мощность","The Kestrel auction is unavailable or stale.":"Аукцион Kestrel недоступен или устарел.","NodeWorks cannot fund this power bid.":"NodeWorks не может оплатить ставку за мощность.","Economic integration history is invalid.":"Некорректная история экономических событий.","Complete the active monthly plan before bidding for power.":"Завершите месячный план перед ставкой за мощность."
+});
