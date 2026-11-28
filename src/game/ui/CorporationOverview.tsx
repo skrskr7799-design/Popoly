@@ -84,7 +84,9 @@ export function CorporationOverview({
   const bottleneck = capacityRows.reduce((lowest, item) => item.value < lowest.value ? item : lowest, capacityRows[0]);
   const reservedOrders = state.equipmentOrders.filter((item) => item.buyerId === operatingId && item.status === 'reserved');
   const deliveredOrders = state.equipmentOrders.filter((item) => item.buyerId === operatingId && item.status === 'delivered');
-  const reservedMW = reservedOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0);
+  const alternativeOrders = (state.procurementOrders ?? []).filter((item) => item.buyerId === operatingId && item.status === 'ordered');
+  const alternativeDelivered = (state.procurementOrders ?? []).filter((item) => item.buyerId === operatingId && item.status === 'delivered');
+  const reservedMW = reservedOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0) + alternativeOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0);
   const activeContracts = operating?.contracts ?? [];
   const contractedMW = activeContracts.filter((item) => item.flexibility === 'contracted')
     .reduce((sum, item) => sum + item.workloadMW, 0);
@@ -167,7 +169,7 @@ export function CorporationOverview({
         })}
       </div>
       <div className="pop-corp-asset-footer">
-        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} MW-eq {gameText('reserved')}</strong><small>{reservedOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length} {gameText('delivered')}</small></div>
+        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} MW-eq {gameText('reserved')}</strong><small>{reservedOrders.length + alternativeOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length + alternativeDelivered.length} {gameText('delivered')}</small></div>
         <div><Cable size={16} /><span>{gameText("Regional power access")}</span><strong>{state.regionalMarkets[0]?.name ?? 'North Region'}</strong><small>{state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW.toFixed(1) ?? '—'} {gameText('MW firm headroom')}</small></div>
       </div>
     </section>
@@ -180,7 +182,7 @@ export function CorporationOverview({
       <div className="pop-corp-commercial">
         <Metric label={gameText("Contracted workload")} value={contractedMW.toFixed(1) + ' MW'} detail={gameText('Firm customer commitments')} tone="good" />
         <Metric label={gameText("Flexible workload")} value={flexibleMW.toFixed(1) + ' MW'} detail={gameText('Demand with flexible terms')} />
-        <Metric label={gameText("Quarter revenue")} value={formatMoney(operations?.revenueCents ?? 0, true)} detail={gameText('Latest resolved quarter')} tone="good" />
+        <Metric label={gameText("Quarter revenue")} value={formatMoney(operations?.revenueCents ?? 0, true)} detail={gameText('Current quarter estimate')} tone="good" />
         <Metric label={gameText("Operating contribution")} value={formatMoney(operations?.operatingCashContributionCents ?? 0, true)} detail={gameText('After operating expenses')} tone={(operations?.operatingCashContributionCents ?? 0) >= 0 ? 'good' : 'warn'} />
       </div>
     </section>
@@ -196,7 +198,7 @@ export function CorporationOverview({
       <div className="pop-corp-finance-summary">
         <Metric label={gameText("Group cash")} value={formatMoney((holding?.cashCents ?? 0) + (subsidiary?.cashCents ?? 0), true)} detail={gameText('Combined view · not pooled')} />
         <Metric label={gameText("Group debt")} value={formatMoney(debtTotal([...holdingDebt, ...subsidiaryDebt]), true)} detail={gameText('Across both legal entities')} tone="warn" />
-        <Metric label={gameText("Quarter interest")} value={formatMoney(report.totalInterestExpenseCents, true)} detail={gameText('Latest resolved quarter')} />
+        <Metric label={gameText("Quarter interest")} value={formatMoney(report.totalInterestExpenseCents, true)} detail={gameText('Current quarter estimate')} />
       </div>
       <FinancePanel state={state} report={report} selectedOfferIds={selectedLoanOffers}
         onToggleOffer={onToggleLoanOffer} creditRequest={creditRequest}
