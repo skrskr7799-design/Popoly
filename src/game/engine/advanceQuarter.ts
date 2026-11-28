@@ -1,3 +1,4 @@
+import { recordCharacterMemories } from '../systems/characters';
 import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
@@ -1650,7 +1651,9 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const closingCash = new Map(report.entityCashBridges.map((bridge) => [
       bridge.organizationId, bridge.closingCashCents,
     ]));
-    const nextState: GameState = announceWorldEvents({
+    report.actorActions = autonomousTurn.actions;
+    report.projectsCompleted = completed.map((project) => project.initiativeId);
+    const nextState: GameState = announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
       organizations: candidate.organizations.map((organization) => {
@@ -1658,15 +1661,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         if (cashCents === undefined) return organization;
         return { ...organization, cashCents: cashCents };
       }),
-    });
+    }, report));
 
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
-    report.actorActions = autonomousTurn.actions;
     report.leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
     report.leadershipCommitted = leadershipCommitted;
     report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
-    report.projectsCompleted = completed.map((project) => project.initiativeId);
     report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
     return { ok: true, state: nextState, report };
   } catch (error) {
