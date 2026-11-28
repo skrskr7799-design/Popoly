@@ -1761,3 +1761,20 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 .pop-dilemma-choice.is-selected { border-color:#78bbab; background:#173330; }
 .pop-dilemma-choice small { color:#a4e3d1; font-size:12px; }
 .pop-dilemma-choice button { white-space:normal; text-align:left; }
+
+.pop-character-section { display:grid; gap:12px; min-width:0; }
+.pop-character-section h2 { font-size:22px; margin:0; }
+.pop-character-layout { display:grid; grid-template-columns:minmax(180px,.65fr) minmax(0,1.35fr); gap:14px; }
+.pop-character-roster { display:grid; gap:6px; align-content:start; min-width:0; }
+.pop-character-roster button { display:flex; align-items:center; gap:10px; border:1px solid #293b48; border-radius:6px; padding:10px; text-align:left; min-width:0; }
+.pop-character-roster button[aria-pressed=true] { border-color:#75b6a7; background:#173330; }
+.pop-character-roster button > span:last-child { display:grid; min-width:0; }
+.pop-character-roster small,.pop-character-detail small { font-size:11px; color:#9badb9; overflow-wrap:anywhere; }
+.pop-character-mark { flex:0 0 36px; height:36px; display:grid; place-items:center; border-radius:6px; background:#273b49; color:#c0e8df; font-weight:650; font-size:12px; }
+.pop-character-detail { border:1px solid #293b48; padding:20px; border-radius:8px; background:#111e28; min-width:0; display:grid; gap:10px; align-content:start; overflow-wrap:anywhere; }
+.pop-character-detail h3 { font-size:25px; font-weight:650; margin:0; }
+.pop-character-detail h4 { margin:12px 0 0; font-size:13px; color:#a4e3d1; }
+.pop-character-detail p { font-size:13px; color:#a8b9c5; margin:0; }
+.pop-character-signal { display:grid; gap:8px; border-left:2px solid #a4e3d1; padding:10px; background:#192c32; }
+.pop-character-memory { display:grid; grid-template-columns:auto 1fr; gap:12px; border-top:1px solid #293b48; padding:10px 0; font-size:12px; }
+@media(max-width:640px){ .pop-character-layout { grid-template-columns:minmax(0,1fr); } .pop-character-roster { grid-template-columns:repeat(2,minmax(0,1fr)); } .pop-character-roster button { padding:7px; gap:6px; font-size:11px; } .pop-character-mark { flex-basis:28px; height:28px; } .pop-character-detail { padding:13px; } }
