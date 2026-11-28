@@ -127,6 +127,7 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  bankingPolicies?: import('./bankingMarket').BankPolicy[];
   executiveOutcomes?: import('./executiveManagement').ExecutiveRecord[];
   activistPurchase?: import('./activistInvestors').ActivistPurchase;
   projectRiskOutcomes?: import('./projectRisk').ProjectRiskOutcome[];
