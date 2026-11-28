@@ -17,7 +17,7 @@ export interface ExclusiveAgreement {
   basePriceCents: number; priceCents: number;
 }
 const contract = (state: GameState) => state.operatingCompanies.find((entry) => entry.organizationId === 'nodeworks')?.contracts.find((entry) => entry.id === 'flexible-workload' && entry.customerId === 'asterion-ai' && entry.flexibility === 'flexible');
-const packageId = (value: unknown): value is ExclusivePackage => typeof value === 'string' && Object.hasOwn(EXCLUSIVE_PACKAGES, value);
+const packageId = (value: unknown): value is ExclusivePackage => typeof value === 'string' && Object.prototype.hasOwnProperty.call(EXCLUSIVE_PACKAGES, value);
 const priceFor = (base: number, id: ExclusivePackage) => Math.round(base * (100 - EXCLUSIVE_PACKAGES[id].discount) / 100);
 export function exclusiveOpeningEligible(state: GameState) {
   return Boolean(state.negotiationProgramEnabled && !state.exclusiveAgreement && !state.exclusiveOffer && contract(state) && (contract(state)?.priceCentsPerMWQuarter ?? 0) > 0);
