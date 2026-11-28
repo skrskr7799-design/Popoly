@@ -1,3 +1,4 @@
+import { executeAcquisition, VELA_ID, type AcquisitionAction, type AcquisitionResult } from '../systems/acquisitions';
 import { executeExecutiveAction, type ExecutiveAction, type ExecutiveResult } from '../systems/executiveManagement';
 import { executeCorporateAction, type CorporateAction, type CorporateResult } from '../systems/corporateOwnership';
 import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
@@ -17,9 +18,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.14.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.15.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -301,9 +302,21 @@ export class CampaignSession {
     return { ...result, state:clone(result.state), record:clone(result.record) };
   }
 
+  executeAcquisition(quarter: number, action: AcquisitionAction): AcquisitionResult {
+    if (this.pulseValue) return pulseFailure('pulse.plan_locked', 'Complete the active monthly plan before closing acquisitions.');
+    const result = executeAcquisition(this.stateValue, quarter, action);
+    if (!result.ok) return result;
+    const issues = validateGameState(result.state);
+    if (issues.length) return {ok:false,issues};
+    this.stateValue = clone(result.state);
+    this.reportValue = buildQuarterReport(this.stateValue);
+    return {...result,state:clone(result.state),record:clone(result.record)};
+  }
+
   /** Open a formal administration case without changing cash or creditor balances. */
   openAdministration(entityId: string, trigger: AdministrationTrigger = 'voluntary'): AdministrationTransitionResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    if (entityId === VELA_ID) return {ok:false,code:'acquisition.integration_pending',message:'Direct management of the acquisition target is not yet available.'};
     const result = fileAdministration(this.stateValue, entityId, trigger);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
