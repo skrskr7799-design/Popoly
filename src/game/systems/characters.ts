@@ -136,8 +136,15 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
         evidence.kind === 'service-kept' ? 'May favor continued commercial cooperation' : 'May demand stronger service assurances';
       signal = { label, confidence: Math.max(0.25, 0.7 - Math.max(0, state.quarter - evidence.quarter - 1) * 0.1), observedQuarter: evidence.quarter };
     }
+    const observations=memories.map(memory=>({quarter:memory.quarter,label:labels[memory.kind]}));
+    const agreement=entry.id==='daniel-crow'?state.strategicAlliance?.agreement:undefined;
+    if(agreement){
+      observations.push({quarter:agreement.signedQuarter,label:'Strategic agreement signed'});
+      for(const o of agreement.observations)observations.push({quarter:o.quarter,label:o.kept?'Promise kept':'Promise broken'});
+      if(agreement.outcome&&agreement.closedQuarter!==undefined)observations.push({quarter:agreement.closedQuarter,label:agreement.outcome==='fulfilled'?'Promise fulfilled':agreement.outcome==='insolvency'?'Agreement terminated by insolvency':'Deposit forfeited to Asterion'});
+    }
     return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,
-      priority: entry.priority, memories: memories.slice(0, 6).map((memory) => ({ quarter: memory.quarter, label: labels[memory.kind] })), ...(signal ? { signal } : {}) };
+      priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });
 }
 export function isCharacterMemory(value: unknown): value is CharacterMemory {
