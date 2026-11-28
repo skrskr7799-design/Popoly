@@ -1,3 +1,4 @@
+import { advanceActivistInvestors } from '../systems/activistInvestors';
 import { recordCampaignQuarter } from '../campaign/identity';
 import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/projectRisk';
 import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
@@ -1675,7 +1676,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     report.leadershipCommitted = leadershipCommitted;
     report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
     report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
-    const nextState: GameState = recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
+    const closingState: GameState = recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
       riskProgramEnabled: true,
@@ -1688,6 +1689,9 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       }),
     }, report)), report);
 
+    const activistTurn = advanceActivistInvestors(closingState);
+    const nextState = activistTurn.state;
+    if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
     return { ok: true, state: nextState, report };
