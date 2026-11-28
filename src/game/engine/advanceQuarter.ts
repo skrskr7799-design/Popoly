@@ -1,3 +1,4 @@
+import { advanceQuantaProjects } from '../systems/quantaForge';
 import { recordCharacterMemories } from '../systems/characters';
 import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
@@ -956,7 +957,10 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const procurement = resolveProcurement(candidate, commands.acceptProcurementQuoteId);
     candidate = procurement.state;
+    const riskyProjects = advanceQuantaProjects(candidate, state, commands.dilemmaResponse);
+    candidate = riskyProjects.state;
     const report = buildQuarterReport(dilemmaOperatingState(candidate, state, commands.dilemmaResponse));
+    if (riskyProjects.outcomes.length) report.quantaOutcomes = riskyProjects.outcomes;
     if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
     if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
     for (const debt of candidate.debts) {
@@ -1656,6 +1660,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const nextState: GameState = announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
+      riskProgramEnabled: true,
       organizations: candidate.organizations.map((organization) => {
         const cashCents = closingCash.get(organization.id);
         if (cashCents === undefined) return organization;
