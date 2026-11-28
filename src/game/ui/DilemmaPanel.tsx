@@ -43,7 +43,7 @@ export function EventChronicle({ state }: { state: GameState }) {
   const entries = [
     ...(state.dilemmaHistory ?? []).map((entry) => {
       const copy = dilemmaDescription(entry);
-      return { id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail), cost: entry.costCents };
+      return { id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / MW-quarter' : ''), cost: entry.costCents };
     }),
     ...state.equipmentOrders.filter((order) => order.disruption && order.disruption.response !== 'pending').map((order) => ({
       id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,
