@@ -1,3 +1,4 @@
+import { executeCorporateAction, type CorporateAction, type CorporateResult } from '../systems/corporateOwnership';
 import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { advanceQuarter as resolveQuarter, type AdvanceQuarterResult, type QuarterCommands } from '../engine/advanceQuarter';
@@ -15,9 +16,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.11.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.12.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -273,6 +274,19 @@ export class CampaignSession {
     // The resolved quarter report is returned to the caller for the review screen.
     this.reportValue = buildQuarterReport(this.stateValue);
     return { ok: true, state: clone(workoutState), report: clone(result.report) };
+  }
+
+  /** Corporate transactions settle immediately at a stable planning boundary,
+   * independently of the next quarter's operating ledger. */
+  executeCorporate(quarter: number, action: CorporateAction): CorporateResult {
+    if (this.pulseValue) return pulseFailure('pulse.plan_locked', 'Complete the active monthly plan before changing corporate ownership.');
+    const result = executeCorporateAction(this.stateValue, quarter, action);
+    if (!result.ok) return result;
+    const issues = validateGameState(result.state);
+    if (issues.length) return { ok: false, issues };
+    this.stateValue = clone(result.state);
+    this.reportValue = buildQuarterReport(this.stateValue);
+    return { ...result, state: clone(result.state), record: clone(result.record) };
   }
 
   /** Open a formal administration case without changing cash or creditor balances. */
