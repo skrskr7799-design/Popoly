@@ -59,10 +59,8 @@ export function advanceTender(s:GameState):GameState{
  const t=s.competitiveTender;
  if(t){
    if(t.closedQuarter===undefined&&s.quarter>(t.counterQuarter??t.openedQuarter)){
-     // Close at the expired decision quarter, using the current settled cash.
-     const next=close(s,BIDDER_ID,tenderPrice(t,'rival'));next.competitiveTender!.closedQuarter=(t.counterQuarter??t.openedQuarter);
-     if(next.competitiveTender!.sale)next.competitiveTender!.sale!.quarter=next.competitiveTender!.closedQuarter!;
-     return next;
+     // Expiry settles at the actual next planning boundary; never backdate cash.
+     return close(s,BIDDER_ID,tenderPrice(t,'rival'));
    }
    return s;
  }
@@ -83,7 +81,8 @@ export function validateTender(s:GameState):ValidationIssue[]{
  if(!t)return org(s,BIDDER_ID)?bad():[];
  if(!isCompetitiveTender(t)||!s.groupManagementEnabled||!s.acquisitionMarket||!org(s,BIDDER_ID)||t.openedQuarter>s.quarter)return bad();
  if(t.closedQuarter===undefined){if(t.outcome!==undefined||t.sale!==undefined||s.quarter>(t.counterQuarter??t.openedQuarter))return bad();return [];}
- if(t.closedQuarter!==(t.counterQuarter??t.openedQuarter)||t.closedQuarter>s.quarter||!t.outcome)return bad();
+ const deadline=t.counterQuarter??t.openedQuarter;
+ if(t.closedQuarter<deadline||t.closedQuarter>deadline+1||t.closedQuarter>s.quarter||!t.outcome||(t.outcome==='meridian'&&t.closedQuarter!==deadline))return bad();
  if(t.outcome==='no-sale')return t.sale?bad():[];
  const sale=t.sale,price=t.outcome==='apex'?tenderPrice(t,'rival'):tenderPrice(t,t.counterQuarter===undefined?'premium':'counter');
  if(!sale||sale.quarter!==t.closedQuarter||sale.toId!==(t.outcome==='apex'?BIDDER_ID:s.holding.organizationId)||sale.costCents!==price*TENDER_SHARES)return bad();
