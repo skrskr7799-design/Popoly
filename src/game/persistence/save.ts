@@ -13,15 +13,16 @@ export async function createCampaignSave(
   digest: DigestProvider = sha256Digest,
 ): Promise<PersistenceResult<CampaignSaveV1>> {
   try {
-    if (metadata.simulationVersion !== '0.9.0' && (state.negotiationProgramEnabled !== undefined || state.exclusiveOffer !== undefined || state.exclusiveAgreement !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('exclusive-')))) return { ok: false, error: { code: 'save.exclusive_version_invalid', message: 'Exclusive negotiations require simulation version 0.9.0.' } };
-    if (!['0.8.0', '0.9.0'].includes(metadata.simulationVersion) && (state.riskProgramEnabled !== undefined || state.quantaProjects !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('quanta-')))) return { ok: false, error: { code: 'save.risk_version_invalid', message: 'Risk projects require simulation version 0.8.0.' } };
-    if (!['0.7.0', '0.8.0', '0.9.0'].includes(metadata.simulationVersion) && state.characterMemory !== undefined) return { ok: false, error: { code: 'save.character_version_invalid', message: 'Character memory requires simulation version 0.7.0.' } };
-    if (!['0.6.0', '0.7.0', '0.8.0', '0.9.0'].includes(metadata.simulationVersion) &&
+    if (metadata.simulationVersion !== '0.10.0' && (state.extendedRiskEnabled !== undefined || state.projects.some((entry) => entry.risk !== undefined) || state.dilemmaHistory?.some((entry) => entry.family === 'project-milestone' || entry.family === 'sla-bargain'))) return { ok:false, error:{ code:'save.extended_risk_version_invalid', message:'Extended risks and contracts require simulation version 0.10.0.' } };
+    if (!['0.9.0', '0.10.0'].includes(metadata.simulationVersion) && (state.negotiationProgramEnabled !== undefined || state.exclusiveOffer !== undefined || state.exclusiveAgreement !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('exclusive-')))) return { ok: false, error: { code: 'save.exclusive_version_invalid', message: 'Exclusive negotiations require simulation version 0.9.0.' } };
+    if (!['0.8.0', '0.9.0', '0.10.0'].includes(metadata.simulationVersion) && (state.riskProgramEnabled !== undefined || state.quantaProjects !== undefined || state.dilemmaHistory?.some((entry) => entry.family.startsWith('quanta-')))) return { ok: false, error: { code: 'save.risk_version_invalid', message: 'Risk projects require simulation version 0.8.0.' } };
+    if (!['0.7.0', '0.8.0', '0.9.0', '0.10.0'].includes(metadata.simulationVersion) && state.characterMemory !== undefined) return { ok: false, error: { code: 'save.character_version_invalid', message: 'Character memory requires simulation version 0.7.0.' } };
+    if (!['0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0'].includes(metadata.simulationVersion) &&
         (state.dilemmaHistory !== undefined || metadata.quarterPulse?.eventsEnabled || metadata.quarterPulse?.dilemmaResponse)) {
       return { ok: false, error: { code: 'save.dilemma_version_invalid', message: 'Event history and responses require simulation version 0.6.0.' } };
     }
     const issues = validateGameState(state);
-    if (metadata.quarterPulse && !['0.5.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0'].includes(metadata.simulationVersion)) {
+    if (metadata.quarterPulse && !['0.5.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0', '0.10.0'].includes(metadata.simulationVersion)) {
       return { ok: false, error: { code: 'save.pulse_version_invalid', message: 'Monthly plans require simulation version 0.5.0 or newer.' } };
     }
     if (metadata.quarterPulse && issues.length === 0) issues.push(...validateQuarterPulse(state, metadata.quarterPulse));
