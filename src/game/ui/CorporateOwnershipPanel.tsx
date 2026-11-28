@@ -1,3 +1,4 @@
+import { activistPosition, HALDEN_ID } from '../systems/activistInvestors';
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import { corporateOptions, hasVotingControl, type CorporateAction } from '../systems/corporateOwnership';
@@ -8,6 +9,7 @@ const labels: Record<CorporateAction,string> = {
   'buy-founders':'Buy founder shares',
   'buy-fund':'Buy infrastructure fund shares',
   'sell-fund':'Sell shares to infrastructure fund',
+  'buy-halden':'Acquire Halden shares at premium',
   'subscribe-equity':'Subscribe to new equity',
   'distribute-dividend':'Approve dividend distribution',
 };
@@ -15,7 +17,8 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
   const [choice,setChoice]=useState<CorporateAction|null>(null);
   const own=state.operatingCompanies.find(c=>c.organizationId==='nodeworks');
   if(!own)return null;
-  const options=corporateOptions(state);
+  const position=activistPosition(state);
+  const options=corporateOptions(state).filter(o=>o.action!=='buy-halden'||position.shares>0);
   const selected=options.find(o=>o.action===choice);
   const owners=state.ownership.filter(s=>s.companyId===own.organizationId&&s.shares>0);
   const name=(id:string)=>state.organizations.find(o=>o.id===id)?.name??id;
@@ -27,6 +30,13 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
       {owners.map((s,i)=><div key={s.ownerId} style={{width:s.shares/own.issuedShares*100+'%',background:['#79b7a7','#657fac','#a99570','#8f7baa'][i%4]}}/>)}
     </div>
     {owners.map(s=><article className="pop-pulse-row" key={s.ownerId}><div><strong>{name(s.ownerId)}</strong><small>{s.shares.toLocaleString()} {gameText('shares')} · {gameText('Voting rights')} {formatPercent(s.votingShares/own.issuedShares,2)}</small></div><strong>{formatPercent(s.shares/own.issuedShares,2)}</strong></article>)}
+    {state.organizations.some(o=>o.id===HALDEN_ID)&&<article className="pop-identity-profile" data-testid="activist-pressure">
+      <span className="pop-eyebrow">HALDEN CAPITAL</span>
+      <h3>{gameText(position.active&&!position.satisfied?'Activist shareholder pressure':position.satisfied?'Shareholder cooperation':'Minority position')}</h3>
+      <div className="pop-identity-metrics"><div><small>{gameText('Voting rights')}</small><strong>{formatPercent(position.fraction,2)}</strong></div><div><small>{gameText('Publicly stated priority')}</small><strong>{gameText(position.demand==='distribution'?'Cash distributions':position.demand==='cooperation'?'Conditional growth support':'Monitor investment')}</strong></div></div>
+      <p>{gameText(position.demand==='distribution'?'Halden opposes directed equity issuance without a recent distribution. You can retain capital, approve a safe dividend, or acquire its shares at a premium.':'Recent cash distributions may win support for equity issuance. Halden pauses further purchases while a distribution remains recent.')}</p>
+      {(state.activistHistory??[]).slice().reverse().map(p=><div className="pop-pulse-row" key={p.quarter}><div><strong>{formatQuarter(p.quarter)} · {gameText('Halden purchased shares')}</strong><small>{name(p.sellerId)} · {p.shares.toLocaleString()} {gameText('shares')}</small></div><strong>{formatMoney(p.costCents)}</strong></div>)}
+    </article>}
     <h3>{gameText('Corporate resolutions')}</h3>
     <p>{gameText('One corporate transaction per quarter, settled before operations. Review the exact cash transfers before confirming.')}</p>
     <div className="pop-identity-goals">
