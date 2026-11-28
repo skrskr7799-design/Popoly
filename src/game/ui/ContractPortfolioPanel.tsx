@@ -8,6 +8,7 @@ export interface ContractRenewalDraft {
   priceDollars: string;
   workloadMW: string;
   termQuarters: string;
+  acceptCounteroffer?: boolean;
 }
 
 function createRenewalDraft(companyContract: OperatingCompanyState['contracts'][number]): ContractRenewalDraft {
@@ -40,7 +41,7 @@ export function ContractPortfolioPanel({
     .filter((contract) => contract.flexibility === 'flexible')
     .reduce((sum, contract) => sum + contract.workloadMW, 0);
 
-  return <section className="pop-panel pop-contract-panel">
+  return <section id="commercial-portfolio" className="pop-panel pop-contract-panel">
     <div className="pop-section-title">
       <div><span className="pop-eyebrow">{gameText("COMMERCIAL PORTFOLIO")}</span><h2>{gameText("Customer contracts")}</h2></div>
       <span className="pop-pill">{company.contracts.length} {gameText('active agreements')}</span>
@@ -80,23 +81,31 @@ export function ContractPortfolioPanel({
           {delivery && delivery.serviceCreditCents > 0 && <small className="pop-contract-credit">{gameText('Service credits')}: {formatMoney(delivery.serviceCreditCents)}</small>}
           {renewalDue && (() => {
             const draft = drafts[contract.id] ?? createRenewalDraft(contract);
+            const counter = contract.renewalCounteroffer;
             return <div className="pop-renewal-editor">
+              {counter && counter.expiresQuarter === report.quarter && <div className="pop-contract">
+                <strong>{gameText("Binding customer counteroffer")}</strong>
+                <div className="pop-contract-metrics"><span><small>{gameText("Customer counterprice")}</small><strong>{formatMoney(counter.priceCentsPerMWQuarter)}</strong></span><span><small>{gameText("Workload")}</small><strong>{counter.workloadMW.toFixed(1)} MW</strong></span><span><small>{gameText("New term")}</small><strong>{counter.termQuarters} {gameText("quarters")}</strong></span><span><small>{gameText("Expires after")}</small><strong>{formatQuarter(counter.expiresQuarter)}</strong></span></div>
+                <p className="pop-muted">{gameText("Accept exact terms this quarter or negotiate a new proposal. An unused offer expires.")}</p>
+                <button type="button" className="pop-secondary-button" onClick={() => onDraftChange(contract.id, { enabled: true, acceptCounteroffer: true, priceDollars: String(counter.priceCentsPerMWQuarter / 100), workloadMW: String(counter.workloadMW), termQuarters: String(counter.termQuarters) })}>{gameText(draft.acceptCounteroffer ? "Counteroffer selected" : "Accept counteroffer")}</button>
+                {draft.acceptCounteroffer && <button type="button" className="pop-quiet-button" onClick={() => onDraftChange(contract.id, { ...draft, acceptCounteroffer: false })}>{gameText("Negotiate different terms")}</button>}
+              </div>}
               <label className="pop-renewal-enable">
                 <input type="checkbox" checked={draft.enabled}
-                  onChange={(event) => onDraftChange(contract.id, { ...draft, enabled: event.currentTarget.checked })} />
+                  onChange={(event) => onDraftChange(contract.id, { ...draft, enabled: event.currentTarget.checked, acceptCounteroffer: false })} />
                 {gameText('Prepare renewal proposal')}
               </label>
               <div className="pop-renewal-fields">
                 <label><span>{gameText("Offered price · USD / MW-quarter")}</span>
-                  <input type="number" min="1" step="1000" value={draft.priceDollars} disabled={!draft.enabled}
+                  <input type="number" min="1" step="1000" value={draft.priceDollars} disabled={!draft.enabled || !!draft.acceptCounteroffer}
                     onChange={(event) => onDraftChange(contract.id, { ...draft, priceDollars: event.currentTarget.value })} />
                 </label>
                 <label><span>{gameText("Guaranteed workload · MW")}</span>
-                  <input type="number" min="0.1" max={contract.workloadMW} step="0.1" value={draft.workloadMW} disabled={!draft.enabled}
+                  <input type="number" min="0.1" max={contract.workloadMW} step="0.1" value={draft.workloadMW} disabled={!draft.enabled || !!draft.acceptCounteroffer}
                     onChange={(event) => onDraftChange(contract.id, { ...draft, workloadMW: event.currentTarget.value })} />
                 </label>
                 <label><span>{gameText("New term")}</span>
-                  <select value={draft.termQuarters} disabled={!draft.enabled}
+                  <select value={draft.termQuarters} disabled={!draft.enabled || !!draft.acceptCounteroffer}
                     onChange={(event) => onDraftChange(contract.id, { ...draft, termQuarters: event.currentTarget.value })}>
                     {Array.from({ length: 7 }, (_, index) => index + 2).map((term) =>
                       <option key={term} value={term}>{term} {gameText('quarters')}</option>)}

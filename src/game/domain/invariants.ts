@@ -428,6 +428,17 @@ export function validateGameState(state: GameState): ValidationIssue[] {
   for (const contract of state.operatingCompanies.flatMap((company) => company.contracts)) {
     if (contractIds.has(contract.id)) issues.push({ code: 'contract.id_duplicate', message: 'Service contract IDs must be unique across the campaign.', entityId: contract.id });
     contractIds.add(contract.id);
+    const counter = contract.renewalCounteroffer;
+    if (counter !== undefined && (
+      contract.flexibility !== 'contracted' || contract.termEndQuarter === undefined ||
+      !Number.isSafeInteger(counter.priceCentsPerMWQuarter) || counter.priceCentsPerMWQuarter <= 0 ||
+      !Number.isFinite(counter.workloadMW) || counter.workloadMW <= 0 || counter.workloadMW > contract.workloadMW ||
+      !Number.isInteger(counter.termQuarters) || counter.termQuarters < 2 || counter.termQuarters > 8 ||
+      !Number.isInteger(counter.issuedQuarter) || counter.issuedQuarter < 1 ||
+      counter.expiresQuarter !== counter.issuedQuarter + 1 || counter.expiresQuarter !== state.quarter ||
+      counter.expiresQuarter > contract.termEndQuarter ||
+      contract.termEndQuarter - counter.issuedQuarter > (contract.renewalNoticeQuarters ?? 0)
+    )) issues.push({ code: 'contract.counteroffer_invalid', message: 'Renewal counteroffer terms or validity window are invalid.', entityId: contract.id });
     if (!organizationIds.has(contract.customerId) || !organizationIds.has(contract.providerId)) {
       issues.push({ code: 'contract.organization_missing', message: 'Contract references a missing organization.', entityId: contract.id });
     }

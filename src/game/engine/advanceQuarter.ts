@@ -82,6 +82,8 @@ export interface ContractRenewalCommand {
   offeredPriceCentsPerMWQuarter: number;
   offeredWorkloadMW: number;
   termQuarters: number;
+  /** Accept the exact live customer counteroffer rather than submit a new bid. */
+  acceptCounteroffer?: boolean;
 }
 
 export interface QuarterCommands {
@@ -558,6 +560,17 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
       issues.push(issue('command.contract_not_term_contract', 'Only fixed-term contracted services can be renewed.', renewal.contractId));
       continue;
     }
+    if (contract.termEndQuarter < state.quarter) {
+      issues.push(issue('command.contract_renewal_expired', 'The renewal window has expired.', renewal.contractId));
+    }
+    if (renewal.acceptCounteroffer === true) {
+      const offer = contract.renewalCounteroffer;
+      if (!offer || offer.expiresQuarter !== state.quarter ||
+          offer.priceCentsPerMWQuarter !== renewal.offeredPriceCentsPerMWQuarter ||
+          offer.workloadMW !== renewal.offeredWorkloadMW || offer.termQuarters !== renewal.termQuarters) {
+        issues.push(issue('command.counteroffer_invalid', 'The customer counteroffer is missing, expired or does not match the submitted terms.', renewal.contractId));
+      }
+    }
     if (contract.termEndQuarter - state.quarter > (contract.renewalNoticeQuarters ?? 0)) {
       issues.push(issue('command.contract_renewal_too_early', 'The contract is not yet inside its renewal notice window.', renewal.contractId));
     }
@@ -701,6 +714,19 @@ function resolveContractRenewals(
       const contract = company.contracts.find((item) => item.id === renewal.contractId);
       if (!contract) return company;
       found = true;
+      if (renewal.acceptCounteroffer === true) {
+        results.push({ contractId: contract.id, providerId: contract.providerId, customerId: contract.customerId,
+          status: 'accepted', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
+          offeredWorkloadMW: renewal.offeredWorkloadMW, termQuarters: renewal.termQuarters,
+          message: 'The binding customer counteroffer was accepted. Revised terms begin next quarter.' });
+        return { ...company, contracts: company.contracts.map((item) => {
+          if (item.id !== contract.id) return item;
+          const { renewalCounteroffer: _offer, ...base } = item;
+          return { ...base, priceCentsPerMWQuarter: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
+            workloadMW: renewal.offeredWorkloadMW, minimumWorkloadMW: renewal.offeredWorkloadMW,
+            termEndQuarter: state.quarter + renewal.termQuarters };
+        }) };
+      }
       const customer = state.actors.find((actor) => actor.organizationId === contract.customerId);
       const maxPrice = customer?.hiddenMetrics[`renewalMaxPrice:${contract.id}`] ?? contract.priceCentsPerMWQuarter;
       const minVolume = customer?.hiddenMetrics[`renewalMinVolume:${contract.id}`] ?? contract.minimumWorkloadMW ?? 0;
@@ -736,6 +762,12 @@ function resolveContractRenewals(
           status: 'countered', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
           offeredWorkloadMW: renewal.offeredWorkloadMW, counterPriceCents: moneyFromCents(maxPrice),
           message: 'Asterion returned a lower counterprice for the proposed renewal.' });
+        if (contract.termEndQuarter !== undefined && contract.termEndQuarter > state.quarter) {
+          return { ...company, contracts: company.contracts.map((item) => item.id === contract.id ? {
+            ...item, renewalCounteroffer: { priceCentsPerMWQuarter: moneyFromCents(maxPrice), workloadMW: renewal.offeredWorkloadMW,
+              termQuarters: renewal.termQuarters, issuedQuarter: state.quarter, expiresQuarter: state.quarter + 1 },
+          } : item) };
+        }
       } else {
         results.push({ contractId: contract.id, providerId: contract.providerId, customerId: contract.customerId,
           status: 'rejected', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
@@ -745,6 +777,15 @@ function resolveContractRenewals(
     });
     if (!found) throw new Error(`Validated renewal could not be resolved: ${renewal.contractId}`);
   }
+  // Consume or lapse every previous-quarter offer. Fresh counters survive
+  // the boundary only if the contract is still active next quarter.
+  operatingCompanies = operatingCompanies.map((company) => ({
+    ...company, contracts: company.contracts.map((contract) => {
+      if (!contract.renewalCounteroffer || contract.renewalCounteroffer.expiresQuarter > state.quarter) return contract;
+      const { renewalCounteroffer: _offer, ...base } = contract;
+      return base;
+    }),
+  }));
   return { state: { ...state, operatingCompanies }, results };
 }
 

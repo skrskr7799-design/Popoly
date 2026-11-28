@@ -6,6 +6,7 @@ import {
 import type { GameState } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
+import { getExecutiveCrises } from '../systems/executiveCrises';
 import { formatMoney, formatQuarter } from './format';
 
 const OPENING_QUARTERS = 8;
@@ -40,6 +41,7 @@ export function CommandCenterBriefing({
   onOpenStrategy: () => void;
   onOpenMarkets: () => void;
 }) {
+  const crises = getExecutiveCrises(state, report);
   const opportunities = getRenewalOpportunities(state).filter((item) => item.companyId === 'nodeworks');
   const company = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   const market = state.regionalMarkets[0];
@@ -92,6 +94,21 @@ export function CommandCenterBriefing({
         <span className="pop-command-quarter"><CalendarDays size={14} /> {formatQuarter(state.quarter)}</span>
       </div>
 
+      {crises.length > 0 && <section className="pop-panel pop-contract-panel" aria-label={gameText('Executive crisis desk')}>
+        <div className="pop-section-title"><div><span className="pop-eyebrow">{gameText('EXECUTIVE ALERTS')}</span><h2>{gameText('Executive crisis desk')}</h2></div></div>
+        <div className="pop-contract-list">{crises.map((crisis) => {
+          const title = crisis.id === 'liquidity' ? 'Liquidity under pressure' : crisis.id === 'service' ? 'Contracted service shortfall' : 'Scarce firm power';
+          const metric = crisis.id === 'liquidity' ? 'Recorded unpaid obligations' : crisis.id === 'service' ? 'Undelivered contracted workload' : 'Immediate firm power headroom';
+          const detail = crisis.id === 'liquidity' ? 'Review cost reductions, credit eligibility and creditor protection. Waiting may worsen cash pressure.' : crisis.id === 'service' ? 'Review contracted commitments and the capacity plan. Lower reliability or delivery may weaken renewal prospects.' : 'Review infrastructure priorities. More installed equipment alone cannot remove the power constraint.';
+          return <article className="pop-contract" key={crisis.id}>
+            <div className="pop-contract-heading"><strong>{gameText(title)}</strong><span className="pop-pill pop-pill-warn">{gameText(crisis.severity === 'critical' ? 'Critical' : 'Watch')}</span></div>
+            <div className="pop-contract-metrics"><span><small>{gameText(metric)}</small><strong>{crisis.unit === 'cents' ? formatMoney(crisis.amount) : crisis.amount.toFixed(1) + ' MW'}</strong></span></div>
+            <p>{gameText(detail)}</p>
+            {crisis.target === 'finance' ? <a className="pop-primary" href="#finance">{gameText('Review recovery options')} <ArrowRight size={14} /></a> : <button type="button" className="pop-primary" onClick={onOpenStrategy}>{gameText('Review priorities')} <ArrowRight size={14} /></button>}
+            {crisis.target === 'contracts' && <a className="pop-secondary-button" href="#commercial-portfolio">{gameText('Customer contracts')}</a>}
+          </article>;
+        })}</div>
+      </section>}
       {opportunities.length > 0 && <section className="pop-panel pop-contract-panel" aria-label={gameText('Decisions requiring attention')}>
         <div className="pop-section-title"><div><span className="pop-eyebrow">{gameText('COMMERCIAL OPPORTUNITIES')}</span><h2>{gameText('Decisions requiring attention')}</h2></div></div>
         <div className="pop-contract-list">

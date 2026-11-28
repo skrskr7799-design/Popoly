@@ -12,7 +12,9 @@ import { restoreCampaign } from '../persistence/restore';
 import type { CampaignSaveRepository } from '../persistence/repository';
 import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../persistence/types';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.1.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.2.0';
+export const isCampaignSimulationCompatible = (version: string): boolean =>
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -53,7 +55,7 @@ function createCampaignId(): string {
 }
 
 const defaultCompatibility: LoadCompatibility = {
-  isSimulationCompatible: (version) => version === CAMPAIGN_SIMULATION_VERSION,
+  isSimulationCompatible: isCampaignSimulationCompatible,
   isScenarioCompatible: (scenarioId, scenarioVersion) =>
     scenarioId === COMPUTE_BOTTLENECK_SCENARIO_ID &&
     scenarioVersion === COMPUTE_BOTTLENECK_SCENARIO_VERSION,
@@ -133,7 +135,7 @@ export class CampaignSession {
       state: restored.value.state,
       campaignId: restored.value.save.campaignId,
       createdAt: restored.value.save.createdAt,
-      simulationVersion: restored.value.save.simulationVersion,
+      simulationVersion: CAMPAIGN_SIMULATION_VERSION,
       repository,
       now: options.now ?? (() => new Date()),
       digest: options.digest,
