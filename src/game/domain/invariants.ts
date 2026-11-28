@@ -388,6 +388,16 @@ export function validateGameState(state: GameState): ValidationIssue[] {
   for (const order of state.equipmentOrders) {
     if (equipmentOrderIds.has(order.id)) issues.push({ code: 'equipment.order_id_duplicate', message: 'Equipment order IDs must be unique.', entityId: order.id });
     equipmentOrderIds.add(order.id);
+    const disruption = order.disruption;
+    if (disruption !== undefined && (
+      order.buyerId !== 'nodeworks' || !Number.isInteger(disruption.announcedQuarter) ||
+      disruption.announcedQuarter !== order.deliveryQuarter || disruption.announcedQuarter < 9 ||
+      !['pending', 'expedited', 'delayed'].includes(disruption.response) ||
+      disruption.arrivalQuarter !== disruption.announcedQuarter + (disruption.response === 'delayed' ? 1 : 0) ||
+      (disruption.response === 'pending' && (order.status !== 'reserved' || state.quarter !== disruption.announcedQuarter ||
+        !state.projects.some((project) => project.initiativeId === 'secure-equipment-allocation' && project.startedQuarter === order.placedQuarter && project.remainingQuarters === 1))) ||
+      (disruption.response !== 'pending' && state.quarter <= disruption.announcedQuarter)
+    )) issues.push({ code: 'equipment.disruption_invalid', message: 'Equipment disruption state or response timing is invalid.', entityId: order.id });
     if (typeof order.id !== 'string' || order.id.trim().length === 0 ||
         !organizationIds.has(order.buyerId) || !isFiniteNonNegative(order.quantityMWEquivalent) ||
         order.quantityMWEquivalent <= 0 || !Number.isInteger(order.placedQuarter) ||
