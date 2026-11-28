@@ -133,6 +133,11 @@ export interface IntelligenceEstimate {
   subjectId: EntityId; metric: string; min: number; max: number; knowledge: KnowledgeClass;
   confidence: number; observedQuarter: number; source: string;
 }
+export interface EquipmentDisruption {
+  announcedQuarter: number;
+  response: 'pending' | 'expedited' | 'delayed';
+  arrivalQuarter: number;
+}
 export interface EquipmentOrderState {
   id: string;
   buyerId: EntityId;
@@ -140,6 +145,8 @@ export interface EquipmentOrderState {
   placedQuarter: number;
   deliveryQuarter: number;
   status: 'reserved' | 'delivered' | 'cancelled';
+  /** Delivery slot remains reserved in the original quarter; transit may arrive later. */
+  disruption?: EquipmentDisruption;
 }
 export interface LenderState {
   organizationId: EntityId;

@@ -127,6 +127,7 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  supplyEventOutcomes?: import('./worldEvents').SupplyEventOutcome[];
   quarter: number;
   companies: CompanyQuarterReport[];
   entityCashBridges: EntityCashBridge[];

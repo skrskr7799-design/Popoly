@@ -40,10 +40,22 @@ Dynamic executive crises are derived from own-company financial health, contract
 
 Browser acceptance: receive a counter in Q2, save/reload Q3, accept or renegotiate, confirm price applies from next quarter, let the offer lapse in a second campaign; inspect crisis links and leadership budget across screens, verify RU/EN and small viewports.
 
+## PA-05 — Dynamic World Events I: logistics disruption (implemented; validation pending)
+
+The first world event family introduces a seeded transit interruption and an emergency alternative-freight offer on an already-reserved NodeWorks equipment order. Starting with sandbox quarter 9, the engine announces an interruption at the opening of its due quarter when a matching active equipment project has one quarter remaining. The deterministic order-specific roll is independent of actor randomness; the balance hypothesis is approximately one-third of eligible orders. Each order can encounter the interruption only once. No new events are generated in the guided opening.
+
+The player may commit USD 300,000 from Meridian's opening cash and one leadership unit for an alternate freight route or do nothing and accept a one-quarter delivery delay. The manufacturing reservation stays in its original slot: a transit delay does not rebook supplier manufacturing capacity or steal another buyer's slot. A delayed order remains reserved until actual arrival; its linked project is deferred for one quarter, so the equipment effect cannot arrive prematurely. Paid recovery keeps the original project schedule; no free capacity or duplicated payment. The holding investment cash bridge includes the premium. Validation combines event expenses with existing initiatives, repayments, and turnaround leadership. Emergency spending is suspended during administration; liquidation cancels pending decisions.
+
+Events are part of the authoritative order state; their response and arrival schedule survive save and restore. The decision inbox and recent history derive from those orders, and the quarter report records each actual response and cost. Drafts clear on successful transition, new campaign, load/import and liquidation; invalid turns retain drafts. UI shows both time and budget trade-offs and shares the commitment with the strategy view.
+
+Simulation version 0.3.0 accepts 0.1.0 and 0.2.0 saves; schema remains 1. Existing orders without the optional disruption remain valid. Do not downgrade a 0.3.0 save to an older build. Balance values are provisional.
+
+Browser acceptance: reach an eligible Q9+ order, receive interruption, save and restore, compare waiting versus freight in two branches of the same save, verify project timing, cash bridge, shared budget, RU/EN and history. CI must cover seeded generation, actual quarter announcement, both outcomes, atomic invalid commands, malformed state, administration and persistence.
+
 ## Next increment (proposed)
 
-PA-05: authored supply disruptions, emergency offers, alternative supplier/customer routes and multi-quarter crisis outcomes. Design balance, accounting, persistence and deterministic ordering before implementation.
+PA-06: independent alternative equipment suppliers and binding emergency procurement/customer tenders, multi-event chains, differentiated counterparties and broader event content. The current alternate freight route is not a separately simulated manufacturer or new market.
 
 ## Scope boundaries
 
-PA-01 through PA-04 do not yet implement new random world shocks, additional industries, acquisitions, or political systems. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
+PA-01 through PA-05 implement the first bounded world event family, not a general multi-industry world event system. Additional industries, acquisitions, and political systems remain outside this scope. Do not equate passing automated tests with an engaging game; the user playthrough and device-level browser checks are independent gates.
