@@ -1,3 +1,4 @@
+import { getInitiativeDefinition } from '../scenario/initiatives';
 import { gameText, useGameLocale } from '../../i18n/game';
 import { useI18n } from '../../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
