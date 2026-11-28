@@ -1296,3 +1296,5 @@ Object.assign(ru, {
   "Next planning boundary":"Начало следующего периода",
   "Activist investor history is invalid.":"Некорректная история инвестора-активиста."
 });
+
+Object.assign(ru, {'Halden holds a small position and may accumulate more shares.':'Halden владеет небольшим пакетом и может продолжить покупку акций.'});
