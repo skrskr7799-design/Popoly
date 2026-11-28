@@ -1,3 +1,4 @@
+import { validateQuarterPulse } from '../campaign/quarterPulse';
 import { canonicalJson } from './canonicalJson';
 import { validateGameState } from '../domain/invariants';
 import { decodeCampaignSaveShape } from './decode';
@@ -38,7 +39,8 @@ async function isValidRevision(serialized: string): Promise<boolean> {
     const decoded = decodeCampaignSaveShape(parsed);
     if (!decoded.ok) return false;
     if (!await verifySaveChecksum(decoded.value)) return false;
-    return validateGameState(decoded.value.state).length === 0;
+    return validateGameState(decoded.value.state).length === 0 &&
+      (!decoded.value.quarterPulse || validateQuarterPulse(decoded.value.state, decoded.value.quarterPulse).length === 0);
   } catch {
     return false;
   }
