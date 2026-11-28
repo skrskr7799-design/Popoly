@@ -248,7 +248,7 @@ describe('campaign save core', () => {
       }],
     };
     const created = await createCampaignSave(stateWithOperatingArrears, {
-      ...metadata, updatedAt: '2035-04-01T00:00:00.000Z',
+      ...metadata, simulationVersion: CAMPAIGN_SIMULATION_VERSION, updatedAt: '2035-04-01T00:00:00.000Z',
     }, testDigest);
     expect(created.ok).toBe(true);
     if (!created.ok) return;
