@@ -13,6 +13,10 @@ export async function createCampaignSave(
   digest: DigestProvider = sha256Digest,
 ): Promise<PersistenceResult<CampaignSaveV1>> {
   try {
+    if (metadata.simulationVersion !== '0.6.0' &&
+        (state.dilemmaHistory !== undefined || metadata.quarterPulse?.eventsEnabled || metadata.quarterPulse?.dilemmaResponse)) {
+      return { ok: false, error: { code: 'save.dilemma_version_invalid', message: 'Event history and responses require simulation version 0.6.0.' } };
+    }
     const issues = validateGameState(state);
     if (metadata.quarterPulse && !['0.5.0', '0.6.0'].includes(metadata.simulationVersion)) {
       return { ok: false, error: { code: 'save.pulse_version_invalid', message: 'Monthly plans require simulation version 0.5.0 or newer.' } };
