@@ -121,7 +121,7 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
   const initiativeName = (id: string) =>
     COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === id)?.name ?? id.replaceAll('-', ' ');
   return <section className="pop-panel pop-report">
-    <SectionTitle eyebrow={gameText("RESOLUTION")} title={`${formatQuarter(report.quarter)} · Quarter review`} right={<span className="pop-pill pop-pill-green">{gameText("Resolved")}</span>} />
+    <SectionTitle eyebrow={gameText("RESOLUTION")} title={`${formatQuarter(report.quarter)} · ${gameText("Quarter review")}`} right={<span className="pop-pill pop-pill-green">{gameText("Resolved")}</span>} />
     <div className="pop-report-grid">
       <div><small>{gameText("NodeWorks revenue")}</small><strong>{money(company?.operations.revenueCents ?? 0)}</strong></div>
       <div><small>{gameText("Operating contribution")}</small><strong className={(company?.operations.operatingCashContributionCents ?? 0) >= 0 ? 'tone-good' : 'tone-warn'}>{money(company?.operations.operatingCashContributionCents ?? 0)}</strong></div>
@@ -134,7 +134,19 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
     {launched.length > 0 && <div className="pop-report-line"><Check size={15} /> Initiatives launched: {launched.map(initiativeName).join(', ')}</div>}
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
-    {report.contractRenewals?.map((item) => <div className="pop-report-line" key={item.contractId}><Activity size={15} /> Contract {item.contractId}: {gameText(item.status)} — {gameText(item.message)}</div>)}
+    {!!report.contractRenewals?.length && <div className="pop-contract-list">
+      <span className="pop-eyebrow">{gameText("NEGOTIATION OUTCOMES")}</span>
+      {report.contractRenewals.map((item) => {
+        const contract = state.operatingCompanies.find((company) => company.organizationId === item.providerId)?.contracts.find((entry) => entry.id === item.contractId);
+        const canRetry = item.status !== 'accepted' && contract?.termEndQuarter !== undefined && contract.termEndQuarter >= state.quarter && contract.termEndQuarter - state.quarter <= (contract.renewalNoticeQuarters ?? 0);
+        return <article className="pop-contract" key={item.contractId}>
+          <div className="pop-contract-heading"><div><strong>{state.organizations.find((entry) => entry.id === item.customerId)?.name ?? item.customerId}</strong><small>{item.contractId}</small></div><span className={item.status === 'accepted' ? 'pop-pill pop-pill-green' : 'pop-pill pop-pill-warn'}>{gameText(item.status)}</span></div>
+          <div className="pop-contract-metrics"><span><small>{gameText("Offered price · USD / MW-quarter")}</small><strong>{money(item.offeredPriceCents)}</strong></span><span><small>{gameText("Guaranteed workload · MW")}</small><strong>{item.offeredWorkloadMW.toFixed(1)}</strong></span>{item.counterPriceCents !== undefined && <span><small>{gameText("Customer counterprice")}</small><strong>{money(item.counterPriceCents)}</strong></span>}{item.termQuarters !== undefined && <span><small>{gameText("New term")}</small><strong>{item.termQuarters} {gameText("quarters")}</strong></span>}</div>
+          <p>{gameText(item.message)}</p>
+          {canRetry ? <><p className="pop-muted">{gameText("You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.")}</p><a className="pop-primary" href={`#contract-${item.contractId}`}>{gameText("Review renewal terms")} <ArrowUpRight size={14} /></a></> : item.status !== 'accepted' ? <p className="pop-muted">{gameText("The previous renewal window is no longer open.")}</p> : null}
+        </article>;
+      })}
+    </div>}
     {report.contractNegotiations?.map((item) => <div className="pop-report-line" key={item.contractId}><Activity size={15} /> Contract offer {item.contractId}: {gameText(item.status)} — {gameText(item.message)}</div>)}
     {report.creditDecisions?.map((item, index) => <div className="pop-report-line" key={`${item.lenderId}-${index}`}><Banknote size={15} /> Credit decision: {gameText(item.status)} — {gameText(item.reason)}</div>)}
     {report.debtArrears?.map((item) => <div className="pop-report-line" key={item.debtId}><CircleAlert size={15} /> Debt arrears {item.debtId}: {money(item.totalArrearsCents)} · {item.status}</div>)}
@@ -424,6 +436,7 @@ export default function CampaignApp() {
       return;
     }
     setReport(result.report);
+    setActiveView('command');
     setSelected([]);
     setSelectedTurnaroundActions([]);
     setRenewalDrafts({});
@@ -498,6 +511,7 @@ export default function CampaignApp() {
       {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
 
+      {report && <QuarterReportPanel report={report} state={state} />}
       <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters}
         onOpenStrategy={() => setActiveView('strategy')} onOpenMarkets={() => setActiveView('markets')} />
       {company?.status === 'liquidated' && <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has ceased operations. The liquidation ledger is final; quarter progression is disabled because post-insolvency group play is not yet implemented.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section>}
@@ -534,7 +548,6 @@ export default function CampaignApp() {
             {issues.length > 0 && <div className="pop-issues"><div><CircleAlert size={16} /> {gameText("Engine validation")}</div>{issues.map((item, index) => <p key={`${item.code}-${index}`}><strong>{item.code}</strong> — {gameText(item.message)}</p>)}</div>}
           </section>
 
-          {report && <QuarterReportPanel report={report} state={state} />}
           <section id="nodeworks" className="pop-panel">
             <SectionTitle eyebrow={gameText('OPERATING COMPANY')} title="NodeWorks" right={<span className={company?.status === 'liquidated' ? 'pop-pill pop-pill-warn' : 'pop-pill pop-pill-green'}>{gameText(company?.status === 'liquidated' ? 'Liquidated' : company?.status === 'administration' ? 'In administration' : 'Controlled subsidiary')}</span>} />
             <div className="pop-operating-summary">
