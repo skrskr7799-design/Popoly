@@ -1,3 +1,4 @@
+import { executePress, type PressAction, type PressResult } from '../systems/pressReputation';
 import { executeIntegrationAuction, type IntegrationAction, type IntegrationResult } from '../systems/economicIntegration';
 import { investFactory, type ResourceResult } from '../systems/resourceEconomy';
 import { executeResearch, type ResearchAction, type ResearchResult } from '../systems/technologyResearch';
@@ -25,9 +26,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.24.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.25.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.23.0' || version === '0.22.0' || version === '0.21.0' || version === '0.20.0' || version === '0.19.0' || version === '0.18.0' || version === '0.17.0' || version === '0.16.0' || version === '0.15.0' || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.24.0' || version === '0.23.0' || version === '0.22.0' || version === '0.21.0' || version === '0.20.0' || version === '0.19.0' || version === '0.18.0' || version === '0.17.0' || version === '0.16.0' || version === '0.15.0' || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -318,6 +319,16 @@ export class CampaignSession {
     this.stateValue = clone(result.state);
     this.reportValue = buildQuarterReport(this.stateValue);
     return {...result,state:clone(result.state),record:clone(result.record)};
+  }
+
+  executePress(quarter:number,action:PressAction):PressResult{
+    if(this.pulseValue)return pulseFailure('pulse.plan_locked','Complete the active monthly plan before responding to the press.');
+    const result=executePress(this.stateValue,quarter,action);
+    if(!result.ok)return result;
+    const issues=validateGameState(result.state);
+    if(issues.length)return {ok:false,issues};
+    this.stateValue=clone(result.state);this.reportValue=buildQuarterReport(this.stateValue);
+    return {ok:true,state:clone(result.state)};
   }
 
   executeIntegrationAuction(quarter:number,action:IntegrationAction):IntegrationResult{
