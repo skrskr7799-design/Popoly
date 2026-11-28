@@ -471,3 +471,27 @@ test('economic integration: shock and sealed two-megawatt Kestrel auction',async
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('kestrel-power-auction')).toContainText('Kestrel won power rights');
 });
+
+
+test('living world: autonomous rival evidence and persistence',async({page})=>{
+ test.setTimeout(120_000);
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=14;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ const panel=page.getByTestId('rival-economy-signals');
+ await expect(panel).toContainText('Kestrel Compute');
+ await expect(panel).toContainText('Financial reserves and internal strategy remain confidential');
+ await expect(panel).not.toContainText(/\$[\d,]+/);
+ const before=await panel.innerText();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('rival-economy-signals')).toHaveText(before);
+});
