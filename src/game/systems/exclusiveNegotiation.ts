@@ -127,6 +127,7 @@ export function validateExclusiveNegotiation(state: GameState): ValidationIssue[
   if (state.negotiationProgramEnabled !== undefined && state.negotiationProgramEnabled !== true) return invalid();
   const offer = state.exclusiveOffer, agreement = state.exclusiveAgreement;
   const history = state.dilemmaHistory ?? [];
+  if (!Array.isArray(history)) return invalid();
   const existingContract = contract(state);
   if (!offer && !agreement) {
     if (existingContract && history.some((row) => {
