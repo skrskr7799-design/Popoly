@@ -12,7 +12,7 @@ export function ExecutiveManagementPanel({state,onExecute}:{state:GameState;onEx
   const growth=boardBallot(state,'growth'), technical=boardBallot(state,'technical');
   const options=executiveOptions(state), selected=options.find(o=>o.action===choice);
   const pending=m.cto==='lena'&&state.quarter===m.offerQuarter&&!m.history.some(r=>['retain-cash','retain-options','release-cto','offer-expired'].includes(r.action));
-  return <section className="pop-panel pop-identity" data-testid="executive-management">
+  return <section className="pop-panel pop-identity" id="executive-management" data-testid="executive-management">
     <span className="pop-eyebrow">{gameText('BOARD & EXECUTIVES')}</span><h3>{gameText('Board of directors')}</h3>
     <p>{gameText('Five seats follow the voting ledger. Investment plans and executive compensation require a board majority.')}</p>
     {growth.map(v=><div className="pop-pulse-row" key={v.ownerId}><div><strong>{name(v.ownerId)}</strong><small>{v.seats} {gameText('board seats')}</small></div><span>{gameText(v.support?'Supports growth':'Opposes growth')}</span></div>)}
