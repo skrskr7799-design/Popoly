@@ -56,7 +56,7 @@ export function executeGroupAction(s:GameState,quarter:number,id:string,action:G
  }
  const next=structuredClone(s);
  for(const t of transfers){const from=org(next,t.fromId),to=org(next,t.toId);if(!from||!to||from.cashCents<t.cents||!Number.isSafeInteger(to.cashCents+t.cents))return fail('group.cash','The legal entity cannot fund this transaction.');from.cashCents=moneyFromCents(from.cashCents-t.cents);to.cashCents=moneyFromCents(to.cashCents+t.cents);}
- if(action==='conserve-workload'||action==='restore-workload')own(next,id)!.deliveredWorkloadMW=action==='conserve-workload'?1:Math.min(1.5,c.contracts.reduce((n,t)=>n+t.workloadMW,0),calculateEffectiveCapacityMW(c));
+ if(action==='conserve-workload'||action==='restore-workload')own(next,id)!.deliveredWorkloadMW=Math.min(action==='conserve-workload'?1:1.5,c.contracts.reduce((n,t)=>n+t.workloadMW,0),calculateEffectiveCapacityMW(c));
  const record:GroupRecord={quarter,companyId:id,action,transfers,votingShares:votes(s,id),...(action==='resilience-upgrade'?{completionQuarter:quarter+2}:{})};
  next.groupHistory=[...(next.groupHistory??[]),record];return {ok:true,state:next,record};
 }
@@ -100,7 +100,7 @@ export function validateGroupHistory(s:GameState):ValidationIssue[]{
     const matches=valid.some(b=>{
       const owners=[...b].filter(([,n])=>n>0).sort(([a],[b])=>a.localeCompare(b));let used=0;
       const expected=owners.map(([id,n],i)=>{const cents=i===owners.length-1?DISTRIBUTION_CENTS-used:Number(BigInt(DISTRIBUTION_CENTS)*BigInt(n)/BigInt(VELA_SHARES));used+=cents;return {fromId:VELA_ID,toId:id,cents};}).filter(t=>t.cents>0);
-      return JSON.stringify(expected)===JSON.stringify(row.transfers);
+      return expected.length===row.transfers.length&&expected.every((t,i)=>t.fromId===row.transfers[i]?.fromId&&t.toId===row.transfers[i]?.toId&&t.cents===row.transfers[i]?.cents);
     });if(!matches)return bad();
   }
   if((row.action==='conserve-workload'||row.action==='restore-workload')&&row.transfers.length)return bad();
