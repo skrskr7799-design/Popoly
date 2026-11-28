@@ -63,7 +63,9 @@ export function CommandCenterBriefing({
     sum + (debt.arrearsPrincipalCents ?? 0) + (debt.arrearsInterestCents ?? 0), 0);
   const defaultedDebts = state.debts.filter((debt) => debt.paymentStatus === 'defaulted').length;
   const reservedOrders = state.equipmentOrders.filter((order) => order.status === 'reserved');
-  const reservedMW = reservedOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0);
+  const alternativeOrders = (state.procurementOrders ?? []).filter((order) => order.status === 'ordered');
+  const pipelineCount = reservedOrders.length + alternativeOrders.length;
+  const reservedMW = reservedOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0) + alternativeOrders.reduce((sum, order) => sum + order.quantityMWEquivalent, 0);
   const staleIntel = state.playerIntelligence.filter((estimate) =>
     state.quarter - estimate.observedQuarter > 1).length;
   const activeProjects = state.projects.filter((project) => project.remainingQuarters > 0).length;
@@ -164,8 +166,8 @@ export function CommandCenterBriefing({
           <Signal
             icon={Cpu}
             label={gameText("Equipment pipeline")}
-            value={reservedOrders.length ? `${reservedMW.toFixed(1)} MW-eq` : gameText('No reservations')}
-            detail={reservedOrders.length ? `${reservedOrders.length} reserved order(s) awaiting delivery`  : gameText('No reserved deliveries in the pipeline')}
+            value={pipelineCount ? `${reservedMW.toFixed(1)} MW-eq` : gameText('No reservations')}
+            detail={pipelineCount ? `${pipelineCount} ${gameText('pending order(s)')}`  : gameText('No reserved deliveries in the pipeline')}
           />
           <Signal
             icon={arrears > 0 ? AlertTriangle : Banknote}
