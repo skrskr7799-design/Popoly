@@ -1,0 +1,171 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { initializeGame } from '../engine/initialize';
+import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
+import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
+import { EXCLUSIVE_PACKAGES, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import { validateGameState } from '../domain/invariants';
+import { createCampaignSave } from '../persistence/save';
+import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
+import { CampaignSession, CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
+import type { GameState } from '../domain/types';
+
+function fixture(relationship = 80) {
+  for (let seed = 1; seed < 2000; seed++) {
+    const state = initializeGame(seed);
+    state.quarter = 2;
+    state.riskProgramEnabled = true;
+    state.negotiationProgramEnabled = true;
+    state.actors.find((actor) => actor.organizationId === 'asterion-ai')!.hiddenMetrics.relationshipScore = relationship;
+    const event = getDilemma(state);
+    if (event?.family === 'exclusive-offer') return { state, event };
+  }
+  throw Error('Missing exclusive negotiation fixture');
+}
+function resolve(state: GameState, commands: QuarterCommands = {}) {
+  const result = advanceQuarter(state, commands);
+  if (!result.ok) throw Error(JSON.stringify(result.issues));
+  return result;
+}
+const response = (event: { id: string }, choiceId: string) => ({ dilemmaResponse: { eventId: event.id, choiceId } });
+const flexible = (state: GameState) => state.operatingCompanies[0]!.contracts.find((entry) => entry.id === 'flexible-workload')!;
+const customer = (state: GameState) => state.actors.find((entry) => entry.organizationId === 'asterion-ai')!.hiddenMetrics;
+const metadata = (campaignId: string, simulationVersion = CAMPAIGN_SIMULATION_VERSION) => ({ campaignId, simulationVersion, createdAt: '2035-01-01T00:00:00.000Z', updatedAt: '2035-01-01T00:00:00.000Z' });
+
+describe('Asterion preferential exclusivity', () => {
+  it('locks a discounted price from next quarter without changing current service or existing fixed commitments', () => {
+    const { state, event } = fixture();
+    const baseline = resolve(state, response(event, 'decline'));
+    const accepted = resolve(state, response(event, 'accept-standard'));
+    const price = Math.round(flexible(state).priceCentsPerMWQuarter * .9);
+    expect(accepted.report.companies[0]!.operations.revenueCents).toBe(baseline.report.companies[0]!.operations.revenueCents);
+    expect(accepted.state.exclusiveAgreement).toEqual({ packageId: 'standard', startQuarter: 3, endQuarter: 6, basePriceCents: flexible(state).priceCentsPerMWQuarter, priceCents: price });
+    expect(flexible(accepted.state).priceCentsPerMWQuarter).toBe(price);
+    expect(accepted.state.operatingCompanies[0]!.contracts.filter((c) => c.flexibility === 'contracted')).toEqual(baseline.state.operatingCompanies[0]!.contracts.filter((c) => c.flexibility === 'contracted'));
+    expect(accepted.report.dilemmaOutcome?.exclusiveDecision?.outcome).toBe('accepted');
+    expect(accepted.state.characterMemory).toContainEqual({ characterId: 'daniel-crow', quarter: 2, kind: 'exclusive-accepted' });
+    expect(validateGameState(accepted.state)).toEqual([]);
+  });
+
+  it('reserves only available incremental workload, leaves other suppliers in the market and restores normal pricing at expiry', () => {
+    const { state, event } = fixture();
+    let next = resolve(state, response(event, 'accept-standard')).state;
+    const c = customer(next);
+    const own = next.operatingCompanies[0]!;
+    const effective = Math.min(own.capacity.installedITMW, own.capacity.gridAllocationMW, own.capacity.commissionedEquipmentMW, own.capacity.operationalLimitMW) * own.capacity.reliability;
+    const free = Math.max(0, effective - (c.nodeworksContractMW ?? 0));
+    expect(c.nodeworksFlexibleMW).toBeGreaterThanOrEqual(Math.min(c.flexibleDemandMW!, free, EXCLUSIVE_PACKAGES.standard.priorityMW) - 1e-8);
+    expect(c.nodeworksFlexibleMW).toBeLessThanOrEqual(free + 1e-8);
+    expect(c.kestrelFlexibleMW! + c.otherFlexibleMW!).toBeGreaterThan(0);
+    expect(c.nodeworksFlexibleMW! + c.kestrelFlexibleMW! + c.otherFlexibleMW!).toBeCloseTo(c.flexibleDemandMW!, 8);
+    for (let q = 3; q <= 6; q++) {
+      expect(next.exclusiveAgreement?.endQuarter).toBe(6);
+      next = resolve(next).state;
+    }
+    expect(next.quarter).toBe(7);
+    expect(next.exclusiveAgreement).toBeUndefined();
+    expect(flexible(next).priceCentsPerMWQuarter).toBe(flexible(state).priceCentsPerMWQuarter);
+    expect(validateExclusiveNegotiation(next)).toEqual([]);
+  });
+
+  it('supports three binding rounds and records the accepted final package with its causal parents', () => {
+    const { state, event } = fixture();
+    const second = resolve(state, response(event, 'counter'));
+    expect(second.state.exclusiveAgreement).toBeUndefined();
+    expect(second.state.exclusiveOffer?.packageId).toBe('balanced');
+    expect(flexible(second.state).priceCentsPerMWQuarter).toBe(flexible(state).priceCentsPerMWQuarter);
+    const counter = getDilemma(second.state)!;
+    expect(counter.family).toBe('exclusive-counter');
+    expect(counter.choices.map((choice) => choice.id)).toEqual(['accept-balanced','counter','decline']);
+    const third = resolve(second.state, response(counter, 'counter'));
+    expect(third.state.exclusiveOffer?.packageId).toBe('short');
+    const final = getDilemma(third.state)!;
+    expect(final.family).toBe('exclusive-final');
+    expect(final.choices.map((choice) => choice.id)).toEqual(['accept-short','decline']);
+    const accepted = resolve(third.state, response(final, 'accept-short'));
+    expect(accepted.state.exclusiveOffer).toBeUndefined();
+    expect(accepted.state.exclusiveAgreement).toMatchObject({ packageId:'short', startQuarter:5, endQuarter:6 });
+    expect(accepted.state.dilemmaHistory?.slice(-3).map((row) => row.exclusiveDecision?.outcome)).toEqual(['counter-issued','counter-issued','accepted']);
+    expect(accepted.report.dilemmaOutcome?.parentEventId).toBe(counter.id);
+    expect(validateDilemmaHistory(accepted.state)).toEqual([]);
+  });
+
+  it('low trust yields stricter terms and a refusal of further concessions rather than an invented agreement', () => {
+    const { state, event } = fixture(40);
+    const second = resolve(state, response(event, 'counter'));
+    expect(second.state.exclusiveOffer?.packageId).toBe('strict');
+    const counter = getDilemma(second.state)!;
+    const refused = resolve(second.state, response(counter, 'counter'));
+    expect(refused.report.dilemmaOutcome?.exclusiveDecision?.outcome).toBe('counter-refused');
+    expect(refused.state.exclusiveOffer).toBeUndefined();
+    expect(refused.state.exclusiveAgreement).toBeUndefined();
+    expect(flexible(refused.state).priceCentsPerMWQuarter).toBe(flexible(state).priceCentsPerMWQuarter);
+  });
+
+  it('rejects stale or unoffered packages, conflicts with flexible repricing, and exhausted leadership', () => {
+    const { state, event } = fixture();
+    expect(advanceQuarter(state, response(event, 'accept-balanced')).ok).toBe(false);
+    expect(advanceQuarter(state, { ...response(event, 'accept-standard'), launchInitiatives: ['capacity-expansion-phase-i','negotiate-firm-power'] }).ok).toBe(false);
+    const reprice = { contractOffers: [{ contractId:'flexible-workload', offeredPriceCentsPerMWQuarter: 40_000_000 }] };
+    expect(advanceQuarter(state, { ...response(event, 'counter'), ...reprice }).ok).toBe(false);
+    const pending = resolve(state, response(event, 'counter')).state;
+    expect(advanceQuarter(pending, response(event, 'accept-standard')).ok).toBe(false);
+    expect(advanceQuarter(pending, reprice).ok).toBe(false);
+    const active = resolve(state, response(event, 'accept-standard')).state;
+    expect(advanceQuarter(active, reprice).ok).toBe(false);
+    const expired = resolve(pending).state;
+    expect(expired.exclusiveOffer).toBeUndefined();
+  });
+
+  it('rejects forged or missing binding terms and preserves the exact price in the historical record', () => {
+    const { state, event } = fixture();
+    const active = resolve(state, response(event, 'accept-standard')).state;
+    const corrupt = structuredClone(active);
+    corrupt.dilemmaHistory!.at(-1)!.exclusiveDecision!.priceCents += 1;
+    expect(validateDilemmaHistory(corrupt)).not.toEqual([]);
+    const missing = structuredClone(active); delete missing.exclusiveAgreement;
+    expect(validateExclusiveNegotiation(missing)).not.toEqual([]);
+    const pending = resolve(state, response(event, 'counter')).state;
+    const forged = structuredClone(pending); forged.exclusiveOffer!.packageId = 'strict';
+    expect(validateExclusiveNegotiation(forged)).not.toEqual([]);
+  });
+
+  it('restores the selected binding counter at month two without repricing or rerolling', async () => {
+    const { state, event } = fixture();
+    const pending = resolve(state, response(event, 'counter')).state;
+    const counter = getDilemma(pending)!;
+    const repository = new IndexedDbCampaignSaveRepository({ databaseName:'exclusive-roundtrip' });
+    const initial = await createCampaignSave(pending, metadata('exclusive'));
+    if (!initial.ok) throw Error(initial.error.message);
+    expect((await repository.commit(initial.value)).ok).toBe(true);
+    const restored = await CampaignSession.restore('exclusive', repository);
+    if (!restored.ok) throw Error(restored.error.message);
+    const session = restored.value.session;
+    expect(session.beginQuarter({}).ok).toBe(true);
+    expect(session.advanceMonth(3,1).ok).toBe(true);
+    expect(session.chooseDilemma(3,counter.id,'accept-balanced').ok).toBe(true);
+    expect((await session.save()).ok).toBe(true);
+    const reloaded = await CampaignSession.restore('exclusive', repository);
+    if (!reloaded.ok) throw Error(reloaded.error.message);
+    expect(reloaded.value.session.quarterPulse).toEqual(session.quarterPulse);
+    expect(reloaded.value.session.advanceMonth(3,2).ok).toBe(true);
+    expect(session.advanceMonth(3,2).ok).toBe(true);
+    expect(reloaded.value.session.advanceMonth(3,3)).toEqual(session.advanceMonth(3,3));
+    expect(session.state.exclusiveAgreement?.priceCents).toBe(pending.exclusiveOffer?.priceCents);
+  });
+
+  it('keeps the selected dilemma of a legacy 0.8.0 mid-quarter save until the next boundary', async () => {
+    const state = initializeGame(2035); state.quarter = 2; state.riskProgramEnabled = true;
+    const event = getDilemma(state);
+    const repository = new IndexedDbCampaignSaveRepository({ databaseName:'exclusive-legacy' });
+    const save = await createCampaignSave(state, { ...metadata('legacy','0.8.0'), quarterPulse:{ quarter:2, month:2, plan:{}, emergencyChoice:null, eventsEnabled:true } });
+    if (!save.ok) throw Error(save.error.message);
+    expect((await repository.commit(save.value)).ok).toBe(true);
+    const restored = await CampaignSession.restore('legacy', repository);
+    if (!restored.ok) throw Error(restored.error.message);
+    expect(getDilemma(restored.value.session.state)).toEqual(event);
+    expect(restored.value.session.advanceMonth(2,2).ok).toBe(true);
+    expect(restored.value.session.advanceMonth(2,3).ok).toBe(true);
+    expect(restored.value.session.state.negotiationProgramEnabled).toBe(true);
+  });
+});

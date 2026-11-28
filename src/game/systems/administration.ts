@@ -244,5 +244,6 @@ export function liquidateAdministration(
     administrationCases: (state.administrationCases ?? []).map((item) =>
       item.id === caseId ? resolvedCase : item),
   };
+  if (entityId === 'nodeworks') { delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer; }
   return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
 }

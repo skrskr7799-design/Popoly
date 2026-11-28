@@ -1,3 +1,4 @@
+import { ExclusiveAgreementPanel } from './DilemmaPanel';
 import { gameText } from '../../i18n/game';
 import {
   Activity, Building2, Cable, CircleDot, Cpu, Factory, Gauge, HardDrive, Network,
@@ -187,6 +188,7 @@ export function CorporationOverview({
       </div>
     </section>
 
+    <ExclusiveAgreementPanel state={state}/>
     <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
 

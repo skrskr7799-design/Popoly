@@ -1148,3 +1148,44 @@ Object.assign(ru, {
   "Quanta status: cancelled": "Заказ отменён", "Quanta project history is invalid.": "История проекта Quanta имеет неверную структуру.",
   "Risk program state is invalid.": "Некорректное состояние программы рисков."
 });
+
+Object.assign(ru, {
+  "Asterion preferential exclusivity": "Приоритетное соглашение Asterion",
+  "Asterion offers a limited exclusive right to supply incremental demand in exchange for a fixed discounted price. Existing rival contracts are unaffected.": "Asterion предлагает ограниченное эксклюзивное право обслуживать дополнительный спрос в обмен на фиксированную цену со скидкой. Действующие договоры конкурентов сохраняются.",
+  "Accept original agreement": "Принять исходное соглашение",
+  "10% discount, four quarters, first 4 MW of incremental demand.": "Скидка 10%, четыре квартала, первые 4 МВт дополнительного спроса.",
+  "Accept balanced counteroffer": "Принять сбалансированное встречное предложение",
+  "7% discount, three quarters, first 4 MW of incremental demand.": "Скидка 7%, три квартала, первые 4 МВт дополнительного спроса.",
+  "Accept stricter counteroffer": "Принять более строгие условия",
+  "12% discount, four quarters, first 5 MW of incremental demand.": "Скидка 12%, четыре квартала, первые 5 МВт дополнительного спроса.",
+  "Accept final compromise": "Принять финальный компромисс",
+  "10% discount, two quarters, first 3 MW of incremental demand.": "Скидка 10%, два квартала, первые 3 МВт дополнительного спроса.",
+  "Request revised terms": "Запросить пересмотр условий",
+  "Spend one leadership to seek a revised binding offer next quarter; the customer may refuse.": "Потратить единицу управленческого ресурса на встречное предложение в следующем квартале; клиент может отказать.",
+  "Walk away": "Выйти из переговоров",
+  "Keep normal competitive allocation and flexible pricing.": "Сохранить конкурентное распределение спроса и гибкую цену.",
+  "Asterion binding counteroffer": "Обязывающее встречное предложение Asterion",
+  "Daniel Crow has returned binding revised terms based on the customer relationship. Accept, request a final concession, or decline.": "Дэниел Кроу предложил новые обязывающие условия с учётом отношений. Примите их, запросите последнюю уступку или откажитесь.",
+  "Asterion final negotiation round": "Финальный раунд переговоров Asterion",
+  "The final binding compromise expires at quarter close. Accept or walk away.": "Финальный компромисс истекает при закрытии квартала. Примите его или откажитесь.",
+  "Negotiation round": "Раунд переговоров",
+  "Binding price": "Согласуемая цена", "Standard price": "Стандартная цена",
+  "Priority volume": "Приоритетный объём",
+  "Active preferential agreement": "Действующее приоритетное соглашение",
+  "Pending binding counteroffer": "Ожидающее встречное предложение",
+  "Existing commitments are preserved. Incremental demand receives priority within available capacity; flexible pricing is locked until expiry.": "Действующие обязательства сохраняются. Дополнительный спрос распределяется приоритетно в пределах свободной мощности; цена зафиксирована до истечения договора.",
+  "Open the monthly dilemma to accept or revise the binding counteroffer. No agreement is effective yet.": "Откройте месячную дилемму для принятия или пересмотра предложения. Соглашение ещё не вступило в силу.",
+  "Exclusive agreement or negotiation is invalid.": "Некорректное эксклюзивное соглашение или переговоры.",
+  "The exclusive negotiation conflicts with repricing the flexible agreement.": "Эксклюзивные переговоры конфликтуют с пересмотром гибкой цены.",
+  "The active exclusive agreement or binding counteroffer locks flexible pricing.": "Действующее соглашение или обязывающее предложение фиксирует гибкую цену."
+});
+
+Object.assign(ru, {
+  "Negotiation result: accepted": "Соглашение принято",
+  "Negotiation result: counter-issued": "Встречное предложение выдано",
+  "Negotiation result: counter-refused": "Клиент отказался от новых уступок",
+  "Negotiation result: declined": "Переговоры прекращены",
+  "Preferential agreement accepted": "Приоритетное соглашение принято",
+  "Exclusive counteroffer issued": "Выдано эксклюзивное встречное предложение",
+  "Exclusive negotiations ended": "Эксклюзивные переговоры завершены"
+});

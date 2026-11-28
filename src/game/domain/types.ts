@@ -268,6 +268,9 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  negotiationProgramEnabled?: true;
+  exclusiveOffer?: import('../systems/exclusiveNegotiation').ExclusiveOffer;
+  exclusiveAgreement?: import('../systems/exclusiveNegotiation').ExclusiveAgreement;
   riskProgramEnabled?: true;
   quantaProjects?: import('../systems/quantaForge').QuantaProject[];
   characterMemory?: import('../systems/characters').CharacterMemory[];
