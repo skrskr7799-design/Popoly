@@ -1,3 +1,4 @@
+import { QuantaProjectsPanel } from './DilemmaPanel';
 import { ArrowRight, Check, Clock3, LockKeyhole, RadioTower, Zap } from 'lucide-react';
 import { gameText } from '../../i18n/game';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -43,6 +44,7 @@ export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma
       <p className="pop-muted">{gameText('Milestones show the opening schedule, not guaranteed completion or actual monthly production.')}</p>
     </section>
     {pulse.month === 1 && <section className="pop-panel pop-pulse-projects"><h3>{gameText('Opening signals')}</h3><p>{gameText('Review the execution schedule. An emergency decision can be added next month if resources permit.')}</p></section>}
+    <QuantaProjectsPanel state={state}/>
     <DilemmaPanel state={state} pulse={pulse} onChoose={onDilemma}/>
     {pulse.month === 2 && <section className="pop-panel pop-pulse-projects"><h3><RadioTower size={17}/> {gameText('Emergency decisions')}</h3>
       {selectedEmergency ? <p role="status">{gameText('Emergency order locked')}: {gameText(selectedEmergency.label)} · {formatMoney(selectedEmergency.costCents)}</p> : options.length ? options.map((option) => <div className="pop-pulse-row" key={option.id}><div><strong>{gameText(option.label)}</strong><small>{formatMoney(option.costCents)} · {option.leadership} {gameText('leadership')} · {gameText('Settles at quarter close')}</small></div><button type="button" className="pop-secondary-button" data-testid={`emergency-${option.id}`} disabled={!option.available} onClick={() => onEmergency(option.id)}>{gameText(option.available ? 'Authorize emergency order' : 'Insufficient resources')}</button></div>) : <p>{gameText('No emergency orders are available this month.')}</p>}
