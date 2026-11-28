@@ -1298,3 +1298,32 @@ Object.assign(ru, {
 });
 
 Object.assign(ru, {'Halden holds a small position and may accumulate more shares.':'Halden владеет небольшим пакетом и может продолжить покупку акций.'});
+
+Object.assign(ru, {
+  "BOARD & EXECUTIVES":"СОВЕТ И РУКОВОДИТЕЛИ",
+  "Board of directors":"Совет директоров",
+  "Five seats follow the voting ledger. Investment plans and executive compensation require a board majority.":"Пять мест распределяются по долям голосов. Инвестиционные планы и вознаграждения требуют большинства совета.",
+  "board seats":"мест в совете","Supports growth":"Поддерживает рост","Opposes growth":"Против роста",
+  "Growth mandate":"Мандат на развитие","Technical mandate":"Технический мандат","Approved":"Одобрено","Rejected":"Отклонено",
+  "Retain Lena with cash":"Удержать Лену денежным пакетом","Retain Lena with options":"Удержать Лену опционами",
+  "Accept CTO departure":"Принять уход технического директора","Hire technical successor":"Нанять нового технического директора",
+  "CTO position vacant":"Должность технического директора вакантна","Technical successor":"Новый технический директор",
+  "Competing employment offer":"Предложение от конкурента",
+  "Lena has a competing offer from Kestrel. Decide before this quarter closes. Without a retention agreement she will leave.":"Лена получила предложение от Kestrel. Примите решение до закрытия квартала. Без соглашения об удержании она уйдёт.",
+  "Technical leadership is vacant. Reliability suffered when Lena left; a successor can recover the attributable loss.":"Техническое руководство отсутствует. Уход Лены снизил надёжность; преемник может компенсировать эту потерю.",
+  "Technical leadership is in place.":"Техническое руководство действует.",
+  "Option vesting":"Исполнение опционов","net shares":"акций после безденежного исполнения","options":"опционов",
+  "Reliability loss up to one percentage point":"Потеря надёжности до одного процентного пункта",
+  "Cashless exercise after two quarters transfers 50,000 existing Meridian shares. No new shares are issued.":"Через два квартала безденежное исполнение передаёт 50 000 существующих акций Meridian. Новая эмиссия не производится.",
+  "Confirm executive decision":"Подтвердить решение о руководстве","Management history":"История руководства",
+  "Options vested":"Опционы исполнены","CTO departed after offer expiry":"Технический директор ушёл после истечения предложения",
+  "Reliability change":"Изменение надёжности","Cash cost":"Денежные затраты",
+  "The board did not approve the proposed investment plan.":"Совет не одобрил инвестиционный план.",
+  "Executive decision is unavailable or stale.":"Решение о руководстве недоступно или устарело.",
+  "An executive decision has already been settled this quarter.":"Решение о руководстве в этом квартале уже принято.",
+  "The board rejected the executive package.":"Совет отклонил пакет вознаграждения.",
+  "The holding company cannot fund the executive package.":"У холдинга недостаточно средств для пакета вознаграждения.",
+  "The holding lacks sufficient shares to reserve the option without losing control.":"У холдинга недостаточно акций для резервирования опциона без утраты контроля.",
+  "Executive management history is invalid.":"Некорректная история руководства.",
+  "Complete the active monthly plan before changing management.":"Завершите месячный план перед изменением руководства."
+});
