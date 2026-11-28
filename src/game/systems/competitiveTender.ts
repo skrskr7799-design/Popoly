@@ -65,7 +65,7 @@ export function advanceTender(s:GameState):GameState{
    return s;
  }
  const c=company(s);
- if(!s.groupManagementEnabled||!s.campaignIdentity||s.quarter<8||!c||(c.status??'operating')!=='operating'||(stake(s,s.holding.organizationId)?.votingShares??0)>VELA_SHARES/2||(stake(s,VELA_FOUNDER)?.shares??0)<TENDER_SHARES)return s;
+ if(s.capitalMarket||!s.groupManagementEnabled||!s.campaignIdentity||s.quarter<8||!c||(c.status??'operating')!=='operating'||(stake(s,s.holding.organizationId)?.votingShares??0)>VELA_SHARES/2||(stake(s,VELA_FOUNDER)?.shares??0)<TENDER_SHARES)return s;
  const next=structuredClone(s),value=valuation(s);
  next.organizations.push({id:BIDDER_ID,name:'Apex Capital',kind:'holding',cashCents:moneyFromCents(BIDDER_CASH),debtCents:moneyFromCents(0),reputation:64});
  next.competitiveTender={openedQuarter:s.quarter,valuationCents:value,referencePriceCents:Math.ceil(value/VELA_SHARES),entryCapitalCents:BIDDER_CASH};
