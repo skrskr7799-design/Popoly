@@ -1,3 +1,4 @@
+import { terminateAllianceOnLiquidation } from './strategicAlliance';
 import type {
   AdministrationCase, GameState,
 } from '../domain/types';
@@ -251,5 +252,5 @@ export function liquidateAdministration(
       nextState.actors = state.actors.map(actor=>actor.organizationId==='asterion-ai'?{...actor,hiddenMetrics:{...actor.hiddenMetrics,nodeworksContractMW:0,nodeworksFlexibleMW:0,flexibleDemandMW:Math.max(0,(actor.hiddenMetrics.demandMW??0)-(actor.hiddenMetrics.kestrelContractMW??0))}}:actor);
     }
   }
-  return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
+  return { ok: true, state: terminateAllianceOnLiquidation(nextState,entityId), administrationCase: resolvedCase, liquidation };
 }
