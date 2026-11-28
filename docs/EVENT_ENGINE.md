@@ -1,0 +1,24 @@
+# 6B — Event Engine, first authored catalog
+
+## Execution contract
+
+From Q2 onward the interactive monthly pulse can reveal one authored dilemma in month two. A versioned catalog defines public opening-state predicates, weights, cooldowns, default and paid choices, and typed effects. The seed and quarter select from eligible families plus a quiet slot; no reroll on reload. Follow-up inspections take precedence. Administration/liquidation suppress new dilemmas. The player's selected response is locked separately from the existing single emergency directive; both consume the same quarter resource budget. No response means an explicit default at month-two close. A live unresolved dilemma prevents quiet-month skipping. Effects settle once, through the existing engine at quarter close, not through a second monthly ledger. Headless callers must pass the explicit dilemma response to opt into the same world-event settlement; direct legacy advanceQuarter without one preserves the original deterministic engine path.
+
+## Implemented families
+
+- E02 Solara substation interruption: opening public grid utilization >=90%; USD 450k reserve rental plus one leadership keeps normal service; curtailment uses one leadership and temporary 14 MW grid-input cap; waiting caps input at 11 MW and reduces quarter reliability by 1.5 percentage points. Existing contract priority, energy, service credits, customer reactions and debt/payable calculations process actual operating results. The capacity/reliability overlay affects the quarter report only and does not rewrite permanent allocation.
+- E02 follow-up: waiting causes a linked inspection in the next eligible quarter (specifically the following quarter if operating); USD 180k plus one leadership avoids the temporary 0.5 percentage-point reliability penalty. Parent ID is persisted. This is a bounded causal chain, not an unrestricted narrative scripting system.
+- E12 Asterion SLA+: a non-expiring fixed contract outside its renewal window may receive a premium amendment. Acceptance uses one leadership and changes future price +5%, reliability requirement +1 percentage point (capped at 100%) and service credit to 10%. Current-quarter revenue is unchanged; regular future SLA rules apply. Decline preserves terms. Conflicting same-contract renewal is rejected.
+- E04 Silicon Vein limited factory window: when an existing standard 6 MW allocation can fit the reserved factory pool, pay its USD 1.2m project cost plus USD 150k urgency premium and one leadership to add the project after plan lock. It follows the existing two-quarter delivery/reservation system; a duplicate initiative or insufficient resource rejects the choice. Decline preserves cash. This does not yet model supplier negotiation/competitive bidding or an exclusive guaranteed discount.
+
+Balance weights and prices are hypotheses. Ordinary events have a three-quarter family cooldown. Quiet quarters remain possible. Existing logistics and procurement mechanisms are not duplicated or double-charged: the common event chronicle projects their durable order history alongside authored dilemma records, and old engine mechanisms still execute through their original path. The journal records quarter, choice, target, exact cost, leadership and causal parent; historical terms are tied to this version's catalog. Persistent narrative export and richer chronological interpretation belong to 6E. E01 exclusivity and E10 Quanta Forge are deferred to 6D because they need enforceable long-term restrictions and supplier risk/negotiation. All other approved families remain assigned in MASTER_ROADMAP.md.
+
+## Persistence and validation
+
+Simulation version 0.6.0 accepts 0.1.0–0.5.0 saves. New interactive pulses enable authored events; a restored 0.5.0 in-progress pulse does not gain an unexpected new event until the next quarter. New optional history and response fields are version-gated, checksummed and validated against canonical costs, IDs, ordering and cooldown. Invalid/expired responses are rejected atomically. No exposed hidden actor metrics. The save envelope schema remains 1.
+
+## Verification
+
+Eight targeted tests cover 200-seed selection/quiet periods, actual operations and cash trade-offs, linked inspection, non-retroactive SLA amendment, equipment reservation and costs, stale/invalid/over-budget responses, history validation and monthly restoration/default. Existing 4-seed x 48-quarter comparison now passes equivalent explicit event commands to both paths. Added Chromium scenario verifies selection, mid-quarter reload and chronicle. CI and balance/playtest results must be observed at exact HEAD; the 200-seed test establishes coverage, not a win-rate or fun claim. Full visual/device review remains pending.
+
+Next: validate 6B, then 6C character profiles, observable intentions and memory. Expand the catalog with the remaining assigned mechanics rather than inventing fake event effects.
