@@ -1,3 +1,5 @@
+import { CapitalMarketPanel } from './CapitalMarketPanel';
+import type { MarketAction } from '../systems/capitalMarket';
 import { CharacterDossiers } from './CharacterDossiers';
 import { gameText } from '../../i18n/game';
 import {
@@ -8,7 +10,7 @@ import type { GameState, IntelligenceEstimate, KnowledgeClass } from '../domain/
 import type { QuarterReport } from '../systems/quarterReport';
 import { formatMoney, formatPercent, formatQuarter } from './format';
 
-type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport };
+type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void };
 
 const SUBJECTS: Record<string, { role: string; description: string; mark: string }> = {
   'asterion-ai': { role: 'ANCHOR CUSTOMER', description: 'AI compute demand and supplier strategy', mark: 'AA' },
@@ -89,7 +91,7 @@ function ActorCard({ subjectId, estimates, quarter, organizations }: {
   </article>;
 }
 
-export function MarketsOverview({ state, report, activityReport }: Props) {
+export function MarketsOverview({ state, report, activityReport, onTrade }: Props) {
   const market = state.regionalMarkets[0];
   const powerUtilization = market && market.availablePowerMW > 0
     ? market.committedPowerMW / market.availablePowerMW : 0;
@@ -113,6 +115,7 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
   const estimatedSignals = state.playerIntelligence.filter((item) => item.knowledge === 'estimated').length;
 
   return <div className="pop-markets">
+    <CapitalMarketPanel state={state} onTrade={onTrade}/>
     <section className="pop-markets-hero">
       <div className="pop-markets-hero-copy">
         <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> REGIONAL MARKET INTELLIGENCE · {formatQuarter(state.quarter)}</span>
