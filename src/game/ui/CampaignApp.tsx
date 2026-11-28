@@ -27,6 +27,8 @@ import { CommandCenterBriefing } from './CommandCenterBriefing';
 import { CorporationOverview } from './CorporationOverview';
 import { MarketsOverview } from './MarketsOverview';
 import { QuarterStrategyOverview } from './QuarterStrategyOverview';
+import { WorldEventsPanel } from './WorldEventsPanel';
+import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP } from '../systems/worldEvents';
 
 const money = (cents: number) => formatMillions(cents);
 const campaignRepository = new IndexedDbCampaignSaveRepository();
@@ -134,6 +136,7 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
     {launched.length > 0 && <div className="pop-report-line"><Check size={15} /> Initiatives launched: {launched.map(initiativeName).join(', ')}</div>}
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
+    {report.supplyEventOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.response === 'expedited' ? "Alternative freight secured" : "Shipment delayed")} · {formatQuarter(outcome.arrivalQuarter)} · {money(outcome.costCents)}</div>)}
     {!!report.contractRenewals?.length && <div className="pop-contract-list">
       <span className="pop-eyebrow">{gameText("NEGOTIATION OUTCOMES")}</span>
       {report.contractRenewals.map((item) => {
@@ -165,6 +168,7 @@ export default function CampaignApp() {
   const [session, setSession] = useState<CampaignSession | null>(null);
   const [activeView, setActiveView] = useState<'command' | 'corporation' | 'markets' | 'strategy'>('command');
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectedExpediteOrders, setSelectedExpediteOrders] = useState<string[]>([]);
   const [selectedTurnaroundActions, setSelectedTurnaroundActions] = useState<TurnaroundActionId[]>([]);
   const [renewalDrafts, setRenewalDrafts] = useState<Record<string, ContractRenewalDraft>>({});
   const [selectedLoanOffers, setSelectedLoanOffers] = useState<string[]>([]);
@@ -184,6 +188,7 @@ export default function CampaignApp() {
     setSession(next);
     setActiveView('command');
     setSelected([]);
+    setSelectedExpediteOrders([]);
     setSelectedTurnaroundActions([]);
     setRenewalDrafts({});
     setSelectedLoanOffers([]);
@@ -240,6 +245,7 @@ export default function CampaignApp() {
         setSession(result.value.session);
         setActiveView('command');
         setSelected([]);
+        setSelectedExpediteOrders([]);
         setSelectedTurnaroundActions([]);
         setRenewalDrafts({});
         setSelectedLoanOffers([]);
@@ -300,6 +306,7 @@ export default function CampaignApp() {
         setSession(restored.value.session);
         setActiveView('command');
         setSelected([]);
+        setSelectedExpediteOrders([]);
         setSelectedTurnaroundActions([]);
         setRenewalDrafts({});
         setSelectedLoanOffers([]);
@@ -337,8 +344,8 @@ export default function CampaignApp() {
   const operating = currentReport.companies.find((item) => item.companyId === 'nodeworks')?.operations;
   const active = activeProjectIds(state);
   const selectedDefinitions = COMPUTE_BOTTLENECK_INITIATIVES.filter((item) => selected.includes(item.id));
-  const leadershipSelected = selectedDefinitions.reduce((sum, item) => sum + item.leadershipCost, 0);
-  const cashSelected = selectedDefinitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
+  const leadershipSelected = selectedDefinitions.reduce((sum, item) => sum + item.leadershipCost, 0) + selectedExpediteOrders.length * EXPEDITE_LEADERSHIP;
+  const cashSelected = selectedDefinitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + selectedExpediteOrders.length * EXPEDITE_COST_CENTS;
   const leadershipAvailable = state.holding.leadershipCapacityPerQuarter;
   const remainingLeadership = Math.max(0, leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length);
   const remainingCash = Math.max(0, holdingCash - cashSelected);
@@ -420,6 +427,7 @@ export default function CampaignApp() {
     }
     setReport(null);
     setSelected([]);
+    setSelectedExpediteOrders([]);
     setSelectedTurnaroundActions([]);
     setIssues([]);
     setRevision((value) => value + 1);
@@ -428,6 +436,7 @@ export default function CampaignApp() {
   const resolveQuarter = () => {
     const result = session.advance({
       launchInitiatives: selected,
+      expediteEquipmentOrderIds: selectedExpediteOrders,
       turnaroundActions: selectedTurnaroundActions.map((actionId) => ({ companyId: 'nodeworks', actionId })),
       contractRenewals: renewalCommands,
       acceptLoanOffers: selectedLoanOffers.map((offerId) => ({ offerId })),
@@ -440,6 +449,7 @@ export default function CampaignApp() {
     setReport(result.report);
     setActiveView('command');
     setSelected([]);
+    setSelectedExpediteOrders([]);
     setSelectedTurnaroundActions([]);
     setRenewalDrafts({});
     setSelectedLoanOffers([]);
@@ -496,7 +506,7 @@ export default function CampaignApp() {
       {showStorage && storagePanel}
       <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("MARKET INTELLIGENCE")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
       </> : activeView === 'strategy' ? <>
-      {company?.status === 'liquidated' ? <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has been liquidated. The subsidiary's assets and remaining creditor claims have been resolved through the administration waterfall. Post-insolvency group operations are not yet part of this campaign.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} onToggle={toggle} onResolve={resolveQuarter} />}
+      {company?.status === 'liquidated' ? <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has been liquidated. The subsidiary's assets and remaining creditor claims have been resolved through the administration waterfall. Post-insolvency group operations are not yet part of this campaign.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} onToggle={toggle} onResolve={resolveQuarter} />}
       {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
       <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("STRATEGIC PLANNING")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
@@ -514,6 +524,7 @@ export default function CampaignApp() {
       {showStorage && storagePanel}
 
       {report && <QuarterReportPanel report={report} state={state} />}
+      <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
       <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters}
         onOpenStrategy={() => setActiveView('strategy')} onOpenMarkets={() => setActiveView('markets')} />
       {company?.status === 'liquidated' && <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has ceased operations. The liquidation ledger is final; quarter progression is disabled because post-insolvency group play is not yet implemented.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section>}
