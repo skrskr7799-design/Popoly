@@ -1,3 +1,4 @@
+import { validateCampaignIdentity } from '../campaign/identity';
 import { validateProjectRisks } from '../systems/projectRisk';
 import { validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
 import { validateQuantaProjects } from '../systems/quantaForge';
@@ -568,6 +569,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state));
   return issues;
 }
