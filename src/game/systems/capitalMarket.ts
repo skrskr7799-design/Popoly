@@ -32,7 +32,7 @@ function transfer(s:GameState,source:'fund'|'player',fromId:string,toId:string,p
  * has not risen more than 10% and keeps a real cash reserve. */
 export function advanceCapitalMarket(s:GameState):GameState{
  if(!s.groupManagementEnabled||!s.acquisitionMarket||!active(s)||s.quarter<10||tenderLive(s)||s.competitiveTender?.closedQuarter===s.quarter)return s;
- if(!s.capitalMarket&&!s.campaignIdentity)return s;
+ if(!s.capitalMarket&&(!s.campaignIdentity||s.acquisitionMarket.history.some(t=>t.quarter===s.quarter)))return s;
  if(s.capitalMarket&&equityQuote(s)?.quarter===s.quarter)return s;
  const next=structuredClone(s),q=quote(s),previous=equityQuote(s);
  if(!next.capitalMarket){
@@ -83,13 +83,18 @@ export function validateCapitalMarket(s:GameState):ValidationIssue[]{
  if(!isCapitalMarket(m)||!s.groupManagementEnabled||!s.acquisitionMarket||!org(s,ATLAS_ID)||m.openedQuarter<s.acquisitionMarket.introducedQuarter||m.openedQuarter>s.quarter||m.quotes[0]?.quarter!==m.openedQuarter||tenderLive(s)||(s.competitiveTender?.closedQuarter??0)>=m.openedQuarter)return bad();
  let previous=0;for(const q of m.quotes){if(q.quarter<=previous||q.quarter>s.quarter)return bad();previous=q.quarter;}
  if(active(s)&&previous!==s.quarter)return bad();
- const holding=s.holding.organizationId,seen=new Set<string>();let last=0,player=false;
+ const holding=s.holding.organizationId,seen=new Set<string>();let last=0,player=false,fundShares=0;
  for(const t of m.trades){
   const q=m.quotes.find(q=>q.quarter===t.quarter);
   if(!q||t.quarter<last||seen.has(t.quarter+':'+t.marketTrade)||!org(s,t.fromId)||!org(s,t.toId))return bad();
   if(t.quarter!==last)player=false;
-  if(t.marketTrade==='fund'){if(player||t.fromId!==VELA_INVESTOR||t.toId!==ATLAS_ID||t.costCents!==q.bidCents*MARKET_BLOCK)return bad();}
+  if(t.marketTrade==='fund'){
+    const previousQuote=m.quotes.find((_,i)=>m.quotes[i+1]?.quarter===q.quarter);
+    if(player||fundShares>=300_000||(previousQuote&&q.referenceCents*100>previousQuote.referenceCents*110)||t.fromId!==VELA_INVESTOR||t.toId!==ATLAS_ID||t.costCents!==q.bidCents*MARKET_BLOCK)return bad();
+  }
   else{player=true;if(!((t.fromId===ATLAS_ID&&t.toId===holding&&t.costCents===q.askCents*MARKET_BLOCK)||(t.fromId===holding&&t.toId===ATLAS_ID&&t.costCents===q.bidCents*MARKET_BLOCK)))return bad();}
+  fundShares+=(t.toId===ATLAS_ID?t.shares:0)-(t.fromId===ATLAS_ID?t.shares:0);
+  if(fundShares<0||fundShares>500_000)return bad();
   seen.add(t.quarter+':'+t.marketTrade);last=t.quarter;
  }
  return [];
