@@ -82,3 +82,39 @@ test('mobile: Russian navigation, turn review, no accidental advance and usable 
   await page.getByRole('button', { name: 'Вернуться к управлению' }).click();
   await expect(page.getByTestId('mobile-nav-command')).toHaveAttribute('aria-current', 'page');
 });
+
+
+test('monthly world dilemma: selected response survives reload and appears in chronicle', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  let observed = false;
+  for (let quarter = 1; quarter <= 8; quarter++) {
+    await page.getByTestId('review-turn').click();
+    await page.getByTestId('confirm-turn').click();
+    await page.getByTestId('advance-month').click();
+    await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
+    const event = page.getByTestId('monthly-dilemma');
+    if (await event.count()) {
+      const title = await event.locator('h3').innerText();
+      const selected = event.getByRole('button', { name: 'Choose response', exact: true }).first();
+      await selected.click();
+      await expect(event.getByText('Response locked', { exact: true })).toBeVisible();
+      await page.getByTestId('campaign-save').click();
+      await expect(page.getByText('Campaign snapshot saved locally.', { exact: true })).toBeVisible();
+      await page.getByTestId('campaign-archive').click();
+      await page.getByRole('button', { name: 'Reload', exact: true }).click();
+      await expect(page.getByTestId('pulse-month')).toHaveAttribute('data-month', '2');
+      await expect(page.getByTestId('monthly-dilemma').getByText('Response locked', { exact: true })).toBeVisible();
+      await page.getByTestId('advance-month').click();
+      await page.getByTestId('advance-month').click();
+      await page.getByTestId('nav-events').click();
+      await expect(page.locator('#event-chronicle')).toContainText(title);
+      observed = true;
+      break;
+    }
+    await page.getByTestId('advance-month').click();
+    await page.getByTestId('advance-month').click();
+    await expect(page.getByText('The world has moved', { exact: true })).toBeVisible();
+  }
+  expect(observed, 'At least one authored dilemma in the guided opening for seed 2035').toBe(true);
+});
