@@ -363,6 +363,7 @@ export class CampaignSession {
         message: 'Reorganization requires non-distressed operations, cleared trade payables and debt arrears, and no active debt default or covenant breach.',
       };
     }
+    if(this.stateValue.groupManagementEnabled&&!controlsCompany(this.stateValue,administrationCase.entityId))return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     const result = completeReorganization(this.stateValue, caseId);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
@@ -395,6 +396,8 @@ export class CampaignSession {
   /** Execute the final creditor waterfall and close an active administration case. */
   liquidateAdministration(caseId: string): AdministrationTransitionResult {
     if (this.pulseValue) return { ok: false, code: 'pulse.plan_locked', message: 'Complete the active monthly plan before changing administration.' };
+    const target=this.stateValue.administrationCases?.find(row=>row.id===caseId)?.entityId;
+    if(this.stateValue.groupManagementEnabled&&target&&!controlsCompany(this.stateValue,target))return {ok:false,code:'group.authority',message:'This subsidiary decision requires current voting control and an operating company.'};
     const result = executeLiquidation(this.stateValue, caseId);
     if (!result.ok) return result;
     const issues = validateGameState(result.state);
