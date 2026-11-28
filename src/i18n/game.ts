@@ -835,3 +835,34 @@ Object.assign(ru, {
   "Prepare renewal proposal": "Подготовить предложение о продлении",
   "Awaiting review": "Ожидает проверки",
 });
+
+Object.assign(ru, {
+  "Decisions requiring attention": "Решения, требующие внимания",
+  "COMMERCIAL OPPORTUNITIES": "КОММЕРЧЕСКИЕ ВОЗМОЖНОСТИ",
+  "Last quarter to negotiate": "Последний квартал для переговоров",
+  "Nominal quarterly contract value": "Стоимость контракта за квартал",
+  "At full delivery before service credits; not a revenue forecast.": "При полном объёме поставки, до компенсаций за качество; не прогноз выручки.",
+  "Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.": "Согласуйте цену, объём и срок или позвольте договору истечь. Клиент может выбрать другого поставщика.",
+  "Review renewal terms": "Перейти к условиям продления",
+});
+
+Object.assign(ru, {
+  "CAPACITY TRADE-OFF": "ЭФФЕКТ И ОГРАНИЧЕНИЯ",
+  "Physical ceiling": "Физический предел",
+  "Remaining constraints": "Оставшиеся ограничения",
+  "Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.": "Условная оценка при завершении выбранных проектов и неизменных условиях. Без учёта текущих проектов, ограничений кредиторов и будущих изменений рынка.",
+  "This plan does not raise the physical ceiling. Other constraints may need investment.": "Этот план не увеличивает физический предел. Возможно, нужны инвестиции в другие направления.",
+  "NEGOTIATION OUTCOMES": "ИТОГИ ПЕРЕГОВОРОВ",
+  "Quarter review": "Итоги квартала",
+  "Customer counterprice": "Встречная цена клиента",
+  "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.": "Пока окно продления открыто, можно отправить новое предложение. Его принятие не гарантировано.",
+  "The previous renewal window is no longer open.": "Прежнее окно продления больше не открыто.",
+});
+
+Object.assign(ru, {
+  "Asterion declined the proposed guaranteed volume because it does not secure enough strategic capacity.": "Asterion отклонила предложенный гарантированный объём: он не обеспечивает необходимой стратегической мощности.",
+  "Asterion selected a credible competing proposal with sufficient available capacity. The rival price remains confidential.": "Asterion выбрала конкурентное предложение с достаточной доступной мощностью. Цена конкурента остаётся конфиденциальной.",
+  "Asterion renewed the service agreement. Revised price, guaranteed volume and term begin next quarter.": "Asterion продлила договор. Новая цена, гарантированный объём и срок действуют со следующего квартала.",
+  "Asterion returned a lower counterprice for the proposed renewal.": "Asterion предложила более низкую встречную цену за продление договора.",
+  "Asterion rejected the renewal as commercially uncompetitive.": "Asterion отклонила продление: предложение коммерчески неконкурентоспособно.",
+});

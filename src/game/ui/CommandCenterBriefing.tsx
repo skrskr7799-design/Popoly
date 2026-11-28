@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { GameState } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
+import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { formatMoney, formatQuarter } from './format';
 
 const OPENING_QUARTERS = 8;
@@ -39,6 +40,7 @@ export function CommandCenterBriefing({
   onOpenStrategy: () => void;
   onOpenMarkets: () => void;
 }) {
+  const opportunities = getRenewalOpportunities(state).filter((item) => item.companyId === 'nodeworks');
   const company = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   const market = state.regionalMarkets[0];
   const operations = report.companies.find((item) => item.companyId === 'nodeworks')?.operations;
@@ -90,6 +92,23 @@ export function CommandCenterBriefing({
         <span className="pop-command-quarter"><CalendarDays size={14} /> {formatQuarter(state.quarter)}</span>
       </div>
 
+      {opportunities.length > 0 && <section className="pop-panel pop-contract-panel" aria-label={gameText('Decisions requiring attention')}>
+        <div className="pop-section-title"><div><span className="pop-eyebrow">{gameText('COMMERCIAL OPPORTUNITIES')}</span><h2>{gameText('Decisions requiring attention')}</h2></div></div>
+        <div className="pop-contract-list">
+          {opportunities.map((opportunity) => <article className="pop-contract" key={opportunity.contractId}>
+            <div className="pop-contract-heading"><div><strong>{state.organizations.find((item) => item.id === opportunity.customerId)?.name ?? opportunity.customerId}</strong><small>{opportunity.contractId}</small></div>
+              <span className="pop-pill pop-pill-warn">{gameText(opportunity.quartersUntilExpiry === 0 ? 'Last quarter to negotiate' : 'Renewal window')}</span></div>
+            <div className="pop-contract-metrics">
+              <span><small>{gameText('Term end')}</small><strong>{formatQuarter(opportunity.expiresQuarter)}</strong></span>
+              <span><small>{gameText('Workload')}</small><strong>{opportunity.workloadMW.toFixed(1)} MW</strong></span>
+              <span><small>{gameText('Nominal quarterly contract value')}</small><strong>{formatMoney(opportunity.nominalQuarterlyRevenueCents)}</strong></span>
+            </div>
+            <p className="pop-muted">{gameText('At full delivery before service credits; not a revenue forecast.')}</p>
+            <p>{gameText('Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.')}</p>
+            <a href={`#contract-${opportunity.contractId}`} className="pop-primary">{gameText('Review renewal terms')} <ArrowRight size={14} /></a>
+          </article>)}
+        </div>
+      </section>}
       <div className="pop-command-briefing-grid">
         <article className={`pop-command-situation ${defaultedDebts > 0 ? 'is-critical' : arrears > 0 ? 'is-warning' : ''}`}>
           <div className="pop-command-situation-top">
