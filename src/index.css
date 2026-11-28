@@ -1804,3 +1804,6 @@ body,.pop-app { background:var(--pop-color-canvas); color:var(--pop-color-text);
 .pop-identity-history .pop-section-title { flex-wrap:wrap; gap:10px; }
 .pop-identity-quarter { display:grid; gap:8px; border-top:1px solid #344758; padding:12px 0; }
 @media(max-width:640px){ .pop-identity-profile { padding:10px; } .pop-identity-goals,.pop-identity-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .pop-identity-goal,.pop-identity-metrics>div { padding:8px; } .pop-identity-goal strong { font-size:13px; } }
+
+.pop-ownership-bar { display:flex; height:12px; border-radius:5px; overflow:hidden; background:#243745; }
+.pop-identity-goal button { white-space:normal; overflow-wrap:anywhere; }
