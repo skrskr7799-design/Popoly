@@ -414,3 +414,35 @@ test('technology research: funded external adoption and persistent efficiency',a
  await expect(page.getByTestId('technology-nodeworks-reduction')).toHaveText('8.0%');
  await expect(page.getByTestId('external-technology-installed')).toBeVisible();
 });
+
+
+test('resource economy: shared factory funding and commissioned supplier capacity',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await start(page);
+ for(let q=1;q<=4;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('resource-economy')).toBeVisible();
+ await expect(page.getByTestId('resource-factory-pool')).toHaveText('10 MW-eq');
+ await page.getByTestId('review-factory-investment').click();
+ await expect(page.getByTestId('factory-investment-preview')).toBeVisible();
+ await page.getByTestId('confirm-factory-investment').click();
+ await expect(page.getByTestId('factory-investment-status')).toHaveText('Factory expansion under construction');
+ for(let q=5;q<=6;q++){
+   await page.getByTestId('review-turn').click();
+   await page.getByTestId('confirm-turn').click();
+   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ }
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('resource-factory-pool')).toHaveText('12 MW-eq');
+ await expect(page.getByTestId('factory-investment-status')).toHaveText('Factory expansion completed');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('resource-factory-pool')).toHaveText('12 MW-eq');
+});
