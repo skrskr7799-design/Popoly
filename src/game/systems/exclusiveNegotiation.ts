@@ -126,9 +126,18 @@ export function validateExclusiveNegotiation(state: GameState): ValidationIssue[
   const invalid = () => [{ code:'exclusive.invalid', message:'Exclusive agreement or negotiation is invalid.' }];
   if (state.negotiationProgramEnabled !== undefined && state.negotiationProgramEnabled !== true) return invalid();
   const offer = state.exclusiveOffer, agreement = state.exclusiveAgreement;
-  if (!offer && !agreement) return [];
-  if (!state.negotiationProgramEnabled || (offer && agreement) || !contract(state)) return invalid();
   const history = state.dilemmaHistory ?? [];
+  const existingContract = contract(state);
+  if (!offer && !agreement) {
+    if (existingContract && history.some((row) => {
+      const decision = row?.exclusiveDecision;
+      if (!isExclusiveDecision(decision)) return false;
+      return decision.outcome === 'accepted' ? row.quarter < state.quarter && state.quarter <= row.quarter + EXCLUSIVE_PACKAGES[decision.packageId].term :
+        decision.outcome === 'counter-issued' && row.quarter + 1 === state.quarter;
+    })) return invalid();
+    return [];
+  }
+  if (!state.negotiationProgramEnabled || (offer && agreement) || !existingContract) return invalid();
   if (offer && (!isExclusiveOffer(offer) || offer.quarter !== state.quarter ||
     (offer.round === 2 ? !['balanced','strict'].includes(offer.packageId) : offer.packageId !== 'short') ||
     offer.priceCents !== priceFor(offer.basePriceCents, offer.packageId) || contract(state)?.priceCentsPerMWQuarter !== offer.basePriceCents ||
