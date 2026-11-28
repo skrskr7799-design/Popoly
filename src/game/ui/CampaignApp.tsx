@@ -180,6 +180,8 @@ export default function CampaignApp() {
     const next = CampaignSession.start({ seed: 2035, repository: campaignRepository });
     setSession(next);
     setActiveView('command');
+    setReviewMode('plan');
+    setNavigationTarget('campaign-view-title');
     setSelected([]);
     setSelectedExpediteOrders([]);
     setSelectedProcurement(null);
@@ -238,6 +240,8 @@ export default function CampaignApp() {
       else {
         setSession(result.value.session);
         setActiveView('command');
+        setReviewMode('plan');
+        setNavigationTarget('campaign-view-title');
         setSelected([]);
         setSelectedExpediteOrders([]);
         setSelectedProcurement(null);
@@ -300,6 +304,8 @@ export default function CampaignApp() {
       } else {
         setSession(restored.value.session);
         setActiveView('command');
+        setReviewMode('plan');
+        setNavigationTarget('campaign-view-title');
         setSelected([]);
         setSelectedExpediteOrders([]);
         setSelectedProcurement(null);
@@ -392,6 +398,9 @@ export default function CampaignApp() {
       return;
     }
     setReport(null);
+    setSelectedProcurement(null);
+    setSelectedExpediteOrders([]);
+    setSelected([]);
     setIssues([]);
     setRevision((value) => value + 1);
   };
