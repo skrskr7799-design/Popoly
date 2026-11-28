@@ -835,3 +835,13 @@ Object.assign(ru, {
   "Prepare renewal proposal": "Подготовить предложение о продлении",
   "Awaiting review": "Ожидает проверки",
 });
+
+Object.assign(ru, {
+  "Decisions requiring attention": "Решения, требующие внимания",
+  "COMMERCIAL OPPORTUNITIES": "КОММЕРЧЕСКИЕ ВОЗМОЖНОСТИ",
+  "Last quarter to negotiate": "Последний квартал для переговоров",
+  "Nominal quarterly contract value": "Стоимость контракта за квартал",
+  "At full delivery before service credits; not a revenue forecast.": "При полном объёме поставки, до компенсаций за качество; не прогноз выручки.",
+  "Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.": "Согласуйте цену, объём и срок или позвольте договору истечь. Клиент может выбрать другого поставщика.",
+  "Review renewal terms": "Перейти к условиям продления",
+});
