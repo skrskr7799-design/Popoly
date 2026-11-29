@@ -119,3 +119,36 @@ export function calculateOperatingQuarter(
     operatingCashContributionCents,
   };
 }
+
+/** Blend normal and disrupted service periods before billing. Fixed non-energy
+ * quarterly costs are charged once; service credits are calculated separately
+ * at each period's actual reliability, not at averaged reliability. */
+export function calculateInterruptedQuarter(
+ normal:OperatingCompanyState, impaired:OperatingCompanyState, market:RegionalMarketState,
+ weeks:number, fixedContract?:FixedPowerContract, energyMultiplier=1,
+):OperatingQuarterResult{
+ const w=weeks/13;
+ const a=calculateOperatingQuarter(normal,market,fixedContract,energyMultiplier);
+ const b=calculateOperatingQuarter(impaired,market,fixedContract,energyMultiplier);
+ const average=(x:number,y:number)=>x*(1-w)+y*w;
+ const fulfilledContracts=a.fulfilledContracts.map(x=>{
+  const y=b.fulfilledContracts.find(c=>c.contractId===x.contractId)!;
+  const gross=Math.round(average(x.revenueCents+x.serviceCreditCents,y.revenueCents+y.serviceCreditCents));
+  const credits=Math.min(gross,Math.round(average(x.serviceCreditCents,y.serviceCreditCents)));
+  return {contractId:x.contractId,deliveredMW:average(x.deliveredMW,y.deliveredMW),revenueCents:moneyFromCents(gross-credits),serviceCreditCents:moneyFromCents(credits)};
+ });
+ const deliveredWorkloadMW=average(a.deliveredWorkloadMW,b.deliveredWorkloadMW);
+ const revenueCents=moneyFromCents(fulfilledContracts.reduce((n,c)=>n+c.revenueCents,0));
+ const serviceCreditCents=moneyFromCents(fulfilledContracts.reduce((n,c)=>n+c.serviceCreditCents,0));
+ const baselineEnergyMWh=deliveredWorkloadMW*market.quarterHours;
+ const energyConsumedMWh=baselineEnergyMWh*energyMultiplier;
+ const fixedEnergySettlement=fixedContract?energyInvoice(market.referenceEnergyPriceCentsPerMWh,market.quarterHours,energyConsumedMWh,fixedContract):undefined;
+ const energyCostCents=moneyFromCents(fixedEnergySettlement?.actualCostCents??Math.round(energyConsumedMWh*market.referenceEnergyPriceCentsPerMWh));
+ const nonEnergyOperatingCostCents=a.nonEnergyOperatingCostCents;
+ const totalOperatingCostCents=addMoney(energyCostCents,nonEnergyOperatingCostCents);
+ return {effectiveCapacityMW:average(a.effectiveCapacityMW,b.effectiveCapacityMW),deliveredWorkloadMW,energyConsumedMWh,
+  fulfilledContracts,revenueCents,serviceCreditCents,grossRevenueCents:addMoney(revenueCents,serviceCreditCents),energyCostCents,nonEnergyOperatingCostCents,totalOperatingCostCents,
+  operatingCashContributionCents:moneyFromCents(revenueCents-totalOperatingCostCents),
+  ...(fixedEnergySettlement?{fixedEnergySettlement}:{}),
+  ...(energyMultiplier===1?{}:{technologyEnergySavingsCents:moneyFromCents(energyInvoice(market.referenceEnergyPriceCentsPerMWh,market.quarterHours,baselineEnergyMWh,fixedContract).actualCostCents-energyCostCents)})};
+}

@@ -47,3 +47,7 @@ News is a distinct public-information layer with six fictional outlets (Regional
 ## Delivery discipline
 
 Separate work branches and PRs per stage, exact-head CI before stacking. No direct merge to main without owner approval. Version simulation/save changes with fixtures and migration tests; never silently reconstruct missing history. Preserve 444-engine-test / 49-browser-test baseline as regression floor, augment with scenario and multi-seed tests. Verify npm ci, dependency audit, artifact pack, build budgets, Docker smoke, real device and visual review. Treat user server feedback as acceptance evidence. Main remains playable during F8 development.
+
+## Future expansion — Shadow Side of Business
+
+Owner approved a separate future design programme covering fictional informal influence, corporate ethics, private consequences and evidence-linked investigations across institutions and companies. See [Shadow Side of Business](SHADOW_SIDE_OF_BUSINESS.md). No shadow mechanics are part of current F8 delivery; return after F8 with a separately approved implementation plan.

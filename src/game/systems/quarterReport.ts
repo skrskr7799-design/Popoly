@@ -3,7 +3,8 @@ import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
 import { energyEfficiency } from './technologyResearch';
 import { fixedPowerContract } from './energyMarket';
 import type { GameState, MoneyCents, OperatingPayable } from '../domain/types';
-import { calculateOperatingQuarter, type OperatingQuarterResult } from './economy';
+import { calculateOperatingQuarter, calculateInterruptedQuarter, type OperatingQuarterResult } from './economy';
+import { impairedCompany, type OutageResponse, type OutageOutcome } from './outageModel';
 import { calculateScenarioDebtService, calculateEntityCashBridge, type EntityCashBridge } from './finance';
 import { moneyFromCents } from '../domain/money';
 import { applyOperatingCreditorPressure, type OperatingCreditorPressure } from './operatingPayables';
@@ -178,13 +179,15 @@ export interface QuarterReport {
  * or advance time; the authoritative quarter transition will consume commands
  * and actor decisions before committing a new state.
  */
-export function buildQuarterReport(state: GameState): QuarterReport {
+export function buildQuarterReport(state: GameState, outage?: {response:OutageResponse; outcome:OutageOutcome}): QuarterReport {
   const debtService = calculateScenarioDebtService(state);
   const companies = state.operatingCompanies.map((company) => {
     const market = state.regionalMarkets[0];
     if (!market) throw new Error('Scenario has no regional market for operating company.');
     const pressureResult = applyOperatingCreditorPressure(company, state.operatingPayables ?? [], state.quarter);
-    const operations = calculateOperatingQuarter(applyCyberPressure(state,pressureResult.company), market, fixedPowerContract(state,company.organizationId), energyEfficiency(state,company.organizationId));
+    const normal=applyCyberPressure(state,pressureResult.company);
+    const fixed=fixedPowerContract(state,company.organizationId), efficiency=energyEfficiency(state,company.organizationId);
+    const operations = outage&&company.organizationId==='nodeworks' ? calculateInterruptedQuarter(normal,impairedCompany(normal,outage.response,outage.outcome.reservedMW),market,outage.outcome.weeks,fixed,efficiency) : calculateOperatingQuarter(normal,market,fixed,efficiency);
     const organization = state.organizations.find((item) => item.id === company.organizationId);
     if (!organization) throw new Error(`Missing organization: ${company.organizationId}`);
     return {

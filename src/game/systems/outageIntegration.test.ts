@@ -1,0 +1,133 @@
+import {describe,it,expect} from 'vitest';
+import {initializeGame} from '../engine/initialize';
+import {advanceQuarter,validateCommands} from '../engine/advanceQuarter';
+import {getDilemma,dilemmaCost,validateDilemmaHistory,dilemmaOperatingState} from './dilemmas';
+import {decisionPreview} from './dilemmaPreview';
+import {outageDuration,outageQuote,isOutageOutcome} from './outageModel';
+import {inspectionContext} from './inspectionContext';
+import {validateGameState} from '../domain/invariants';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
+import {loadCampaignSave} from '../persistence/load';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
+import {moneyFromCents} from '../domain/money';
+import type {GameState} from '../domain/types';
+
+function fixture(){
+ for(let seed=1;seed<=500;seed++){
+  const state=initializeGame(seed);state.quarter=2;state.eventRulesVersion=1;
+  const event=getDilemma(state);
+  if(event?.family==='substation-outage'&&event.choices.some(c=>c.id==='reserve'))return {state,event};
+ }
+ throw Error('Missing bounded outage fixture');
+}
+const resolve=(state:GameState,choiceId:string)=>{
+ const event=getDilemma(state)!;
+ const result=advanceQuarter(state,{dilemmaResponse:{eventId:event.id,choiceId}});
+ if(!result.ok)throw Error(JSON.stringify(result.issues));
+ return result;
+};
+const ops=(result:ReturnType<typeof resolve>)=>result.report.companies.find(c=>c.companyId==='nodeworks')!.operations;
+const metadata={campaignId:'f8b-outage',createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'};
+const compatibility={isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true};
+
+describe('F8B bounded outage integration',()=>{
+ it('settles actual rental cost once within the public quote and does not grant permanent grid capacity',()=>{
+  const {state,event}=fixture(),before=structuredClone(state);
+  const response={eventId:event.id,choiceId:'reserve'};
+  const maximum=dilemmaCost(state,{dilemmaResponse:response}).capital;
+  const preview=decisionPreview(state,event,'reserve');
+  if(preview?.kind!=='outage')throw Error('Missing public forecast');
+  const result=resolve(state,'reserve'),outcome=result.report.dilemmaOutcome!;
+  expect(isOutageOutcome(outcome.outage)).toBe(true);
+  expect(outcome.outage!.weeks).toBe(outageDuration(state.seed,state.quarter,event.targetId));
+  expect(outcome.costCents).toBe(outcome.outage!.actualCostCents);
+  expect(outcome.costCents).toBeLessThanOrEqual(maximum);
+  expect(maximum).toBe(preview.maxCostCents);
+  expect(outcome.costCents).toBeGreaterThanOrEqual(preview.minCostCents);
+  expect(ops(result).deliveredWorkloadMW).toBeGreaterThanOrEqual(preview.minDeliveredMW-1e-8);
+  expect(ops(result).deliveredWorkloadMW).toBeLessThanOrEqual(preview.maxDeliveredMW+1e-8);
+  expect(result.report.projectCashCommitmentCents).toBe(outcome.costCents);
+  expect(result.state.operatingCompanies[0]!.capacity.gridAllocationMW).toBe(state.operatingCompanies[0]!.capacity.gridAllocationMW);
+  expect(validateGameState(result.state)).toEqual([]);
+  expect(resolve(state,'reserve')).toEqual(result);
+  expect(state).toEqual(before);
+ });
+ it('keeps the emergency pool distinct from firm-power headroom and refuses unavailable reserve',()=>{
+  const {state,event}=fixture(),market=state.regionalMarkets[0]!;
+  expect(outageQuote(state,'reserve')!.reserveAvailableMW).toBeLessThanOrEqual(market.availablePowerMW-market.committedPowerMW-market.immediateFirmPowerHeadroomMW);
+  market.committedPowerMW=market.availablePowerMW-market.immediateFirmPowerHeadroomMW;
+  expect(outageQuote(state,'reserve')!.reservedMW).toBe(0);
+  expect(getDilemma(state)?.choices.some(c=>c.id==='reserve')).toBe(false);
+  expect(advanceQuarter(state,{dilemmaResponse:{eventId:event.id,choiceId:'reserve'}}).ok).toBe(false);
+ });
+ it('keeps the hidden duration out of forecasts and bills actual service and credits consistently',()=>{
+  const {state,event}=fixture();
+  for(const choice of ['reserve','curtail','wait']){
+   const preview=decisionPreview(state,event,choice);
+   expect(preview?.kind).toBe('outage');
+   expect(preview).not.toHaveProperty('weeks');
+   const result=resolve(state,choice),o=ops(result);
+   expect(o.grossRevenueCents).toBe(o.revenueCents+o.serviceCreditCents);
+   expect(o.operatingCashContributionCents).toBe(o.revenueCents-o.totalOperatingCostCents);
+   expect(o.fulfilledContracts.reduce((s,c)=>s+c.revenueCents,0)).toBe(o.revenueCents);
+  }
+  expect(ops(resolve(state,'reserve')).deliveredWorkloadMW).toBeGreaterThanOrEqual(ops(resolve(state,'curtail')).deliveredWorkloadMW);
+ });
+ it('links a legitimate inspection to the actual outage and applies the derived penalty only to the reporting overlay',()=>{
+  const {state}=fixture(),wait=resolve(state,'wait');
+  const event=getDilemma(wait.state)!;
+  expect(event.family).toBe('grid-inspection');
+  const context=inspectionContext(wait.state)!;
+  expect(context.incidentWeeks).toBe(wait.report.dilemmaOutcome!.outage!.weeks);
+  expect(context.penaltyBps).toBe(context.severe?100:50);
+  const adjusted=dilemmaOperatingState(wait.state,wait.state,{eventId:event.id,choiceId:'defer'});
+  expect(adjusted.operatingCompanies[0]!.capacity.reliability).toBeCloseTo(wait.state.operatingCompanies[0]!.capacity.reliability-context.penaltyBps/10000);
+  const repaired=resolve(wait.state,'repair'),deferred=resolve(wait.state,'defer');
+  expect(repaired.report.dilemmaOutcome!.parentEventId).toBe(wait.report.dilemmaOutcome!.eventId);
+  expect(validateDilemmaHistory(deferred.state)).toEqual([]);
+ });
+ it('checks the maximum quote before committing and preserves explicit campaign opt-in',()=>{
+  const {state,event}=fixture();
+  const commands={dilemmaResponse:{eventId:event.id,choiceId:'reserve'}};
+  const maximum=dilemmaCost(state,commands).capital;
+  state.organizations.find(o=>o.id===state.holding.organizationId)!.cashCents=moneyFromCents(maximum-1);
+  expect(validateCommands(state,commands).some(i=>i.code==='command.insufficient_holding_cash')).toBe(true);
+  expect(CampaignSession.start({seed:2035}).state.eventRulesVersion).toBeUndefined();
+  expect(CampaignSession.start({seed:2035,eventRulesVersion:1}).state.eventRulesVersion).toBe(1);
+ });
+ it('distinguishes prior repairs and repeated deferrals without waiving severe conditions',()=>{
+  const {state}=fixture(),after=resolve(state,'wait').state;
+  const current=after.dilemmaHistory![0]!;
+  // Synthetic history fixture tests the terms function independently of reachability.
+  const scenario=(weeks:number,choiceId:'repair'|'defer')=>inspectionContext({...after,quarter:12,dilemmaHistory:[
+   {eventId:'grid-inspection:q5:nodeworks',family:'grid-inspection',quarter:5,targetId:'nodeworks',choiceId,costCents:choiceId==='repair'?18_000_000:0,leadership:choiceId==='repair'?1:0},
+   {...current,quarter:11,outage:{...current.outage!,weeks}},
+  ]})!;
+  expect(scenario(3,'repair').penaltyBps).toBe(25);
+  expect(scenario(3,'defer').penaltyBps).toBe(100);
+  expect(scenario(6,'repair').penaltyBps).toBe(100);
+  expect(scenario(6,'defer').penaltyBps).toBe(150);
+ });
+ it('round-trips versioned history and rejects forged duration and downgrade; classic campaigns stay classic',async()=>{
+  const {state}=fixture(),next=resolve(state,'reserve').state;
+  const save=await createCampaignSave(next,{...metadata,simulationVersion:CAMPAIGN_SIMULATION_VERSION});
+  if(!save.ok)throw Error(save.error.message);
+  const loaded=await loadCampaignSave(serializeCampaignSave(save.value),compatibility);
+  if(!loaded.ok)throw Error(loaded.error.message);
+  expect(loaded.value.state).toEqual(next);
+  expect((await createCampaignSave(next,{...metadata,simulationVersion:'0.36.0'})).ok).toBe(false);
+  const forged=structuredClone(next);
+  forged.dilemmaHistory![0]!.outage!.weeks=1;
+  expect(validateDilemmaHistory(forged)).not.toEqual([]);
+  const classic=structuredClone(state);delete classic.eventRulesVersion;
+  const legacy=resolve(classic,'reserve').state;
+  expect(legacy.dilemmaHistory![0]!.outage).toBeUndefined();
+  expect(legacy.dilemmaHistory![0]!.costCents).toBe(45_000_000);
+  const old=await createCampaignSave(legacy,{...metadata,simulationVersion:'0.36.0'});
+  if(!old.ok)throw Error(old.error.message);
+  const restored=await loadCampaignSave(serializeCampaignSave(old.value),compatibility);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.state.eventRulesVersion).toBeUndefined();
+  expect(restored.value.state.dilemmaHistory).toEqual(legacy.dilemmaHistory);
+ });
+});

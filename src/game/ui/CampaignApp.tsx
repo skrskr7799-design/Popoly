@@ -1,4 +1,3 @@
-import {WorldDesk,WorldNews} from './world/WorldDesk';
 import {SceneArt} from '../art/SceneArt';
 import {GameSidebar,GameNavigation,PopolyMark} from './shell/GameNavigation';
 import {GameHeader,ResourceRibbon} from './shell/GameHeader';
@@ -45,6 +44,8 @@ import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
+const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
+const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
 const MarketsOverview = lazy(()=>import('./MarketsOverview').then(m=>({default:m.MarketsOverview})));
 
@@ -68,8 +69,9 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
   </div>;
 }
 
-function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition) => void; onOpenArchive: () => void }) {
+function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition, boundedEvents: boolean) => void; onOpenArchive: () => void }) {
   const [ambition, setAmbition] = useState<Ambition>('scale');
+  const [boundedEvents,setBoundedEvents]=useState(false);
   return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
     <div className="pop-opening-mark"><PopolyMark/></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
@@ -79,7 +81,8 @@ function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambitio
       <span><Landmark size={16} /> {gameText("Meridian Group")}</span><span><Cpu size={16} /> {gameText("NodeWorks")}</span><span><Globe2 size={16} /> {gameText('North Region · 2035')}</span>
     </div>
     <AmbitionSelector value={ambition} onChange={setAmbition}/>
-    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={() => onStart(ambition)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    <label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid="bounded-events-opt-in" checked={boundedEvents} onChange={e=>setBoundedEvents(e.target.checked)}/><span>{gameText('Experimental event rules (F8B)')}</span></label>
+    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={() => onStart(ambition,boundedEvents)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
     <small className="pop-muted">{gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
@@ -206,8 +209,8 @@ export default function CampaignApp() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
-  const startCampaign = (ambition: Ambition) => {
-    const next = CampaignSession.start({ seed: 2035, ambition, repository: campaignRepository });
+  const startCampaign = (ambition: Ambition,boundedEvents: boolean) => {
+    const next = CampaignSession.start({ seed: 2035, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');

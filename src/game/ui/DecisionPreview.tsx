@@ -3,6 +3,12 @@ import {formatMW,formatMoney,formatEquipment,formatQuarter,formatPercent,formatT
 import type {DecisionPreview as Preview} from '../systems/dilemmaPreview';
 
 const labels={
+ duration:['Repair forecast','Прогноз ремонта'],
+ reserve:['Available emergency reserve','Доступный аварийный резерв'],
+ rented:['Reserved emergency power','Арендуемая мощность'],
+ contracted:['Contracted workload','Контрактная нагрузка'],
+ flexible:['Flexible workload','Гибкая нагрузка'],
+ cost:['Rental cost range','Диапазон расходов на аренду'],
  title:['Static decision estimate','Статическая оценка решения'],
  delivery:['Delivered workload','Обслуженная нагрузка'],
  delta:['Operating contribution change incl. decision cost','Изменение операционного потока с учётом цены решения'],
@@ -28,6 +34,7 @@ export function DecisionPreview({preview}:{preview:Preview}){
  const signed=(value:number)=>(value>0?'+':value<0?'−':'')+formatMoney(Math.abs(value));
  let rows:[keyof typeof labels,string][];
  switch(preview.kind){
+ case 'outage': rows=[['duration',locale==='ru'?'2–6 недель':'2–6 weeks'],['reserve',formatMW(preview.reserveAvailableMW)],['rented',formatMW(preview.reservedMW,2)],['contracted',formatMW(preview.contractedMW,2)],['flexible',formatMW(preview.flexibleMW,2)],['reliability',formatPercent(preview.reliability,2)],['cost',formatMoney(preview.minCostCents)+' – '+formatMoney(preview.maxCostCents)],['delivery',formatMW(preview.minDeliveredMW,2)+' – '+formatMW(preview.maxDeliveredMW,2)],['credits',formatMoney(preview.minCreditsCents)+' – '+formatMoney(preview.maxCreditsCents)],['shortfall',formatMW(preview.minShortfallMW,2)+' – '+formatMW(preview.maxShortfallMW,2)],['delta',signed(preview.minContributionCents)+' – '+signed(preview.maxContributionCents)]];break;
  case 'operations': rows=[['delivery',formatMW(preview.deliveredMW,2)],['delta',signed(preview.contributionDeltaCents)],['credits',formatMoney(preview.creditsCents)],['shortfall',formatMW(preview.contractedShortfallMW,2)]];break;
  case 'sla': rows=[['delivery',formatMW(preview.deliveredMW,2)],['reliability',formatPercent(preview.reliability,2)],['target',formatPercent(preview.target,2)],['gross',formatMoney(preview.grossCents)],['credits',formatMoney(preview.creditsCents)],['net',signed(preview.netDeltaCents)]];break;
  case 'exclusive': rows=[['price',formatMoney(preview.priceCents)+' / '+formatMoney(preview.basePriceCents)],['priority',formatMW(preview.priorityMW)],['term',formatTerm(preview.term)]];break;
