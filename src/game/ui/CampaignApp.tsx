@@ -162,7 +162,8 @@ export default function CampaignApp() {
     if (target) {
       target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (target.id === 'campaign-view-title') window.scrollTo({ top: 0, behavior: 'instant' });
+      else target.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     setNavigationTarget(null);
   }, [activeView, navigationTarget]);
