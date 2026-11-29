@@ -271,7 +271,7 @@ export function FinancePanel({
             <span><small>{gameText("Debt service due")}</small><strong>{formatMoney(service, true)}</strong></span>
             <span><small>{gameText("Scheduled principal")}</small><strong>{formatMoney(debt.scheduledPrincipalCentsPerQuarter ?? 0, true)}</strong></span>
           </div>
-          {debt.facilityLimitCents !== undefined && <div className="pop-facility-line"><span>Facility limit {formatMoney(debt.facilityLimitCents, true)}</span><strong>Undrawn {formatMoney(Math.max(0, debt.facilityLimitCents - debt.principalCents), true)}</strong></div>}
+          {debt.facilityLimitCents !== undefined && <div className="pop-facility-line"><span>{gameText("Facility limit")} {formatMoney(debt.facilityLimitCents, true)}</span><strong>{gameText("Undrawn")} {formatMoney(Math.max(0, debt.facilityLimitCents - debt.principalCents), true)}</strong></div>}
           {debt.covenantTerms && <div className="pop-covenant-line">
             <span>{gameText('DSCR minimum')} {debt.covenantTerms.minimumDebtServiceCoverage?.toFixed(2) ?? '—'}×</span>
             <span>{gameText('Leverage maximum')} {debt.covenantTerms.maximumDebtToAnnualCashFlow?.toFixed(2) ?? '—'}×</span>
@@ -290,7 +290,7 @@ export function FinancePanel({
       {state.lenders.map((lender) => {
         const organization = organizations.find((item) => item.id === lender.organizationId);
         return <div className="pop-lender-row" key={lender.organizationId}>
-          <div><strong>{organization?.name ?? lender.organizationId}</strong><small>{lender.riskAppetite} · minimum score {lender.minimumCreditScore} · max leverage {lender.maxLoanToAnnualCashFlow.toFixed(1)}×</small></div>
+          <div><strong>{organization?.name ?? lender.organizationId}</strong><small>{lender.riskAppetite} · {gameText("minimum score")} {lender.minimumCreditScore} · {gameText("max leverage")} {lender.maxLoanToAnnualCashFlow.toFixed(1)}×</small></div>
           <div><strong>{formatMoney(lender.availableCapacityCents, true)}</strong><small>{gameText("capacity available")}</small></div>
         </div>;
       })}
@@ -319,7 +319,7 @@ export function FinancePanel({
             <span>{gameText('DSCR')} ≥ {offer.covenantTerms?.minimumDebtServiceCoverage?.toFixed(2) ?? '—'}×</span>
             <span>{gameText('Leverage')} ≤ {offer.covenantTerms?.maximumDebtToAnnualCashFlow?.toFixed(1) ?? '—'}×</span>
             <span>{gameText(offer.crossDefaultClause ? 'Cross-default clause' : 'No cross-default clause')}</span>
-            {offer.collateralDescription && <span>Security: {offer.collateralDescription}</span>}
+            {offer.collateralDescription && <span>{gameText("Security:")} {offer.collateralDescription}</span>}
           </div>
           <label className={`pop-offer-accept ${blocked ? 'is-blocked' : ''}`}>
             <input type="checkbox" checked={selected} disabled={blocked} onChange={() => onToggleOffer(offer.id)} />
