@@ -3,7 +3,7 @@ import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {ATLAS_ID,MARKET_BLOCK,equityQuote,equityPosition,marketOptions,type MarketAction} from '../systems/capitalMarket';
 import {gameText} from '../../i18n/game';
-import {formatMoney,formatQuarter} from './format';
+import {formatMoney,formatQuarter,formatUnitPrice} from './format';
 export function CapitalMarketPanel({state,onTrade}:{state:GameState;onTrade:(q:number,action:MarketAction)=>void}){
  const [choice,setChoice]=useState<MarketAction|null>(null);
  const market=state.capitalMarket,quote=equityQuote(state);
@@ -18,8 +18,8 @@ export function CapitalMarketPanel({state,onTrade}:{state:GameState;onTrade:(q:n
   <div className="pop-identity-metrics">
    <div><small>{gameText('Quote quarter')}</small><strong>{formatQuarter(quote.quarter)}</strong></div>
    <div><small>{gameText('Indicative market capitalization')}</small><strong>{formatMoney(quote.referenceCents*1_000_000)}</strong></div>
-   <div><small>{gameText('Reference share price')}</small><strong>{formatMoney(quote.referenceCents)}</strong></div>
-   <div><small>{gameText('Bid / ask')}</small><strong>{formatMoney(quote.bidCents)} / {formatMoney(quote.askCents)}</strong></div>
+   <div><small>{gameText('Reference share price')}</small><strong>{formatUnitPrice(quote.referenceCents)}</strong></div>
+   <div><small>{gameText('Bid / ask')}</small><strong>{formatUnitPrice(quote.bidCents)} / {formatUnitPrice(quote.askCents)}</strong></div>
   </div>
   {[[state.holding.organizationId,position],[ATLAS_ID,fund]].map(([id,p])=>{
     const ownerId=id as string,portfolio=p as typeof position;
@@ -37,8 +37,8 @@ export function CapitalMarketPanel({state,onTrade}:{state:GameState;onTrade:(q:n
   {options.map(o=><div className="pop-identity-goal" key={o.action}><strong>{label(o.action)}</strong><small>{MARKET_BLOCK.toLocaleString('en-GB')} {gameText('shares')} · {formatMoney(o.costCents)}</small>{o.available?<button type="button" className="pop-secondary-button" data-testid={'market-action-'+o.action} onClick={()=>setChoice(o.action)}>{gameText('Review transaction')}</button>:<small>{gameText(o.reason)}</small>}</div>)}
   {selected?.available&&<article className="pop-identity-profile" data-testid="market-preview"><h3>{label(selected.action)}</h3><p>{name(selected.action==='buy'?ATLAS_ID:state.holding.organizationId)} → {name(selected.action==='buy'?state.holding.organizationId:ATLAS_ID)} · {MARKET_BLOCK.toLocaleString('en-GB')} {gameText('shares')}</p><strong>{formatMoney(selected.costCents)}</strong><button type="button" className="pop-primary" data-testid="confirm-market-trade" onClick={()=>{onTrade(state.quarter,selected.action);setChoice(null);}}>{gameText('Confirm equity trade')}</button><button type="button" className="pop-secondary-button" onClick={()=>setChoice(null)}>{gameText('Cancel')}</button></article>}
   <h3>{gameText('Equity price history')}</h3>
-  <MarketHistoryChart title="Reference share price" points={market.quotes.map(q=>({quarter:q.quarter,value:q.referenceCents}))} format={formatMoney}/>
-  {market.quotes.slice(-8).reverse().map(q=><div className="pop-pulse-row" key={q.quarter}><span>{formatQuarter(q.quarter)}</span><strong>{formatMoney(q.referenceCents)}</strong></div>)}
+  <MarketHistoryChart title="Reference share price" points={market.quotes.map(q=>({quarter:q.quarter,value:q.referenceCents}))} format={formatUnitPrice}/>
+  {market.quotes.slice(-8).reverse().map(q=><div className="pop-pulse-row" key={q.quarter}><span>{formatQuarter(q.quarter)}</span><strong>{formatUnitPrice(q.referenceCents)}</strong></div>)}
   <h3>{gameText('Equity trade history')}</h3>
   {market.trades.slice().reverse().map(t=><article className="pop-identity-quarter" key={t.quarter+':'+t.marketTrade} data-testid={'market-record-'+t.quarter+'-'+t.marketTrade}><strong>{formatQuarter(t.quarter)} · {name(t.fromId)} → {name(t.toId)}</strong><small>{t.shares.toLocaleString('en-GB')} {gameText('shares')} · {formatMoney(t.costCents)}</small></article>)}
  </section>;
