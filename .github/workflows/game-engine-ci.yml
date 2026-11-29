@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Verify Popoly art pack
-        run: node scripts/verify-popoly-art.mjs
+        run: node scripts/verify-popoly-art.mjs --require-pack
       - name: Lint
         run: npm run lint
       - name: TypeScript and production build
