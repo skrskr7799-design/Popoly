@@ -1,0 +1,57 @@
+name: Import approved Popoly artwork
+
+on:
+  push:
+    branches:
+      - work/f7-command-center
+    paths:
+      - popoly-assets-webp.zip
+
+permissions:
+  contents: write
+
+concurrency:
+  group: popoly-art-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/work/f7-command-center'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/f7-command-center
+      - name: Verify and unpack the exact approved archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f popoly-assets-webp.zip
+          echo 'f25d250abf3306009f19a7feb1ff3ed134efba9a290a2680ddd0afb26149ee95  popoly-assets-webp.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, re, zipfile
+          with zipfile.ZipFile('popoly-assets-webp.zip') as z:
+              names = z.namelist()
+              assert len(names) == len(set(names)) == 76
+              for name in names:
+                  assert (name in ('public/assets/popoly/manifest.json', 'src/game/art/assetAvailability.ts') or
+                          re.fullmatch(r'public/assets/popoly/(environments|characters|events)/[a-z0-9-]+\.webp', name)), name
+                  dest = pathlib.Path(name)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(z.read(name))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate complete artwork
+        run: node scripts/verify-popoly-art.mjs --require-pack
+      - name: Commit verified artwork to F7B only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/assets/popoly src/game/art/assetAvailability.ts
+          git rm popoly-assets-webp.zip
+          git commit -m "assets: install all 37 approved Popoly artworks"
+          git push origin HEAD:refs/heads/work/f7-command-center
