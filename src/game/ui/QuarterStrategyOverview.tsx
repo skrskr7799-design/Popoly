@@ -90,7 +90,7 @@ export function QuarterStrategyOverview({
       <article className="pop-strategy-resource">
         <div className="pop-strategy-resource-head"><span>{gameText("OPERATING CONSTRAINT")}</span><Zap size={16} /></div>
         <strong>{(market?.immediateFirmPowerHeadroomMW ?? 0).toFixed(1)} <small>{gameText("MW firm headroom")}</small></strong>
-        <div className="pop-strategy-mini-stats"><span>Grid {company?.capacity.gridAllocationMW.toFixed(1) ?? '—'} MW</span><span>Equipment {company?.capacity.commissionedEquipmentMW.toFixed(1) ?? '—'} MW</span></div>
+        <div className="pop-strategy-mini-stats"><span>{gameText("Grid")} {company?.capacity.gridAllocationMW.toFixed(1) ?? '—'} MW</span><span>{gameText("Equipment")} {company?.capacity.commissionedEquipmentMW.toFixed(1) ?? '—'} MW</span></div>
       </article>
     </section>
 
