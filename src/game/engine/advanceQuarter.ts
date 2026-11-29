@@ -1,3 +1,4 @@
+import { advanceSovereign } from '../systems/sovereignCapital';
 import { advanceStateProcurement, debitStateCustomer, STATE_CONTRACT } from '../systems/stateContracts';
 import { advanceRegulatory, regulatoryPowerRestricted } from '../systems/regulatoryInfluence';
 import { advanceIntelligence } from '../systems/marketIntelligence';
@@ -1017,7 +1018,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     candidate = procurement.state;
     const riskyProjects = advanceQuantaProjects(candidate, state, commands.dilemmaResponse);
     candidate = riskyProjects.state;
-    const report = buildQuarterReport(dilemmaOperatingState(candidate, state, commands.dilemmaResponse));
+    const operatingInput = dilemmaOperatingState(candidate, state, commands.dilemmaResponse);
+    const report = buildQuarterReport(operatingInput);
     if (assessedRisks.outcomes.length) report.projectRiskOutcomes = assessedRisks.outcomes;
     if (riskyProjects.outcomes.length) report.quantaOutcomes = riskyProjects.outcomes;
     if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
@@ -1742,7 +1744,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
     const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
-    const nextState = advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report);
+    const nextState = advanceSovereign(advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report),operatingInput,report);
     if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
     if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;
     const settledResourceQuote=currentResourceQuote(state);
