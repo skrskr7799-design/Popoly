@@ -26,8 +26,9 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
  const holdingCash=state.organizations.find(o=>o.id===state.holding.organizationId)?.cashCents??0;
  const companyCash=state.organizations.find(o=>o.id==='nodeworks')?.cashCents??0;
  const reputation=state.organizations.find(o=>o.id==='nodeworks')?.reputation;
+ const debt=(id:string)=>state.debts.filter(d=>d.borrowerId===id).reduce((n,d)=>n+d.principalCents,0);
  const signals=state.playerIntelligence.filter(e=>e.subjectId==='kestrel-compute');
- const contracts=company?.contracts.filter(c=>c.customerId==='asterion-ai')??[];
+ const contracts=company?.contracts.filter(c=>c.customerId==='asterion-ai'&&c.flexibility==='contracted')??[];
  const mw=(value:number|undefined)=>value===undefined?'—':value.toFixed(1)+' MW';
  const detail:Record<Node,{label:string;value:string;description:string;view:ExecutiveView;target?:string}>={
   nodeworks:{label:'Effective capacity',value:mw(operations?.effectiveCapacityMW),description:'Operating infrastructure',view:'corporation'},
@@ -55,18 +56,18 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
   </section>
   <section className="pop-hq-metrics" id="group-overview" aria-label={gameText('Corporate position')}>
    {[
-    {label:'MERIDIAN · CASH',value:formatMillions(holdingCash),icon:Landmark},
-    {label:'NODEWORKS · CASH',value:formatMillions(companyCash),icon:Building2},
-    {label:'EFFECTIVE CAPACITY',value:mw(operations?.effectiveCapacityMW),icon:Cpu},
-    {label:'RELIABILITY',value:company?formatPercent(company.capacity.reliability,2):'—',icon:ShieldCheck},
-    {label:'Institutional access',value:state.holding.institutionalAccess+'/100',icon:TrendingUp},
-    {label:'Reputation',value:reputation===undefined?'—':reputation+'/100',icon:Globe2},
-   ].map(({label,value,icon:Icon})=><article key={label}><Icon size={21}/><div><span>{gameText(label)}</span><strong>{value}</strong></div></article>)}
+    {label:'MERIDIAN · CASH',value:formatMillions(holdingCash),icon:Landmark,note:gameText('Debt')+' '+formatMillions(debt(state.holding.organizationId))},
+    {label:'NODEWORKS · CASH',value:formatMillions(companyCash),icon:Building2,note:gameText('Debt')+' '+formatMillions(debt('nodeworks'))},
+    {label:'EFFECTIVE CAPACITY',value:mw(operations?.effectiveCapacityMW),icon:Cpu,note:gameText('Delivered')+' '+mw(operations?.deliveredWorkloadMW)},
+    {label:'RELIABILITY',value:company?formatPercent(company.capacity.reliability,2):'—',icon:ShieldCheck,note:gameText('Utilization')+' '+(operations&&operations.effectiveCapacityMW>0?formatPercent(operations.deliveredWorkloadMW/operations.effectiveCapacityMW):'—')},
+    {label:'Institutional access',value:state.holding.institutionalAccess+'/100',icon:TrendingUp,note:''},
+    {label:'Reputation',value:reputation===undefined?'—':reputation+'/100',icon:Globe2,note:''},
+   ].map(({label,value,icon:Icon,note})=><article key={label}><Icon size={21}/><div><span>{gameText(label)}</span><strong>{value}</strong>{note&&<small>{note}</small>}</div></article>)}
   </section>
   <section className="pop-hq-network" data-testid="regional-workspace">
    <div className="pop-hq-network-title"><SceneArt id="strategic-center"/><div><span className="pop-eyebrow">{gameText('STRATEGIC POSITION')}</span><h3><Globe2 size={21}/>{gameText('Regional command network')}</h3><p>{gameText('SCHEMATIC VIEW · NOT TO SCALE')}</p></div></div>
    <div className="pop-hq-network-body">
-    <div className="pop-hq-map"><RegionalCommandMap market={market} company={company} selectedNode={selected}/><div className="pop-hq-map-legend"><span><i/>{gameText('Operating infrastructure')}</span><span><i/>{gameText('Regional dependencies')}</span></div></div>
+    <div className="pop-hq-map"><RegionalCommandMap market={market} company={company} selectedNode={selected} onSelect={setSelected}/><div className="pop-hq-map-legend"><span><i/>{gameText('Operating infrastructure')}</span><span><i/>{gameText('Regional dependencies')}</span></div></div>
     <aside className="pop-hq-node-inspector">
      <div className="pop-hq-node-list" role="group" aria-label={gameText('Regional entities')}>{nodes.map(n=><button key={n.id} type="button" data-testid={'map-node-'+n.id} aria-pressed={selected===n.id} onClick={()=>setSelected(n.id)}><span>{gameText(n.label)}</span><small>{gameText(n.caption)}</small></button>)}</div>
      <div className="pop-hq-node-detail" data-testid="regional-node-detail"><span>{gameText(current.label)}</span><strong>{current.value}</strong><p>{gameText(current.description)}</p><button type="button" className="pop-secondary-button" onClick={()=>onNavigate(current.view,current.target)}>{gameText('Open details')}<ArrowUpRight size={15}/></button></div>
