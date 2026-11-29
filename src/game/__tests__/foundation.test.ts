@@ -448,7 +448,8 @@ describe('explicit debt principal repayments', () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     const firstDebt = first.state.debts.find((item) => item.id === 'nodeworks-infrastructure-debt')!;
-    const firstInterest = first.report.debtInterestService?.find((item) => item.debtId === firstDebt.id)!;
+    const firstInterest = first.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
+    if (!firstInterest) throw new Error('Missing expected debt interest service line');
     expect(firstInterest.lenderId).toBe('frontier-development-bank');
     expect(firstInterest.accruedInterestCents).toBe(31_500_000);
     expect(firstInterest.interestPaidCents).toBe(10_000_000);
@@ -472,7 +473,8 @@ describe('explicit debt principal repayments', () => {
     expect(cured.ok).toBe(true);
     if (cured.ok) {
       const curedDebt = cured.state.debts.find((item) => item.id === firstDebt.id)!;
-      const cureLine = cured.report.debtInterestService?.find((item) => item.debtId === firstDebt.id)!;
+      const cureLine = cured.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
+      if (!cureLine) throw new Error('Missing expected debt interest service line');
       expect(cureLine.openingInterestArrearsCents).toBe(21_500_000);
       expect(cureLine.interestPaidCents).toBe(53_000_000);
       expect(curedDebt.arrearsInterestCents).toBe(0);
@@ -483,7 +485,8 @@ describe('explicit debt principal repayments', () => {
     const second = advanceQuarter(first.state);
     expect(second.ok).toBe(true);
     if (!second.ok) return;
-    const secondInterest = second.report.debtInterestService?.find((item) => item.debtId === firstDebt.id)!;
+    const secondInterest = second.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
+    if (!secondInterest) throw new Error('Missing expected debt interest service line');
     expect(secondInterest.openingInterestArrearsCents).toBe(21_500_000);
     expect(secondInterest.accruedInterestCents).toBe(31_500_000);
     expect(secondInterest.interestPaidCents).toBe(0);
@@ -520,7 +523,8 @@ describe('explicit debt principal repayments', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const debt = result.state.debts.find((item) => item.id === 'nodeworks-infrastructure-debt')!;
-    const interest = result.report.debtInterestService?.find((item) => item.debtId === debt.id)!;
+    const interest = result.report.debtInterestService?.find((item) => item.debtId === debt.id);
+    if (!interest) throw new Error('Missing expected debt interest service line');
     expect(interest.interestPaidCents).toBe(31_500_000);
     expect(interest.closingInterestArrearsCents).toBe(0);
     expect(debt.principalCents).toBe(1_400_000_000);
@@ -532,7 +536,8 @@ describe('explicit debt principal repayments', () => {
     expect(bridge.interestPaidCents).toBe(31_500_000);
     expect(bridge.closingCashCents).toBe(8_500_000);
     const secondaryDebt = result.state.debts.find((item) => item.id === 'nodeworks-secondary-interest-debt')!;
-    const secondaryInterest = result.report.debtInterestService?.find((item) => item.debtId === secondaryDebt.id)!;
+    const secondaryInterest = result.report.debtInterestService?.find((item) => item.debtId === secondaryDebt.id);
+    if (!secondaryInterest) throw new Error('Missing expected debt interest service line');
     expect(secondaryInterest.interestPaidCents).toBe(0);
     expect(secondaryInterest.closingInterestArrearsCents).toBe(2_000_000);
     expect(secondaryDebt.arrearsInterestCents).toBe(2_000_000);
@@ -1939,10 +1944,8 @@ describe('complete game-state invariants', () => {
     state.organizations.push({ ...state.organizations[0]!, id: 'nodeworks' });
     state.actors.push({ ...state.actors[0]! });
     state.ownership.push({ ownerId: 'missing-owner', companyId: 'missing-company', shares: 1, votingShares: 1 });
-    state.operatingCompanies[0] = { ...state.operatingCompanies[0]!, contracts: [
-      ...state.operatingCompanies[0]!.contracts.map((contract, index) => index === 0
-        ? { ...contract, priceCentsPerMWQuarter: moneyFromCents(-1) } : contract),
-    ] };
+    state.operatingCompanies[0] = { ...state.operatingCompanies[0]!, contracts: state.operatingCompanies[0]!.contracts.map((contract, index) => index === 0
+        ? { ...contract, priceCentsPerMWQuarter: moneyFromCents(-1) } : contract) };
     const issues = validateGameState(state);
     expect(issues.some((item) => item.code === 'organization.id_duplicate')).toBe(true);
     expect(issues.some((item) => item.code === 'actor.id_duplicate')).toBe(true);

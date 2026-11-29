@@ -1,9 +1,10 @@
+import { sha256Fallback } from './sha256Fallback';
 import { canonicalJson } from './canonicalJson';
 import type { CampaignSaveV1, DigestProvider } from './types';
 
 export const sha256Digest: DigestProvider = async (data) => {
   if (!globalThis.crypto?.subtle) {
-    throw new Error('Web Crypto SHA-256 is unavailable in this environment.');
+    return sha256Fallback(new Uint8Array(data));
   }
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new Uint8Array(data).buffer as ArrayBuffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
