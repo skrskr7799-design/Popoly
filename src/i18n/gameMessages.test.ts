@@ -35,6 +35,15 @@ describe('F8A bilingual public messages',()=>{
   expect(missingGameText()).toEqual(['Unmapped example sentence']);
   clearMissingGameText();
  });
+ it('covers the audited report and finance labels without fallback',()=>{
+  clearMissingGameText();
+  for(const source of ['Revenue','Investment','Reliability','Initiatives launched:','Projects completed:','Project capital committed:','Credit decision:','Debt arrears','Covenant','Restructuring','Refinanced','fee','Supplier restrictions active:','Facility limit','Undrawn','minimum score','max leverage','Security:','Grid','Equipment','Import JSON','% REL.']){
+   expect(gameText(source,'ru')).not.toBe(source);
+   expect(gameText(source,'en')).toBe(source);
+  }
+  expect(gameText('Selene Ardent','ru')).toBe('Selene Ardent');
+  expect(missingGameText()).toEqual([]);
+ });
  it('uses Russian plural rules and English singular/plural',()=>{
   for(const [n,expected] of [[1,'1 квартал'],[2,'2 квартала'],[5,'5 кварталов'],[11,'11 кварталов'],[21,'21 квартал']] as const)expect(localizedQuarterCount(n,'ru')).toBe(expected);
   expect(localizedQuarterCount(1,'en')).toBe('1 quarter');
