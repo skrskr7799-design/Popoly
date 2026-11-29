@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import type { GameState, IntelligenceEstimate, KnowledgeClass } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
-import { formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMoney, formatPercent, formatQuarter, formatUnit } from './format';
 
 type Props = { onStrategicIntel:(q:number,a:StrategicIntelAction)=>void; onPolicy:(q:number,a:PolicyAction)=>void; onSovereign:(q:number,a:SovereignAction)=>void; onStateBid:(q:number,bid:StateBid)=>void; onRegulatory:(q:number,a:RegulatoryAction)=>void; state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void; onInvestFactory:(q:number)=>void; onIntegration:(q:number,a:IntegrationAction)=>void; onPress:(q:number,a:PressAction)=>void; onCyber:(q:number,a:CyberAction)=>void; onSignAlliance:(q:number)=>void; onIntelligence:(q:number,a:IntelligenceAction)=>void };
 
@@ -153,7 +153,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
       <div className="pop-market-condition-grid">
         <article className="pop-market-power-card">
           <div className="pop-market-card-label"><Zap size={15} /> {gameText("GRID CAPACITY")}</div>
-          <div className="pop-market-power-value">{market?.committedPowerMW.toFixed(0) ?? '—'} <small>/ {market?.availablePowerMW.toFixed(0) ?? '—'} MW</small></div>
+          <div className="pop-market-power-value">{market?.committedPowerMW.toFixed(0) ?? '—'} <small>/ {market?.availablePowerMW.toFixed(0) ?? '—'} {formatUnit('MW')}</small></div>
           <div className="pop-market-power-track"><i style={{ width: `${Math.min(100, Math.max(0, powerUtilization * 100))}%` }} /></div>
           <div className="pop-market-power-foot"><span>{formatPercent(powerUtilization)} {gameText('committed')}</span><strong>{powerHeadroom.toFixed(1)} {gameText('MW firm headroom')}</strong></div>
         </article>
@@ -164,15 +164,15 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
         </article>
         <article className="pop-market-condition-stat">
           <div className="pop-market-card-label"><Cpu size={15} /> {gameText("EQUIPMENT THROUGHPUT")}</div>
-          <strong>{market?.equipmentDeliveryPoolMWEquivalentPerQuarter.toFixed(1) ?? '—'} MW-eq</strong>
+          <strong>{market?.equipmentDeliveryPoolMWEquivalentPerQuarter.toFixed(1) ?? '—'} {formatUnit('MW-eq')}</strong>
           <small>{gameText("Available delivery pool per quarter")}</small>
           <span className="pop-market-stat-note">{equipmentReserved.toFixed(1)} {gameText('MW-eq currently reserved')}</span>
         </article>
         <article className="pop-market-condition-stat">
           <div className="pop-market-card-label"><Factory size={15} /> {gameText("CONTRACTED WORKLOAD")}</div>
-          <strong>{contractedDemand.toFixed(1)} MW</strong>
+          <strong>{contractedDemand.toFixed(1)} {formatUnit('MW')}</strong>
           <small>{gameText("Firm customer commitments")}</small>
-          <span className="pop-market-stat-note">{flexibleDemand.toFixed(1)} MW {gameText('flexible workload')}</span>
+          <span className="pop-market-stat-note">{flexibleDemand.toFixed(1)} {formatUnit('MW')} {gameText('flexible workload')}</span>
         </article>
       </div>
       <div className="pop-market-pressure-note">
