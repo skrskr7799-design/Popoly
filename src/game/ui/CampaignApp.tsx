@@ -146,7 +146,7 @@ function QuarterReportPanel({ report, state, onOpenCorporation }: { report: Quar
     {report.debtRestructurings?.map((item, index) => <div className="pop-report-line" key={`${item.debtId}-restructure-${index}`}><Banknote size={15} /> Restructuring {item.debtId}: {gameText(item.status)} — {gameText(item.reason)}</div>)}
     {report.debtRefinancings?.map((item) => <div className="pop-report-line" key={item.oldDebtId}><Banknote size={15} /> Refinanced {item.oldDebtId}: {money(item.refinancedPrincipalCents)} · fee {money(item.feeCents)}</div>)}
     {actions.length > 0 ? <div className="pop-event-list"><span className="pop-eyebrow">{gameText("WORLD ACTIVITY")}</span>{actions.map((action, index) =>
-      <div className="pop-event" key={`${action.actorId}-${index}`}><span>{state.organizations.find(o=>o.id===action.actorId)?.name??action.actorId}</span><p>{gameText(action.summary)}</p></div>)}</div>
+      <div className="pop-event" key={`${action.actorId}-${index}`}><span>{gameText(state.organizations.find(o=>o.id===action.actorId)?.name??action.actorId)}</span><p>{gameText(action.summary)}</p></div>)}</div>
       : <p className="pop-muted pop-report-empty">{gameText("No major external events were recorded this quarter.")}</p>}
   </section>;
 }
