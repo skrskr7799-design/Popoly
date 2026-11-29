@@ -35,4 +35,10 @@ A single proof sheet of 18 landscape thumbnails, arranged three columns by six r
 - Use existing SceneArt and registry contract, lazy-load below fold, no new remote dependency. Update art verification and payload checks together.
 - Production acceptance: actual rendered RU/EN desktop and mobile pages, no image-generated lettering; visual review before merge. Full F8A integration follows in A5.
 
-Current status: written shot list and approval checkpoint; no binary assets or runtime mapping changed yet. Main remains unchanged.
+## Approved compact pack and integration
+
+Owner approved cropping concept sheets and additional variations instead of generating individual full-resolution masters for this pass. The prepared external archive contains 72 WebP files, four variants per subject, native crop sizes 304×171 to 400×225, 1,446,646 image bytes; no artificial upscaling. This supersedes the earlier proposed master/768px pair for the compact pack only. Large article covers will have limited resolution; full-size art remains a possible later upgrade.
+
+Runtime selection hashes the publication ID and maps its semantic template to an evidence-safe subject. It is stable across language changes and reloads, and identical in feed and reader. Cyber illustrations with apparent attackers are excluded from selection; future event images remain reserved. Vite discovers installed local WebP files; missing or failed images fall back to original F7 SceneArt. No simulation or save changes.
+
+Binary assets are prepared but not yet uploaded to GitHub. Extract popoly_editorial_webp_pack.zip at the root of work/f8a-news-art, preserving src/game/art/news-images/ and docs/F8A_EDITORIAL_ART_MANIFEST.json. Run node scripts/verify-editorial-art.mjs, then commit both paths. Validate actual browser rendering and CI after installation. Main remains unchanged. F8A.4 cannot be accepted until installation and visual checks are complete.
