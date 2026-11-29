@@ -52,16 +52,20 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
  await readerArt.scrollIntoViewIfNeeded();
  await expect.poll(()=>readerArt.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await publication.screenshot({path:test.info().outputPath('f8a-news-desktop.png')});
+ await page.screenshot({path:test.info().outputPath('f8a-news-desktop.png'),fullPage:true});
  await expect(publication.locator('.news-prose p')).toContainText(/[А-Яа-яЁё]/);
  await page.getByRole('button',{name:'Сменить язык'}).click();
  await expect(publication).toHaveAttribute('data-news-id',openedId);
  await expect(publication.locator('.news-prose p')).not.toContainText(/[А-Яа-яЁё]/);
  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
  await page.getByRole('button',{name:'Change language'}).click();
+ for(const width of [1920,768,390,320]){
+  await page.setViewportSize({width,height:900});
+  await expect(publication).toBeVisible();
+  expect(await publication.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
+ }
  await page.setViewportSize({width:390,height:844});
- await expect(publication).toBeVisible();
- expect(await publication.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.screenshot({path:test.info().outputPath('f8a-news-mobile.png'),fullPage:true});
  await feed.getByTestId('news-back').click();
  await expect(articles.first().getByTestId('news-open')).toBeFocused();
