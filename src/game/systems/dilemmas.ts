@@ -6,6 +6,7 @@ import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } 
 import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
 import { dueRiskProject, riskTerms } from './projectRisk';
 import { moneyFromCents } from '../domain/money';
+import {outageQuote,outageOutcome,outageDuration,isOutageOutcome,type OutageOutcome,type OutageResponse} from './outageModel';
 
 export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final' | 'project-milestone' | 'sla-bargain';
 export interface DilemmaResponse { eventId: string; choiceId: string }
@@ -14,6 +15,7 @@ export interface DilemmaRecord {
   costCents: number; leadership: number;
   parentEventId?: string;
   exclusiveDecision?: ExclusiveDecision;
+  outage?: OutageOutcome;
 }
 type Effect = 'none' | 'outage' | 'curtail' | 'inspection' | 'sla' | 'equipment' | 'quanta-pilot' | 'quanta-full' | 'sla-balanced' | 'sla-strict';
 interface Choice {
@@ -163,6 +165,10 @@ const catalog: readonly Definition[] = [
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if(def.family==='substation-outage'&&state.eventRulesVersion===1){
+    const quote=outageQuote(state,'reserve');
+    return def.choices.filter(c=>c.id!=='reserve'||(quote?.reservedMW??0)>0).map(c=>c.id==='reserve'?{...c,costCents:quote!.maximumCostCents,detail:'Rent available emergency power for the actual repair duration, up to the displayed maximum cost.'}:c.id==='curtail'?{...c,detail:'Pause flexible workload during repairs and preserve reliability.'}:{...c,detail:'Keep normal workload priorities, with reduced grid power and reliability during repairs.'});
+  }
   if (def.family === 'project-milestone') {
     const project = state.projects.find((entry) => entry.id === targetId);
     const terms = project ? riskTerms(project.initiativeId) : undefined;
@@ -233,13 +239,22 @@ export function dilemmaChoiceTotal(choice: Choice) {
   const equipment = choice.effect === 'equipment' ? getInitiativeDefinition('secure-equipment-allocation') : undefined;
   return { capital: choice.costCents + (equipment?.upfrontCostCents ?? 0), leadership: choice.leadership + (equipment?.leadershipCost ?? 0) };
 }
-export function dilemmaCost(state: GameState, commands: QuarterCommands) {
+export function resolvedOutage(state:GameState,response?:DilemmaResponse){
+ const resolved=resolveDilemmaChoice(state,response);
+ if(state.eventRulesVersion!==1||resolved?.event.family!=='substation-outage')return undefined;
+ const choice=resolved.selected.id as OutageResponse;
+ const outcome=outageOutcome(state,choice,resolved.event.targetId);
+ return outcome?{response:choice,outcome}:undefined;
+}
+export function dilemmaCost(state: GameState, commands: QuarterCommands, settle=false) {
   const selected = resolveDilemmaChoice(state, commands.dilemmaResponse)?.selected;
-  return { capital: selected?.costCents ?? 0, leadership: selected?.leadership ?? 0 };
+  const outage=settle?resolvedOutage(state,commands.dilemmaResponse):undefined;
+  return { capital: outage?.outcome.actualCostCents??selected?.costCents??0, leadership: selected?.leadership ?? 0 };
 }
 /** Operational effects are a temporary reporting overlay, not permanent grid
  * allocation changes. The existing report computes actual revenue/SLA/costs. */
 export function dilemmaOperatingState(candidate: GameState, opening: GameState, response?: DilemmaResponse): GameState {
+  if(resolvedOutage(opening,response))return candidate;
   const effect = resolveDilemmaChoice(opening, response)?.selected.effect;
   if (effect !== 'outage' && effect !== 'curtail' && effect !== 'inspection') return candidate;
   return { ...candidate, operatingCompanies: candidate.operatingCompanies.map((entry) => entry.organizationId !== 'nodeworks' ? entry : {
@@ -261,8 +276,9 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
   const { event, selected } = resolved;
   const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : exclusiveRound(event.family) && event.family !== 'exclusive-offer' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === (event.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && entry.choiceId === 'counter' && entry.quarter + 1 === opening.quarter) : undefined;
   const exclusiveDecision = recordExclusiveDecision(opening, candidate, event.family, selected.id);
-  const outcome: DilemmaRecord = { ...(exclusiveDecision ? { exclusiveDecision } : {}), ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
-    choiceId: selected.id, costCents: dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
+  const outage=resolvedOutage(opening,response)?.outcome;
+  const outcome: DilemmaRecord = { ...(outage?{outage}:{}), ...(exclusiveDecision ? { exclusiveDecision } : {}), ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
+    choiceId: selected.id, costCents: outage?.actualCostCents??dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
   const operatingCompanies = ['sla','sla-balanced','sla-strict'].includes(selected.effect) ? candidate.operatingCompanies.map((entry) =>
     entry.organizationId !== 'nodeworks' ? entry : { ...entry, contracts: entry.contracts.map((contract) =>
       contract.id === event.targetId ? premiumTerms(contract, selected.effect) : contract) }) : candidate.operatingCompanies;
@@ -273,7 +289,7 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
 export function dilemmaDescription(entry: DilemmaRecord) {
   const def = catalog.find((item) => item.family === entry.family);
   const selected = def?.choices.find((item) => item.id === entry.choiceId);
-  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: selected?.detail ?? '' };
+  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: entry.outage?'Temporary grid interruption settled.':selected?.detail ?? '' };
 }
 export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -282,21 +298,24 @@ export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
     ['quarter','costCents','leadership'].every((key) => Number.isSafeInteger(row[key])) &&
     (row.parentEventId === undefined || typeof row.parentEventId === 'string') &&
     (row.exclusiveDecision === undefined || isExclusiveDecision(row.exclusiveDecision)) &&
-    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership','parentEventId','exclusiveDecision'].includes(key));
+    (row.outage===undefined||isOutageOutcome(row.outage)) &&
+    Object.keys(row).every((key) => ['eventId','family','quarter','targetId','choiceId','costCents','leadership','parentEventId','exclusiveDecision','outage'].includes(key));
 }
 export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const history = state.dilemmaHistory ?? [];
+  if(state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
   if (!Array.isArray(history)) return [{ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }];
   let previousQuarter = 1;
   for (const entry of history) {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
     const def = catalog.find((item) => item.family === entry.family);
-    const selected = def ? choicesFor(def, state, entry.targetId).find((item) => item.id === entry.choiceId) : undefined;
+    const selected = def ? (entry.family==='substation-outage'?def.choices:choicesFor(def, state, entry.targetId)).find((item) => item.id === entry.choiceId) : undefined;
+    const validOutage=entry.outage===undefined ? !(state.eventRulesVersion===1&&entry.family==='substation-outage') : state.eventRulesVersion===1&&entry.family==='substation-outage'&&entry.outage.weeks===outageDuration(state.seed,entry.quarter,entry.targetId)&&(entry.choiceId==='reserve'?entry.outage.reservedMW>0:entry.outage.reservedMW===0);
     const targetValid = entry.family === 'sla-premium' || entry.family === 'sla-bargain' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.family === 'project-milestone' ? state.projects.some((project) => project.id === entry.targetId && project.risk && project.startedQuarter + 1 === entry.quarter) : entry.targetId === 'nodeworks';
-    if (!def || !selected || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
+    if (!def || !selected || !validOutage || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
-      entry.costCents !== dilemmaChoiceTotal(selected).capital || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
+      entry.costCents !== (entry.outage?.actualCostCents??dilemmaChoiceTotal(selected).capital) || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
       (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'exclusive-counter' || entry.family === 'exclusive-final' ? !history.some((parent) => parent?.family === (entry.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && parent.choiceId === 'counter' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
