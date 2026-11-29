@@ -349,7 +349,7 @@ test('banking market: distinct lender policies and save persistence',async({page
 });
 
 
-test('capital market: funded secondary trade and saved investment portfolio',async({page})=>{
+test('capital market: funded secondary trade and saved investment portfolio',async({page},info)=>{
  await page.setViewportSize({width:1440,height:900});
  await start(page);
  for(let q=1;q<=9;q++){
@@ -359,6 +359,10 @@ test('capital market: funded secondary trade and saved investment portfolio',asy
  }
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('capital-market')).toContainText('Atlas Infrastructure Fund');
+ const chart=page.getByTestId('capital-market').getByTestId('market-history-chart');
+ await expect(chart.locator('circle')).toHaveCount(1);
+ await expect(chart).toContainText('One observed quarter; no trend yet.');
+ await chart.screenshot({path:info.outputPath('f7d-capital-history.png'),animations:'disabled'});
  await expect(page.getByTestId('market-shares-meridian-group')).toHaveText('0');
  await page.getByTestId('market-action-buy').click();
  await expect(page.getByTestId('market-preview')).toContainText('100,000');
@@ -420,7 +424,7 @@ test('technology research: funded external adoption and persistent efficiency',a
 });
 
 
-test('resource economy: shared factory funding and commissioned supplier capacity',async({page})=>{
+test('resource economy: shared factory funding and commissioned supplier capacity',async({page},info)=>{
  await page.setViewportSize({width:1440,height:900});
  await start(page);
  for(let q=1;q<=4;q++){
@@ -443,6 +447,10 @@ test('resource economy: shared factory funding and commissioned supplier capacit
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('resource-factory-pool')).toHaveText('12 MW-eq');
  await expect(page.getByTestId('factory-investment-status')).toHaveText('Factory expansion completed');
+ const chart=page.getByTestId('resource-economy').getByTestId('market-history-chart');
+ await expect(chart.locator('circle')).toHaveCount(3);
+ await expect(chart).toContainText('Recorded quarterly quotes');
+ await chart.screenshot({path:info.outputPath('f7d-resource-history.png'),animations:'disabled'});
  await page.getByTestId('campaign-save').click();
  await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
  await page.getByTestId('campaign-archive').click();
