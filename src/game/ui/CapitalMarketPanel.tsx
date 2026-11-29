@@ -1,3 +1,4 @@
+import {MarketHistoryChart} from './markets/MarketHistoryChart';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {ATLAS_ID,MARKET_BLOCK,equityQuote,equityPosition,marketOptions,type MarketAction} from '../systems/capitalMarket';
@@ -36,6 +37,7 @@ export function CapitalMarketPanel({state,onTrade}:{state:GameState;onTrade:(q:n
   {options.map(o=><div className="pop-identity-goal" key={o.action}><strong>{label(o.action)}</strong><small>{MARKET_BLOCK.toLocaleString('en-GB')} {gameText('shares')} · {formatMoney(o.costCents)}</small>{o.available?<button type="button" className="pop-secondary-button" data-testid={'market-action-'+o.action} onClick={()=>setChoice(o.action)}>{gameText('Review transaction')}</button>:<small>{gameText(o.reason)}</small>}</div>)}
   {selected?.available&&<article className="pop-identity-profile" data-testid="market-preview"><h3>{label(selected.action)}</h3><p>{name(selected.action==='buy'?ATLAS_ID:state.holding.organizationId)} → {name(selected.action==='buy'?state.holding.organizationId:ATLAS_ID)} · {MARKET_BLOCK.toLocaleString('en-GB')} {gameText('shares')}</p><strong>{formatMoney(selected.costCents)}</strong><button type="button" className="pop-primary" data-testid="confirm-market-trade" onClick={()=>{onTrade(state.quarter,selected.action);setChoice(null);}}>{gameText('Confirm equity trade')}</button><button type="button" className="pop-secondary-button" onClick={()=>setChoice(null)}>{gameText('Cancel')}</button></article>}
   <h3>{gameText('Equity price history')}</h3>
+  <MarketHistoryChart title="Reference share price" points={market.quotes.map(q=>({quarter:q.quarter,value:q.referenceCents}))} format={formatMoney}/>
   {market.quotes.slice(-8).reverse().map(q=><div className="pop-pulse-row" key={q.quarter}><span>{formatQuarter(q.quarter)}</span><strong>{formatMoney(q.referenceCents)}</strong></div>)}
   <h3>{gameText('Equity trade history')}</h3>
   {market.trades.slice().reverse().map(t=><article className="pop-identity-quarter" key={t.quarter+':'+t.marketTrade} data-testid={'market-record-'+t.quarter+'-'+t.marketTrade}><strong>{formatQuarter(t.quarter)} · {name(t.fromId)} → {name(t.toId)}</strong><small>{t.shares.toLocaleString('en-GB')} {gameText('shares')} · {formatMoney(t.costCents)}</small></article>)}
