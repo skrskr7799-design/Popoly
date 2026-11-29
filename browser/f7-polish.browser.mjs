@@ -27,6 +27,12 @@ for(const width of [320,390,768,1440,1920]){
   await expect(start).toHaveCount(0);
   const quarter=page.getByTestId('current-quarter');
   await expect(quarter).toHaveText('Q1 · 2035');
+  const skip=page.locator('.pop-skip-link');
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#campaign-view-title')).toBeFocused();
+  await expect(page.locator('.pop-experience')).toHaveAttribute('lang',locale);
   const ribbon=page.getByTestId('resource-ribbon');
   await expect(ribbon.locator('.pop-turn-stat')).toHaveCount(6);
   if(width<=520){
@@ -64,6 +70,7 @@ for(const width of [320,390,768,1440,1920]){
   await page.getByTestId('jump-market-energy').click();
   await expect(page.locator('#market-energy')).toBeFocused();
   await expect(page.locator('#market-intelligence')).toBeHidden();
+  await expect(page.locator('#market-intelligence')).toHaveAttribute('hidden','');
   await page.evaluate(()=>document.dispatchEvent(new CustomEvent('popoly:reveal-workspace',{detail:'character-dossiers'})));
   await expect(page.getByTestId('character-dossiers')).toBeVisible();
   await expect(page.locator('#market-energy')).toBeHidden();
