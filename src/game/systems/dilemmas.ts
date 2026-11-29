@@ -250,7 +250,7 @@ export function dilemmaOperatingState(candidate: GameState, opening: GameState, 
     },
   }) };
 }
-function premiumTerms(contract: ServiceContract, effect: Effect): ServiceContract {
+export function premiumTerms(contract: ServiceContract, effect: Effect): ServiceContract {
   const terms = effect === 'sla-balanced' ? { premium: 1.03, reliability: 0.005, credit: 700 } : effect === 'sla-strict' ? { premium: 1.08, reliability: 0.015, credit: 1500 } : { premium: 1.05, reliability: 0.01, credit: 1000 };
   return { ...contract, priceCentsPerMWQuarter: moneyFromCents(Math.round(contract.priceCentsPerMWQuarter * terms.premium)),
     slaTargetReliability: Math.min(1, (contract.slaTargetReliability ?? 0) + terms.reliability), slaServiceCreditBps: terms.credit };
