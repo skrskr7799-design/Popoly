@@ -57,8 +57,8 @@ export function outageInputs(state:GameState):OutageInputs|undefined{
  if(!c||!m)return undefined;
  const capacity=c.capacity,contractedMW=c.contracts.filter(x=>x.flexibility==='contracted').reduce((n,x)=>n+x.workloadMW,0);
  const flexibleMW=c.contracts.filter(x=>x.flexibility==='flexible').reduce((n,x)=>n+x.workloadMW,0);
- // Dedicated emergency pool is capped at 3 MW, with no claim on committed firm capacity.
- const reserveAvailableMW=Math.max(0,Math.min(3,Math.floor(m.availablePowerMW-m.committedPowerMW)));
+ // Dedicated emergency pool is capped at 3 MW, excluding committed and immediately offered firm power.
+ const reserveAvailableMW=Math.max(0,Math.min(3,Math.floor(m.availablePowerMW-m.committedPowerMW-m.immediateFirmPowerHeadroomMW)));
  return {gridMW:capacity.gridAllocationMW,otherLimitMW:Math.min(capacity.installedITMW,capacity.commissionedEquipmentMW,capacity.operationalLimitMW),reliability:capacity.reliability,contractedMW:Math.min(contractedMW,c.deliveredWorkloadMW),flexibleMW:Math.min(flexibleMW,Math.max(0,c.deliveredWorkloadMW-contractedMW)),reserveAvailableMW};
 }
 export function outageQuote(state:GameState,response:OutageResponse):OutageQuote|undefined{
