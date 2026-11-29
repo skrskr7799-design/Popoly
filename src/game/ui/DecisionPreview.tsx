@@ -1,5 +1,5 @@
 import {useGameLocale} from '../../i18n/game';
-import {formatMW,formatMoney,formatEquipment,formatQuarter,formatPercent,formatTerm} from './format';
+import {formatMW,formatMoney,formatEquipment,formatQuarter,formatPercent,formatTerm,formatPP} from './format';
 import type {DecisionPreview as Preview} from '../systems/dilemmaPreview';
 
 const labels={
@@ -9,6 +9,16 @@ const labels={
  contracted:['Contracted workload','Контрактная нагрузка'],
  flexible:['Flexible workload','Гибкая нагрузка'],
  cost:['Rental cost range','Диапазон расходов на аренду'],
+ margin:['Reliability margin','Запас надёжности'],
+ stress:['Net revenue change if reliability falls 1.5 pp','Изменение чистой выручки при падении надёжности на 1,5 п.п.'],
+ compliant:['Net revenue change at full compliance','Изменение чистой выручки при полном соблюдении SLA'],
+ spare:['Unused effective capacity','Свободная эффективная мощность'],
+ discount:['Discount cost on current delivered volume','Цена скидки при текущем объёме обслуживания'],
+ breakEven:['Extra volume for revenue break-even (excludes extra costs)','Дополнительный объём для сохранения выручки (без учёта дополнительных затрат)'],
+ refusal:['Counteroffer rejection probability','Вероятность отказа на встречное предложение'],
+ redirect:['Maximum flexible volume at risk','Максимальная гибкая нагрузка под риском'],
+ kept:['Recent service commitments kept','Недавние выполненные обязательства'],
+ setbacks:['Recent service failures','Недавние нарушения обязательств'],
  title:['Static decision estimate','Статическая оценка решения'],
  delivery:['Delivered workload','Обслуженная нагрузка'],
  delta:['Operating contribution change incl. decision cost','Изменение операционного потока с учётом цены решения'],
@@ -36,8 +46,9 @@ export function DecisionPreview({preview}:{preview:Preview}){
  switch(preview.kind){
  case 'outage': rows=[['duration',locale==='ru'?'2–6 недель':'2–6 weeks'],['reserve',formatMW(preview.reserveAvailableMW)],['rented',formatMW(preview.reservedMW,2)],['contracted',formatMW(preview.contractedMW,2)],['flexible',formatMW(preview.flexibleMW,2)],['reliability',formatPercent(preview.reliability,2)],['cost',formatMoney(preview.minCostCents)+' – '+formatMoney(preview.maxCostCents)],['delivery',formatMW(preview.minDeliveredMW,2)+' – '+formatMW(preview.maxDeliveredMW,2)],['credits',formatMoney(preview.minCreditsCents)+' – '+formatMoney(preview.maxCreditsCents)],['shortfall',formatMW(preview.minShortfallMW,2)+' – '+formatMW(preview.maxShortfallMW,2)],['delta',signed(preview.minContributionCents)+' – '+signed(preview.maxContributionCents)]];break;
  case 'operations': rows=[['delivery',formatMW(preview.deliveredMW,2)],['delta',signed(preview.contributionDeltaCents)],['credits',formatMoney(preview.creditsCents)],['shortfall',formatMW(preview.contractedShortfallMW,2)]];break;
- case 'sla': rows=[['delivery',formatMW(preview.deliveredMW,2)],['reliability',formatPercent(preview.reliability,2)],['target',formatPercent(preview.target,2)],['gross',formatMoney(preview.grossCents)],['credits',formatMoney(preview.creditsCents)],['net',signed(preview.netDeltaCents)]];break;
- case 'exclusive': rows=[['price',formatMoney(preview.priceCents)+' / '+formatMoney(preview.basePriceCents)],['priority',formatMW(preview.priorityMW)],['term',formatTerm(preview.term)]];break;
+ case 'sla': rows=[['delivery',formatMW(preview.deliveredMW,2)],['reliability',formatPercent(preview.reliability,2)],['target',formatPercent(preview.target,2)],['gross',formatMoney(preview.grossCents)],['credits',formatMoney(preview.creditsCents)],['net',signed(preview.netDeltaCents)]];if(preview.marginPP!==undefined)rows.push(['margin',formatPP(preview.marginPP)],['stress',signed(preview.downsideDeltaCents!)],['compliant',signed(preview.compliantDeltaCents!)]);break;
+ case 'exclusive': rows=[['price',formatMoney(preview.priceCents)+' / '+formatMoney(preview.basePriceCents)],['priority',formatMW(preview.priorityMW)],['term',formatTerm(preview.term)]];if(preview.spareMW!==undefined)rows.push(['spare',formatMW(preview.spareMW,2)],['discount',formatMoney(preview.discountCostCents!)],['breakEven',formatMW(preview.breakEvenExtraMW!,2)]);break;
+ case 'counter': rows=[['refusal',formatPercent(preview.rejectionPercent/100,0)],['redirect',formatMW(preview.maximumRedirectMW)],['kept',String(preview.kept)],['setbacks',String(preview.setbacks)]];break;
  case 'technology': rows=[['quantity',formatEquipment(preview.quantity)],['risk',formatPercent(preview.riskPercent/100,0)],['salvage',formatEquipment(preview.salvageQuantity)],['recovery',formatMoney(preview.recoveryCostCents)],['date',formatQuarter(preview.deliveryQuarter)]];break;
  case 'recovery': case 'equipment': rows=[['quantity',formatEquipment(preview.quantity)],['date',formatQuarter(preview.deliveryQuarter)]];break;
  }
