@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import './corporation/ownership-register.css';
 import { activistPosition, HALDEN_ID } from '../systems/activistInvestors';
 import { useState } from 'react';
@@ -32,6 +34,7 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
     </div>
     {owners.map((s,i)=><article className="pop-pulse-row pop-owner-row" key={s.ownerId}><div><strong><i style={{background:s.ownerId===state.holding.organizationId?'#C5A36B':['#49B9AA','#657fac','#8f7baa','#9aa6b4'][i%4]}}/>{name(s.ownerId)}</strong><small>{s.shares.toLocaleString()} {gameText('shares')}</small></div><div><small>{gameText('Equity stake')}</small><strong>{formatPercent(s.shares/own.issuedShares,2)}</strong></div><div><small>{gameText('Voting rights')}</small><strong>{formatPercent(s.votingShares/own.issuedShares,2)}</strong></div></article>)}
     {state.organizations.some(o=>o.id===HALDEN_ID)&&<article className="pop-identity-profile" data-testid="activist-pressure">
+      <div className="pop-world-incident-art"><SceneArt id="event-activist-investor"/></div>
       <span className="pop-eyebrow">HALDEN CAPITAL</span>
       <h3>{gameText(position.active&&!position.satisfied?'Activist shareholder pressure':position.satisfied?'Shareholder cooperation':'Minority position')}</h3>
       <div className="pop-identity-metrics"><div><small>{gameText('Voting rights')}</small><strong>{formatPercent(position.fraction,2)}</strong></div><div><small>{gameText('Publicly stated priority')}</small><strong>{gameText(position.demand==='distribution'?'Cash distributions':position.demand==='cooperation'?'Conditional growth support':'Monitor investment')}</strong></div></div>
