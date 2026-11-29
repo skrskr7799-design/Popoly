@@ -21,7 +21,7 @@ import type { AdministrationTrigger } from '../systems/administration';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
 import { ContractPortfolioPanel } from './ContractPortfolioPanel';
 import { FinancePanel } from './FinancePanel';
-import { formatMoney, formatPercent } from './format';
+import { formatMoney, formatPercent, formatUnit } from './format';
 
 type CreditRequest = {
   borrowerId: string;
@@ -158,10 +158,10 @@ export function CorporationOverview({
           <div className="pop-corp-capacity-top"><span>{gameText("RELIABILITY-ADJUSTED CAPACITY")}</span><Gauge size={17} /></div>
           <strong>{effective.toFixed(1)} <small>{gameText("MW")}</small></strong>
           <div className="pop-corp-utilization"><i style={{ width: `${Math.min(100, Math.max(0, utilization * 100))}%` }} /></div>
-          <div className="pop-corp-capacity-bottom"><span>{delivered.toFixed(1)} MW {gameText('delivered')}</span><span>{formatPercent(utilization)} {gameText('utilized')}</span></div>
+          <div className="pop-corp-capacity-bottom"><span>{delivered.toFixed(1)} {formatUnit('MW')} {gameText('delivered')}</span><span>{formatPercent(utilization)} {gameText('utilized')}</span></div>
         </div>
         <div className="pop-corp-bottleneck">
-          <span>{gameText("ACTIVE CONSTRAINT")}</span><strong>{gameText(bottleneck.label)}</strong><small>{bottleneck.value.toFixed(1)} MW {gameText('currently sets the lowest physical ceiling')}</small>
+          <span>{gameText("ACTIVE CONSTRAINT")}</span><strong>{gameText(bottleneck.label)}</strong><small>{bottleneck.value.toFixed(1)} {formatUnit('MW')} {gameText('currently sets the lowest physical ceiling')}</small>
           <div className="pop-corp-bottleneck-icon"><Activity size={20} /></div>
         </div>
       </div>
@@ -177,7 +177,7 @@ export function CorporationOverview({
         })}
       </div>
       <div className="pop-corp-asset-footer">
-        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} MW-eq {gameText('reserved')}</strong><small>{reservedOrders.length + alternativeOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length + alternativeDelivered.length} {gameText('delivered')}</small></div>
+        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} {formatUnit('MW-eq')} {gameText('reserved')}</strong><small>{reservedOrders.length + alternativeOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length + alternativeDelivered.length} {gameText('delivered')}</small></div>
         <div><Cable size={16} /><span>{gameText("Regional power access")}</span><strong>{state.regionalMarkets[0]?.name ?? 'North Region'}</strong><small>{state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW.toFixed(1) ?? '—'} {gameText('MW firm headroom')}</small></div>
       </div>
     </section>
