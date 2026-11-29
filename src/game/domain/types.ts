@@ -269,6 +269,7 @@ export interface ProcurementOrder {
   status: 'ordered' | 'delivered' | 'cancelled';
 }
 export interface GameState {
+  stateProcurement?: import('../systems/stateContracts').StateProcurement;
   regulatoryInfluence?: import('../systems/regulatoryInfluence').RegulatoryInfluence;
   marketIntelligence?: import('../systems/marketIntelligence').MarketIntelligence;
   strategicAlliance?: import('../systems/strategicAlliance').StrategicAlliance;
