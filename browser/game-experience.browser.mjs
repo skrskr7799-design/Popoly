@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test';
 
+async function captureLatePanel(page,info,panel,name){
+  await expect(panel).toBeVisible();
+  for(const img of await panel.locator('img').all()){
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(()=>img.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
+  }
+  await page.evaluate(()=>document.fonts.ready);
+  await panel.screenshot({path:info.outputPath('f7g-late-'+name+'.png'),animations:'disabled',style:'.pop-turn-bar{position:static!important}.pop-mobile-nav{visibility:hidden!important}'});
+}
 async function start(page, locale = 'en') {
   await page.addInitScript((lang) => localStorage.setItem('popoly-tech-dominion-locale', lang), locale);
   await page.goto('/');
@@ -241,6 +250,9 @@ test('executive management: board, competing offer and binding option grant', as
   await expect(chamber.getByTestId('board-seat')).toHaveCount(5);
   await expect(chamber.locator('.pop-board-vote-track')).toHaveCount(2);
   for(const track of await chamber.locator('.pop-board-vote-track').all())await expect(track.locator('i')).toHaveCount(5);
+  const chamberArt=chamber.locator('.pop-board-room img');
+  await chamberArt.scrollIntoViewIfNeeded();
+  await expect.poll(()=>chamberArt.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await chamber.screenshot({path:info.outputPath('f7e-board-chamber.png'),animations:'disabled'});
   await expect(page.getByTestId('cto-status')).toContainText('Competing employment offer');
   await page.getByTestId('executive-action-retain-options').click();
@@ -379,6 +391,15 @@ test('capital market: funded secondary trade and saved investment portfolio',asy
  await expect(page.getByTestId('market-shares-meridian-group')).toHaveText('0');
  await page.getByTestId('market-action-buy').click();
  await expect(page.getByTestId('market-preview')).toContainText('100,000');
+ await page.getByTestId('jump-market-capital').click();
+ await page.getByTestId('focus-toggle-market-section-navigation').click();
+ await page.getByTestId('jump-market-energy').click();
+ await expect(page.getByTestId('market-preview')).toBeHidden();
+ await page.getByTestId('jump-market-capital').click();
+ await expect(page.getByTestId('market-preview')).toContainText('100,000');
+ await expect(page.getByTestId('market-shares-meridian-group')).toHaveText('0');
+ await captureLatePanel(page,info,page.getByTestId('market-preview'),'equity-preview');
+ await page.getByTestId('focus-toggle-market-section-navigation').click();
  await page.getByTestId('confirm-market-trade').click();
  await expect(page.getByTestId('market-shares-meridian-group')).toHaveText('100,000');
  await expect(page.getByTestId('market-record-10-player')).toBeVisible();
@@ -547,7 +568,7 @@ test('living world: Regional Herald feed and public reputation survive reload',a
 });
 
 
-test('living world: Pale Circuit preparation, response and persistence',async({page})=>{
+test('living world: Pale Circuit preparation, response and persistence',async({page},info)=>{
  test.setTimeout(120_000);
  await page.setViewportSize({width:1440,height:900});
  await start(page);
@@ -566,6 +587,7 @@ test('living world: Pale Circuit preparation, response and persistence',async({p
  for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('pale-circuit-incident')).toContainText('Incident active');
+ await captureLatePanel(page,info,page.getByTestId('pale-circuit-incident'),'cyber-incident');
  await page.getByTestId('cyber-action-isolate').click();
  await page.getByTestId('confirm-cyber').click();
  await expect(page.getByTestId('pale-circuit-incident')).toContainText('Isolate affected infrastructure');
@@ -603,7 +625,7 @@ test('living world: strategic alliance terms and history survive reload',async({
 });
 
 
-test('living world: market intelligence workspace and evidence archive survive reload',async({page})=>{
+test('living world: market intelligence workspace and evidence archive survive reload',async({page},info)=>{
  test.setTimeout(120_000);
  await page.setViewportSize({width:1440,height:900});
  await start(page);
@@ -651,6 +673,7 @@ test('living world: market intelligence workspace and evidence archive survive r
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('state-procurement')).toContainText('Regional Digital Services Agency');
  await expect(page.getByTestId('state-procurement')).toContainText('Public appropriation');
+ await captureLatePanel(page,info,page.getByTestId('state-procurement'),'public-procurement');
  await page.getByTestId('nav-command').click();
  await page.getByTestId('review-turn').click();
  await page.getByTestId('confirm-turn').click();
@@ -659,9 +682,11 @@ test('living world: market intelligence workspace and evidence archive survive r
  const aurelia=page.getByTestId('sovereign-capital');
  await expect(aurelia).toContainText('Aurelia Sovereign Investment Fund');
  await expect(aurelia).toContainText('Holding voting share');
+ await captureLatePanel(page,info,aurelia,'sovereign-capital');
  await page.getByTestId('character-aurelia-director').click();
  await expect(page.getByTestId('character-detail')).toContainText('Selene Ardent');
  await expect(page.getByTestId('character-detail').locator('[data-art="selene-ardent"]')).toHaveAttribute('data-art-status','available');
+ await captureLatePanel(page,info,page.getByTestId('character-detail'),'selene');
  await page.getByTestId('nav-command').click();
  await page.getByTestId('review-turn').click();
  await page.getByTestId('confirm-turn').click();
@@ -673,6 +698,7 @@ test('living world: market intelligence workspace and evidence archive survive r
  await policy.getByTestId('policy-action-abstain').click();
  await policy.getByRole('button',{name:'Confirm policy submission'}).click();
  await expect(policy).toContainText('Awaiting policy resolution');
+ await captureLatePanel(page,info,policy,'policy-submission');
 
  await page.getByTestId('nav-command').click();
  await page.getByTestId('review-turn').click();
@@ -689,6 +715,11 @@ test('living world: market intelligence workspace and evidence archive survive r
  await expect(powerPosition).toContainText('Institutional position');
  await expect(powerPosition).toContainText('Remaining public appropriation');
  await expect(powerPosition).toContainText('Forecasts matched / checked');
+ await captureLatePanel(page,info,strategicIntel,'strategic-intelligence');
+ await captureLatePanel(page,info,powerPosition,'institutional-position');
+ await page.getByTestId('nav-events').click();
+ await expect(page.getByTestId('world-news').getByTestId('world-news-entry').first()).toBeVisible();
+ await captureLatePanel(page,info,page.getByTestId('world-news').getByTestId('world-news-entry').first(),'published-news');
 
 
 

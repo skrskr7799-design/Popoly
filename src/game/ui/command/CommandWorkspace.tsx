@@ -1,3 +1,5 @@
+import {MarketHistoryChart} from '../markets/MarketHistoryChart';
+import {ExecutiveRail} from './ExecutiveRail';
 import {useState} from 'react';
 import {ArrowUpRight,Building2,Globe2,Landmark,RadioTower,ShieldCheck,TrendingUp,Zap,Cpu} from 'lucide-react';
 import {gameText} from '../../../i18n/game';
@@ -50,12 +52,12 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
  ];
  return <div className="pop-hq-workspace" data-testid="headquarters-workspace" data-mode={mode}>
   <div className="pop-hq-mode" role="group" aria-label={gameText("Command workspace")}><button type="button" data-testid="command-mode-hq" aria-pressed={mode==='headquarters'} onClick={()=>setMode('headquarters')}><Building2 size={16}/>{gameText('Headquarters')}</button><button type="button" data-testid="command-mode-network" aria-pressed={mode==='network'} onClick={()=>setMode('network')}><Globe2 size={16}/>{gameText('Regional command network')}</button></div>
-  <section className="pop-hq-hero" hidden={mode==='network'}>
+  <div className="pop-hq-front" hidden={mode==='network'}><section className="pop-hq-hero" hidden={mode==='network'}>
    <SceneArt id="headquarters" priority/>
    <div className="pop-hq-hero-shade"/>
    <div className="pop-hq-hero-copy"><span className="pop-eyebrow">{gameText('MERIDIAN GROUP / EXECUTIVE OFFICE')}</span><h2>{gameText('Headquarters')}</h2><p>{gameText('Monitor the world, make decisions and advance the quarter when ready.')}</p><span className="pop-hq-location"><i className="pop-live-dot"/> {gameText(closed?'CAMPAIGN CONCLUDED':'LIVE CAMPAIGN')} · {gameText('North Region')} · {formatQuarter(state.quarter)}</span></div>
    <div className="pop-hq-opening"><span>{gameText('CAMPAIGN PROGRESS')}</span><strong>{Math.min(completedQuarters,openingQuarters)} / {openingQuarters}</strong><div className="pop-progress"><i style={{width:Math.min(100,completedQuarters/openingQuarters*100)+'%'}}/></div><small>{completedQuarters>=openingQuarters?gameText('Opening complete · Continue freely'):gameText('The first eight quarters')}</small></div>
-  </section>
+  </section><ExecutiveRail state={state} report={report} onNavigate={onNavigate}/></div>
   <section className="pop-hq-metrics" id="group-overview" aria-label={gameText('Corporate position')}>
    {[
     {label:'MERIDIAN · CASH',value:formatMillions(holdingCash),icon:Landmark,note:gameText('Debt')+' '+formatMillions(debt(state.holding.organizationId))},
@@ -66,6 +68,7 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
     {label:'Reputation',value:reputation===undefined?'—':reputation+'/100',icon:Globe2,note:''},
    ].map(({label,value,icon:Icon,note})=><article key={label}><Icon size={21}/><div><span>{gameText(label)}</span><strong>{value}</strong>{note&&<small>{note}</small>}</div></article>)}
   </section>
+  {mode==='headquarters'&&<section className="pop-hq-financial" data-testid="hq-financial-readout"><div className="pop-hq-financial-current"><span className="pop-eyebrow">{gameText('CURRENT QUARTER ESTIMATE')}</span><h3>NodeWorks</h3><div><small>{gameText('Quarterly revenue')}</small><strong>{operations?formatMillions(operations.revenueCents):'—'}</strong></div><div><small>{gameText('Operating cash contribution')}</small><strong>{operations?formatMillions(operations.operatingCashContributionCents):'—'}</strong></div></div><div className="pop-hq-financial-history">{state.campaignIdentity?.quarters.length?<MarketHistoryChart title="Recorded NodeWorks revenue" points={state.campaignIdentity.quarters.map(q=>({quarter:q.quarter,value:q.revenueCents}))} format={formatMillions} testId="hq-revenue-history" footer="Completed quarters · local scale"/>:<div className="pop-hq-history-empty"><strong>{gameText('Recorded NodeWorks revenue')}</strong><p>{gameText('No completed quarters recorded yet.')}</p></div>}</div></section>}
   <section className="pop-hq-network" data-testid="regional-workspace">
    <div className="pop-hq-network-title"><SceneArt id="strategic-center"/><div><span className="pop-eyebrow">{gameText('STRATEGIC POSITION')}</span><h3><Globe2 size={21}/>{gameText('Regional command network')}</h3><p>{gameText('SCHEMATIC VIEW · NOT TO SCALE')}</p></div></div>
    <div className="pop-hq-network-body">
@@ -76,7 +79,7 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
     </aside>
    </div>
   </section>
-  <section className="pop-hq-destinations" aria-label={gameText('Strategic destinations')}>{tiles.map(t=><button type="button" key={t.art} onClick={()=>onNavigate(t.view,t.target)}><SceneArt id={t.art}/><span>{gameText(t.label)}<ArrowUpRight size={17}/></span></button>)}</section>
+  <section className="pop-hq-destinations" aria-label={gameText('Strategic destinations')}>{tiles.map(t=><button type="button" key={t.art} onClick={()=>onNavigate(t.view,t.target)}><SceneArt id={t.art} sizes="(max-width: 520px) 48vw, (max-width: 1250px) 30vw, 200px"/><span>{gameText(t.label)}<ArrowUpRight size={17}/></span></button>)}</section>
   <div className="pop-hq-quicklinks"><button className="pop-secondary-button" type="button" onClick={()=>onNavigate('events')}><RadioTower size={15}/>{gameText('World events')}</button><button className="pop-secondary-button" type="button" onClick={()=>onNavigate('strategy')}><Zap size={15}/>{gameText('Review priorities')}</button></div>
  </div>;
 }

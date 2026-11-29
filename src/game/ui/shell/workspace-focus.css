@@ -1,0 +1,5 @@
+.pop-experience :is(.pop-terminal-section,.pop-empire-section)[hidden]{display:none}
+.pop-experience :is(.pop-terminal-nav,.pop-empire-nav) button[data-active=true]{border-color:var(--pop-gold);background:var(--pop-gold-gradient);color:var(--pop-gold-light)}
+.pop-experience :is(.pop-terminal-nav,.pop-empire-nav) .pop-workspace-focus-toggle{border-style:dashed;justify-content:center;color:var(--pop-gold-light)}
+.pop-workspace-focus-toggle[aria-pressed=true]{border-color:var(--pop-gold)!important}
+@media(min-width:1350px){.pop-terminal-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}

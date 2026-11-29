@@ -33,3 +33,10 @@
 @media(max-width:520px){.pop-terminal-ticker{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px}.pop-terminal-ticker article{gap:5px;padding:7px}.pop-terminal-ticker article svg{width:14px;height:14px}.pop-terminal-ticker strong{font-size:16px}.pop-terminal-nav button{font-size:11px;gap:6px;padding:8px}.pop-terminal-nav button svg:last-child{display:none}.pop-terminal-section{padding:6px}.pop-terminal-section-banner{min-height:110px}.pop-terminal-section-banner>div:not(.pop-scene-art){padding:10px}.pop-terminal-section-banner p{font-size:12px}}
 
 .pop-terminal-return{margin-top:10px;min-height:36px;color:var(--pop-gold-light)}
+
+/* Late campaign: investment proposals need the full available reading width. */
+.pop-terminal-panels>[data-testid="sovereign-capital"],.pop-terminal-panels>[data-testid="power-position"]{grid-column:1/-1}
+.pop-terminal-panels>[data-testid="power-position"] .pop-pulse-row{min-width:0;gap:14px;font-variant-numeric:tabular-nums}
+.pop-terminal-panels>[data-testid="power-position"] .pop-pulse-row>span{min-width:0;overflow-wrap:anywhere}
+.pop-terminal-panels>[data-testid="power-position"] .pop-pulse-row>strong{flex-shrink:0;text-align:right}
+@media(min-width:1350px){.pop-terminal-panels>[data-testid="power-position"] .pop-power-ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}.pop-terminal-panels>[data-testid="sovereign-capital"] .pop-negotiation-scene{min-height:300px}}

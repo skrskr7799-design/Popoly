@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './shell/premium-polish.css';
 import { ArrowRight, Check, CircleAlert, Clock3, Landmark, ListChecks } from 'lucide-react';
 import { gameText } from '../../i18n/game';
 import type { ValidationIssue } from '../domain/types';
@@ -28,7 +30,7 @@ export function ExecutivePlanReview({ quarter, entries, cash, capital, leadershi
 }) {
   const overBudget = capital > cash || leadership > leadershipLimit;
   return <section className="pop-executive-review" aria-label={gameText("Review decisions")}>
-    <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText("TURN BRIEFING")}</span><h2>{gameText("Before the world moves")}</h2><p>{formatQuarter(quarter)} · {gameText("Review your orders. Confirmation locks the plan and starts monthly execution.")}</p></div>
+    <div className="pop-experience-heading pop-polish-briefing"><SceneArt id="boardroom" priority/><div className="pop-polish-briefing-copy"><span className="pop-eyebrow">{gameText("TURN BRIEFING")}</span><h2>{gameText("Before the world moves")}</h2><p>{formatQuarter(quarter)} · {gameText("Review your orders. Confirmation locks the plan and starts monthly execution.")}</p></div></div>
     <div className="pop-experience-resources">
       <div><Landmark size={18}/><span>{gameText("Investment committed")}</span><strong>{formatMillions(capital)}</strong><small>{gameText("Holding cash")}: {formatMillions(cash)}</small></div>
       <div><ListChecks size={18}/><span>{gameText("Leadership used")}</span><strong>{leadership} / {leadershipLimit}</strong></div>

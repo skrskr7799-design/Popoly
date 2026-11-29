@@ -19,7 +19,7 @@ export function CharacterDossiers({ state }: { state: GameState }) {
     <div className="pop-character-layout">
       <div className="pop-character-roster" aria-label={gameText('Character dossiers')}>
         {dossiers.map((item) => <button type="button" data-testid={'character-' + item.id} key={item.id} aria-pressed={current.id === item.id} onClick={() => setSelected(item.id)}>
-          <div className="pop-character-mark pop-dossier-avatar" aria-hidden="true"><SceneArt id={characterArt[item.id]}/><span>{item.name.split(' ').map((word) => word[0]).slice(0,2).join('')}</span></div>
+          <div className="pop-character-mark pop-dossier-avatar" aria-hidden="true"><SceneArt id={characterArt[item.id]} sizes="64px"/><span>{item.name.split(' ').map((word) => word[0]).slice(0,2).join('')}</span></div>
           <span><strong>{gameText(item.name)}</strong><small>{organization(item.organizationId)}</small></span>
         </button>)}
       </div>

@@ -19,3 +19,14 @@
 .pop-board-vote-track i[data-support=true]{background:var(--pop-turquoise)}
 .pop-board-chamber>p{font-size:11px;color:var(--pop-color-text-soft);margin:10px 0 0}
 @media(max-width:520px){.pop-board-chamber{padding:9px}.pop-board-seat-map{gap:4px}.pop-board-seat small{font-size:9px}.pop-board-proposals{grid-template-columns:minmax(0,1fr)}}
+
+/* F7G pass 2: the actual shareholder ledger inside a cinematic chamber. */
+.pop-board-room{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;min-height:220px;padding:18px;border:1px solid #8b7149;border-radius:6px;margin-bottom:12px;background:#101820}
+.pop-board-room::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#101820fa 0%,#101820d9 42%,#10182055 100%);pointer-events:none}
+.pop-board-room .pop-board-seat-map,.pop-board-room .pop-board-table{position:relative;z-index:1}
+.pop-board-room .pop-board-seat span{background:#192c3beb;box-shadow:0 4px 12px #0006}
+.pop-board-room .pop-board-seat[data-holding=true] span{background:var(--pop-gold-gradient)}
+.pop-board-room .pop-board-seat small{color:#dbe1e8;font-size:11px}
+.pop-board-room .pop-board-table{margin-bottom:0;background:#101820e8;border-radius:6px;padding:10px}
+.pop-board-proposals article{border-top:2px solid #c5a36b80}
+@media(max-width:520px){.pop-board-room{padding:9px;min-height:185px}.pop-board-room .pop-board-seat small{font-size:10px}.pop-board-room .pop-board-table strong{font-size:17px}}

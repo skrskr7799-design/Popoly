@@ -8,7 +8,7 @@ import type { Ambition } from '../campaign/identity';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { gameText, useGameLocale } from '../../i18n/game';
 import { useI18n } from '../../i18n';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, Banknote, Building2, Check, FolderOpen,
   ChevronRight, CircleAlert, Cpu, Globe2, Landmark,
@@ -30,8 +30,6 @@ import { CampaignStoragePanel } from './CampaignStoragePanel';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
 import { CommandWorkspace } from './command/CommandWorkspace';
 import { CommandCenterBriefing } from './CommandCenterBriefing';
-import { CorporationOverview } from './CorporationOverview';
-import { MarketsOverview } from './MarketsOverview';
 import { QuarterStrategyOverview } from './QuarterStrategyOverview';
 import { WorldEventsPanel } from './WorldEventsPanel';
 import { ProcurementMarketPanel } from './ProcurementMarketPanel';
@@ -46,6 +44,9 @@ import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './Execu
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
+
+const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
+const MarketsOverview = lazy(()=>import('./MarketsOverview').then(m=>({default:m.MarketsOverview})));
 
 const money = (cents: number) => formatMillions(cents);
 const campaignRepository = new IndexedDbCampaignSaveRepository();
@@ -159,14 +160,28 @@ export default function CampaignApp() {
   const [navigationTarget, setNavigationTarget] = useState<string | null>(null);
   useEffect(() => {
     if (!navigationTarget) return;
-    const target = document.getElementById(navigationTarget) ?? document.getElementById('campaign-view-title');
-    if (target) {
-      target.setAttribute('tabindex', '-1');
-      target.focus({ preventScroll: true });
-      if (target.id === 'campaign-view-title') window.scrollTo({ top: 0, behavior: 'instant' });
-      else target.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }
-    setNavigationTarget(null);
+    // Lazy workspaces must mount before a deep link is resolved. A normal
+    // navigation to the persistent header is immediate, even during loading.
+    const resolve = () => {
+      if (navigationTarget !== 'campaign-view-title' && document.getElementById('pop-view-loading')) return false;
+      const target = document.getElementById(navigationTarget) ?? document.getElementById('campaign-view-title');
+      if (target?.closest('.pop-terminal-section[hidden],.pop-empire-section[hidden]')) {
+        document.dispatchEvent(new CustomEvent('popoly:reveal-workspace',{detail:navigationTarget}));
+        return false;
+      }
+      if (target) {
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        if (target.id === 'campaign-view-title') window.scrollTo({ top: 0, behavior: 'instant' });
+        else target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      setNavigationTarget(null);
+      return true;
+    };
+    if (resolve()) return;
+    const observer = new MutationObserver(() => { if (resolve()) observer.disconnect(); });
+    observer.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    return () => observer.disconnect();
   }, [activeView, navigationTarget]);
   const navigate = (view: ExecutiveView, target = 'campaign-view-title') => {
     if (session?.quarterPulse && view !== 'review') return;
@@ -545,6 +560,7 @@ export default function CampaignApp() {
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
   return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={visibleView}>
+    <a className="pop-skip-link" href="#campaign-view-title" onClick={event=>{event.preventDefault();const title=document.getElementById('campaign-view-title');title?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}}>{gameText('Skip to workspace')}</a>
     <GameSidebar view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate} closed={closed} version={CAMPAIGN_SIMULATION_VERSION} onRestart={restartCampaign}/>
     <main className="pop-main">
       <GameHeader view={visibleView} quarter={state.quarter} locale={locale} busy={storageBusy} archiveOpen={showStorage} onLocale={()=>setLocale(locale==='ru'?'en':'ru')} onSave={()=>void saveCurrentCampaign()} onArchive={()=>showStorage?setShowStorage(false):openArchive()}/>
@@ -553,6 +569,7 @@ export default function CampaignApp() {
       {storageMessage && <div role="status" className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
       {issues.length > 0 && visibleView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
+      <Suspense fallback={<div id="pop-view-loading" role="status" className="pop-panel pop-view-loading">{gameText('Loading workspace…')}</div>}>
       {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onDilemma={handleDilemma} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
         state={state}
         report={currentReport}
@@ -632,6 +649,7 @@ export default function CampaignApp() {
           <CampaignIdentityPanel state={state} compact onAdopt={(id) => { if (session.adoptAmbition(id)) setRevision((value) => value + 1); }}/>
           <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
         </>}
+      </Suspense>
       <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span><button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
     </main>
   </div>;
