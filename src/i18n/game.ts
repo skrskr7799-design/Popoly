@@ -1495,3 +1495,5 @@ Object.assign(ru,{'All resources':'Все ресурсы','Fewer resources':'С�
 Object.assign(ru,{'CURRENT QUARTER ESTIMATE':'ОЦЕНКА ТЕКУЩЕГО КВАРТАЛА','Recorded NodeWorks revenue':'Фактическая выручка NodeWorks','Completed quarters · local scale':'Завершённые кварталы · локальная шкала'});
 
 Object.assign(ru,{'Show all sections':'Показать все разделы','Focus one section':'Один раздел'});
+
+Object.assign(ru,{'Loading workspace…':'Загрузка раздела…'});
