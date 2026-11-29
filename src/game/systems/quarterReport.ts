@@ -1,3 +1,4 @@
+import { STATE_CONTRACT } from './stateContracts';
 import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
 import { energyEfficiency } from './technologyResearch';
 import { fixedPowerContract } from './energyMarket';
@@ -230,7 +231,7 @@ export function buildQuarterReport(state: GameState): QuarterReport {
   );
 
   const contractsInRenewalWindow = state.operatingCompanies.flatMap((company) => company.contracts
-    .filter((contract) => contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined &&
+    .filter((contract) => contract.id !== STATE_CONTRACT && contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined &&
       contract.termEndQuarter - state.quarter <= (contract.renewalNoticeQuarters ?? 0))
     .map((contract) => contract.id));
   const operatingPayables = (state.operatingPayables ?? []).map((payable) => ({ ...payable }));

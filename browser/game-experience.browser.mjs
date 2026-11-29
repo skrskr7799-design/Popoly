@@ -619,5 +619,12 @@ test('living world: market intelligence workspace and evidence archive survive r
  for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('regulatory-influence')).toContainText('Regional infrastructure review');
+ await page.getByTestId('nav-command').click();
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('state-procurement')).toContainText('Regional Digital Services Agency');
+ await expect(page.getByTestId('state-procurement')).toContainText('Public appropriation');
 
 });

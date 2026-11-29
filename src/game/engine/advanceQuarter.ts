@@ -1,3 +1,4 @@
+import { advanceStateProcurement, debitStateCustomer, STATE_CONTRACT } from '../systems/stateContracts';
 import { advanceRegulatory, regulatoryPowerRestricted } from '../systems/regulatoryInfluence';
 import { advanceIntelligence } from '../systems/marketIntelligence';
 import { advanceAlliance } from '../systems/strategicAlliance';
@@ -623,6 +624,7 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
       issues.push(issue('command.contract_not_term_contract', 'Only fixed-term contracted services can be renewed.', renewal.contractId));
       continue;
     }
+    if (contract.id === STATE_CONTRACT) { issues.push(issue('state.renewal_unavailable','Public service contracts cannot be renewed outside procurement.',contract.id)); continue; }
     if (contract.termEndQuarter < state.quarter) {
       issues.push(issue('command.contract_renewal_expired', 'The renewal window has expired.', renewal.contractId));
     }
@@ -1714,6 +1716,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       operatingPayables.reduce((sum, payable) => sum + payable.outstandingAmountCents, 0),
     );
 
+    debitStateCustomer(report);
     const closingCash = new Map(report.entityCashBridges.map((bridge) => [
       bridge.organizationId, bridge.closingCashCents,
     ]));
@@ -1739,7 +1742,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
     const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
-    const nextState = advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report)));
+    const nextState = advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report);
     if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
     if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;
     const settledResourceQuote=currentResourceQuote(state);
