@@ -27,7 +27,7 @@ export function CampaignStoragePanel({
     </div>
     <p className="pop-panel-intro">{gameText("Campaign snapshots are stored locally in this browser. Export a JSON copy to move a campaign to another device.")}</p>
     <div className="pop-storage-toolbar">
-      <label className="pop-secondary-button"><Upload size={14} /> Import JSON
+      <label className="pop-secondary-button"><Upload size={14} /> {gameText('Import JSON')}
         <input type="file" accept=".json,application/json" onChange={handleImport} disabled={busy} />
       </label>
       <span><HardDrive size={13} /> {gameText("Local IndexedDB storage")}</span>
