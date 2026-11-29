@@ -1,4 +1,4 @@
-import { STATE_CONTRACT } from './stateContracts';
+import { STATE_CONTRACT, debitStateCustomer } from './stateContracts';
 import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
 import { energyEfficiency } from './technologyResearch';
 import { fixedPowerContract } from './energyMarket';
@@ -236,5 +236,7 @@ export function buildQuarterReport(state: GameState): QuarterReport {
     .map((contract) => contract.id));
   const operatingPayables = (state.operatingPayables ?? []).map((payable) => ({ ...payable }));
   const operatingPayablesOutstandingCents = moneyFromCents(operatingPayables.reduce((sum, payable) => sum + payable.outstandingAmountCents, 0));
-  return { ...(state.cyberResilience?.incident && cyberMultiplier(state)<1 && state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&(c.status??'operating')==='operating')?{cyberDisruption:{incidentQuarter:state.cyberResilience.incident.quarter,multiplier:cyberMultiplier(state)}}:{}), quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
+  const report:QuarterReport = { ...(state.cyberResilience?.incident && cyberMultiplier(state)<1 && state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&(c.status??'operating')==='operating')?{cyberDisruption:{incidentQuarter:state.cyberResilience.incident.quarter,multiplier:cyberMultiplier(state)}}:{}), quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
+  debitStateCustomer(report);
+  return report;
 }
