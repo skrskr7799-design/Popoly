@@ -142,6 +142,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
   const estimatedSignals = state.playerIntelligence.filter((item) => item.knowledge === 'estimated').length;
 
   return <div className="pop-markets">
+    <CharacterDossiers state={state}/>
     <EnergyMarketPanel state={state} report={report} onAction={onEnergy}/>
     <TechnologyResearchPanel state={state} report={report} onAction={onResearch}/>
     <ResourceEconomyPanel state={state} onInvest={onInvestFactory}/>
@@ -235,7 +236,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
       </div>
     </section>
 
-    <CharacterDossiers state={state}/>
+
     <section className="pop-market-intelligence">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("INFORMATION QUALITY")}</span><h2>{gameText("Intelligence desk")}</h2></div>
