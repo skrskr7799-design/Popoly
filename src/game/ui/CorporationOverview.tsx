@@ -1,3 +1,4 @@
+import {EmpireHeader,EmpireSection} from './corporation/EmpireWorkspace';
 import type { TenderAction } from '../systems/competitiveTender';
 import { CorporateGroupPanel } from './CorporateGroupPanel';
 import { groupPortfolio, type GroupAction } from '../systems/corporateGroup';
@@ -10,8 +11,7 @@ import type { CorporateAction } from '../systems/corporateOwnership';
 import { ExclusiveAgreementPanel } from './DilemmaPanel';
 import { gameText } from '../../i18n/game';
 import {
-  Activity, Building2, Cable, CircleDot, Cpu, Factory, Gauge, HardDrive, Network,
-  ShieldCheck, Zap,
+  Activity, Building2, Cable, Cpu, Factory, Gauge, HardDrive, Zap,
 } from 'lucide-react';
 import type { GameState, TurnaroundActionId } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
@@ -109,28 +109,10 @@ export function CorporationOverview({
   const flexibleMW = activeContracts.filter((item) => item.flexibility === 'flexible')
     .reduce((sum, item) => sum + item.workloadMW, 0);
 
-  return <div className="pop-corporation">
-    <CorporateGroupPanel state={state} report={report} onExecute={onExecuteGroup}/>
-    <section className="pop-corp-intro">
-      <div className="pop-corp-intro-copy">
-        <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> CORPORATE STRUCTURE · {formatQuarter(state.quarter)}</span>
-        <h2>{gameText("One group.")}<br /><em>{gameText("Distinct engines.")}</em></h2>
-        <p>{gameText("Meridian sets direction and allocates strategic capital. NodeWorks converts infrastructure, power and equipment into contracted compute services.")}</p>
-        <div className="pop-corp-intro-tags">
-          <span><CircleDot size={13} /> {state.groupManagementEnabled ? 1+portfolio.controlledCount : 2} {gameText('legal entities')}</span>
-          <span><Network size={13} /> {state.groupManagementEnabled ? portfolio.controlledCount : 1} {gameText('operating subsidiaries')}</span>
-          <span><ShieldCheck size={13} /> {gameText("Separate balance sheets")}</span>
-        </div>
-      </div>
-      <div className="pop-corp-intro-visual" aria-label={gameText("Meridian Group owns and directs NodeWorks")}>
-        <div className="pop-corp-orbit orbit-one" /><div className="pop-corp-orbit orbit-two" />
-        <div className="pop-corp-orbit-core"><span>{gameText("MG")}</span><small>{gameText("GROUP")}</small></div>
-        <div className="pop-corp-orbit-node"><Factory size={18} /><small>{gameText("NODEWORKS")}</small></div>
-        <svg viewBox="0 0 340 210" aria-hidden="true"><path d="M170 82 C170 112 170 120 170 143" /><path d="M164 136 L170 145 L176 136" /></svg>
-      </div>
-    </section>
-
-    <section className="pop-corp-section">
+  return <div className="pop-corporation pop-empire-workspace">
+    <EmpireHeader state={state} report={report}/>
+    <EmpireSection id="empire-structure" description="Legal entities, separate balances and actual management authority.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("GROUP ARCHITECTURE")}</span><h2>{gameText("Holding & subsidiary")}</h2></div>
         <span className="pop-pill pop-pill-green">{gameText("Structure active")}</span>
@@ -156,8 +138,16 @@ export function CorporationOverview({
       </div>
       <p className="pop-corp-footnote">{gameText("Cash and liabilities remain attached to their legal borrower. Group ownership does not automatically pool subsidiary liquidity.")}</p>
     </section>
-
-    <section className="pop-corp-section">
+      <CorporateGroupPanel state={state} report={report} onExecute={onExecuteGroup}/>
+    </EmpireSection>
+    <EmpireSection id="empire-ownership" description="Share registers, voting control and capital resolutions.">
+      <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
+    </EmpireSection>
+    <EmpireSection id="empire-board" description="Board mandates, executive retention and technical leadership." empty={!state.executiveManagement}>
+      <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>
+    </EmpireSection>
+    <EmpireSection id="empire-assets" description="Physical capacity, equipment pipeline and operating constraints.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("OPERATING ASSETS")}</span><h2>{gameText("Infrastructure & capacity")}</h2></div>
         <span className="pop-pill">{capacity ? formatPercent(capacity.reliability, 1) + ' ' + gameText('reliability') : gameText('No capacity data')}</span>
@@ -190,8 +180,12 @@ export function CorporationOverview({
         <div><Cable size={16} /><span>{gameText("Regional power access")}</span><strong>{state.regionalMarkets[0]?.name ?? 'North Region'}</strong><small>{state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW.toFixed(1) ?? '—'} {gameText('MW firm headroom')}</small></div>
       </div>
     </section>
-
-    <section className="pop-corp-section">
+    </EmpireSection>
+    <EmpireSection id="empire-acquisitions" description="Acquisition targets, tender terms and settlement history." empty={!state.acquisitionMarket}>
+      <AcquisitionMarketPanel state={state} report={report} onExecute={onExecuteAcquisition} onTender={onTender}/>
+    </EmpireSection>
+    <EmpireSection id="empire-commercial" description="Contracted demand, renewals and commercial commitments.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("COMMERCIAL ENGINE")}</span><h2>{gameText("Customer exposure")}</h2></div>
         <span className="pop-pill">{activeContracts.length} {gameText('active agreements')}</span>
@@ -203,15 +197,12 @@ export function CorporationOverview({
         <Metric label={gameText("Operating contribution")} value={formatMoney(operations?.operatingCashContributionCents ?? 0, true)} detail={gameText('After operating expenses')} tone={(operations?.operatingCashContributionCents ?? 0) >= 0 ? 'good' : 'warn'} />
       </div>
     </section>
-
-    <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
-    <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>
-    <AcquisitionMarketPanel state={state} report={report} onExecute={onExecuteAcquisition} onTender={onTender}/>
-    <ExclusiveAgreementPanel state={state}/>
-    <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
+      <ExclusiveAgreementPanel state={state}/>
+      <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
-
-    <section className="pop-corp-section pop-corp-finance">
+    </EmpireSection>
+    <EmpireSection id="empire-treasury" description="Entity-level cash, liabilities, financing and recovery.">
+      <section className="pop-corp-section pop-corp-finance">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("GROUP TREASURY")}</span><h2>{gameText("Financial position")}</h2></div>
         <span className="pop-pill">{gameText("Entity-level accounting")}</span>
@@ -231,5 +222,6 @@ export function CorporationOverview({
         onLiquidateAdministration={onLiquidateAdministration}
         onProposeWorkout={onProposeWorkout} />
     </section>
+    </EmpireSection>
   </div>;
 }
