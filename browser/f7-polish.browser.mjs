@@ -29,6 +29,8 @@ for(const width of [320,390,768,1440,1920]){
   await expect(page.getByTestId('hq-revenue-history')).toHaveCount(0);
   const capture=async(name,hero)=>{
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await expect(page.locator(hero+' h2')).toBeVisible();
+   await expect(page.locator(hero+' h2')).toBeInViewport();
    const art=page.locator(hero+' img').first();
    await expect(art).toBeVisible();
    await expect.poll(()=>art.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
