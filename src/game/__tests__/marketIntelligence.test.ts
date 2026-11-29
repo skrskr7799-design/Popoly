@@ -10,6 +10,7 @@ import {validateGameState} from '../domain/invariants';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {createCampaignSave} from '../persistence/save';
+import {canonicalJson} from '../persistence/canonicalJson';
 import {advanceIntelligence,executeIntelligence,latestDossier,intelligenceEvidence,outreachMultiplier,validateIntelligence,RESEARCH_FEE,OUTREACH_FEE,INTEL_PROVIDER,type IntelligenceAction} from '../systems/marketIntelligence';
 import type {GameState} from '../domain/types';
 const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
@@ -88,6 +89,16 @@ describe('market intelligence',()=>{
   expect(executeIntelligence(s,20,'outreach').ok).toBe(false);
   const n=act(s,'research');n.marketIntelligence!.dossiers[0]!.confidence='moderate';
   expect(validateIntelligence(n)).not.toEqual([]);
+ });
+ it('validates canonically serialized evidence while rejecting changed, missing or added evidence',()=>{
+  const s=act(fixture(),'research'),roundTrip=JSON.parse(canonicalJson(s)) as GameState;
+  expect(validateIntelligence(roundTrip)).toEqual([]);
+  const changed=structuredClone(roundTrip);changed.marketIntelligence!.dossiers[0]!.evidence[0]!.kind='equipment-booked';
+  expect(validateIntelligence(changed)).not.toEqual([]);
+  const missing=structuredClone(roundTrip);missing.marketIntelligence!.dossiers[0]!.evidence=[];
+  expect(validateIntelligence(missing)).not.toEqual([]);
+  const added=structuredClone(roundTrip);added.marketIntelligence!.dossiers[0]!.evidence.push({quarter:20,kind:'payment-delay'});
+  expect(validateIntelligence(added)).not.toEqual([]);
  });
  it('settles through the actual engine and persists a versioned, locked campaign',async()=>{
   const s=act(act(fixture(),'research'),'outreach'),result=advanceQuarter(s);if(!result.ok)throw Error(JSON.stringify(result.issues));
