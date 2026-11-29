@@ -1,3 +1,4 @@
+import {MarketHistoryChart} from './markets/MarketHistoryChart';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {currentResourceQuote,investFactory,FACTORY_COST,FACTORY_ADDED_MW,FACTORY_TERM} from '../systems/resourceEconomy';
@@ -28,6 +29,7 @@ export function ResourceEconomyPanel({state,onInvest}:{state:GameState;onInvest:
    </>}
   </article>
   <h3>{gameText('Resource price history')}</h3>
+  <MarketHistoryChart title="Equipment quote price index" points={resource.quotes.map(q=>({quarter:q.quarter,value:q.unitPriceIndexBps}))} format={v=>formatPercent(v/10000,1)}/>
   {resource.quotes.slice(-8).reverse().map(q=><div className="pop-pulse-row" key={q.quarter}><span>{formatQuarter(q.quarter)}</span><strong>{formatPercent(q.unitPriceIndexBps/10000,1)} · {q.stockReductionMW} MW-eq</strong></div>)}
  </section>;
 }
