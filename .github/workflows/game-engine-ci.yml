@@ -34,6 +34,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser experience tests
         run: npm run test:browser
+      - name: Upload F7 visual acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f7-visual-acceptance
+          path: test-results/**/f7a-*.png
+          if-no-files-found: warn
       - name: Upload browser diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
