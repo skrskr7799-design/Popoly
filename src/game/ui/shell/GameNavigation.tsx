@@ -1,3 +1,4 @@
+import {SceneArt} from '../../art/SceneArt';
 import {Activity,Building2,Globe2,RadioTower,Radar,ListChecks} from 'lucide-react';
 import {gameText} from '../../../i18n/game';
 import type {ExecutiveView} from '../ExecutivePlanReview';
