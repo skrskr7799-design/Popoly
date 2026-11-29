@@ -47,6 +47,7 @@ jobs:
             test-results/**/f7c-*.png
             test-results/**/f7d-*.png
             test-results/**/f7e-*.png
+            test-results/**/f7f-*.png
           if-no-files-found: warn
       - name: Upload browser diagnostics
         if: failure()

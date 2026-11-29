@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
@@ -20,6 +22,7 @@ export function WorldEventsPanel({ state, selected, remainingCash, remainingLead
     {pending.map((order) => {
       const checked = selected.includes(order.id);
       return <article className="pop-contract" key={order.id}>
+        <div className="pop-world-incident-art"><SceneArt id="event-equipment-shortage"/></div>
         <div className="pop-contract-heading"><div><strong>{gameText("Equipment shipment disrupted")}</strong><small>Silicon Vein · NodeWorks</small></div><span className="pop-pill pop-pill-warn">{gameText("Decision due this quarter")}</span></div>
         <div className="pop-contract-metrics"><span><small>{gameText("Equipment allocation")}</small><strong>{order.quantityMWEquivalent} MW-eq</strong></span><span><small>{gameText("Original arrival")}</small><strong>{formatQuarter(order.deliveryQuarter)}</strong></span><span><small>{gameText("Arrival if waiting")}</small><strong>{formatQuarter(order.deliveryQuarter + 1)}</strong></span></div>
         <p>{gameText("A transport interruption threatens the shipment. Pay for alternative freight or wait one quarter. The reserved manufacturing slot remains intact.")}</p>

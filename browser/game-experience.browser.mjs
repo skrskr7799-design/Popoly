@@ -113,6 +113,12 @@ test('monthly world dilemma: selected response survives reload and appears in ch
       await page.getByTestId('advance-month').click();
       await page.getByTestId('nav-events').click();
       await expect(page.locator('#event-chronicle')).toContainText(title);
+      await page.getByTestId('chronicle-filter-dilemma').click();
+      await expect(page.locator('#event-chronicle')).toContainText(title);
+      await page.getByTestId('chronicle-filter-supply').click();
+      await expect(page.locator('#event-chronicle')).not.toContainText(title);
+      await page.getByTestId('chronicle-filter-all').click();
+      await expect(page.locator('#event-chronicle')).toContainText(title);
       observed = true;
       break;
     }

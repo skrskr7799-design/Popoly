@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import type {QuarterReport} from '../systems/quarterReport';
@@ -20,6 +22,7 @@ export function TechnologyResearchPanel({state,report,onAction}:{state:GameState
     <div><small>{gameText('Patent licensing receipts')}</small><strong>{formatMoney(t.history.filter(r=>r.action==='license-patent').reduce((n,r)=>n+r.costCents,0))}</strong></div>
   </div>
   {project&&<article className="pop-identity-profile" data-testid="research-project">
+    <div className="pop-world-incident-art"><SceneArt id={project.completedQuarter!==undefined?"event-technology-breakthrough":"research-lab"}/></div>
     <h3>{gameText(project.completedQuarter!==undefined?'Patent registered':state.quarter>=project.dueQuarter?'Research milestone delayed':'Research in progress')}</h3>
     <p>{gameText('Target milestone')}: {formatQuarter(project.dueQuarter)}</p>
     {project.completedQuarter!==undefined&&<p>{gameText('Patent owner')}: NodeWorks · {formatQuarter(project.completedQuarter)}</p>}
