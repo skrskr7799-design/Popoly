@@ -1527,3 +1527,29 @@ Object.assign(ru, {
 });
 
 Object.assign(ru,{'Cancel':'Отмена','Regional Infrastructure Authority':'Региональное управление инфраструктуры','Infrastructure Authority':'Управление инфраструктуры','Independent Assurance Office':'Независимое бюро аудита'});
+
+Object.assign(ru, {
+  "Revenue": "Выручка",
+  "Investment": "Инвестиции",
+  "Reliability": "Надёжность",
+  "Initiatives launched:": "Запущены инициативы:",
+  "Projects completed:": "Завершены проекты:",
+  "Project capital committed:": "Капитал, выделенный на проекты:",
+  "Contract offer": "Предложение по контракту",
+  "Credit decision:": "Кредитное решение:",
+  "Debt arrears": "Просроченная задолженность",
+  "Covenant": "Ковенант",
+  "Restructuring": "Реструктуризация",
+  "Refinanced": "Рефинансировано",
+  "fee": "комиссия",
+  "Supplier restrictions active:": "Действуют ограничения поставщиков:",
+  "Facility limit": "Лимит кредитной линии",
+  "Undrawn": "Неиспользованный лимит",
+  "minimum score": "минимальный рейтинг",
+  "max leverage": "максимальная долговая нагрузка",
+  "Security:": "Обеспечение:",
+  "Grid": "Энергосеть",
+  "Equipment": "Оборудование",
+  "Import JSON": "Импорт JSON",
+  "% REL.": "% НАД."
+});
