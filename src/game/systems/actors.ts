@@ -1,3 +1,4 @@
+import { livingWorldWeights } from './livingWorld';
 import { outreachMultiplier, settleOutreach } from './marketIntelligence';
 import { rivalStance } from './rivalEconomy';
 import { exclusivePriorityForNextQuarter } from './exclusiveNegotiation';
@@ -285,6 +286,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
   const kestrelCapacityMW = Math.max(0,
     (kestrel.hiddenMetrics.effectiveCapacityMW ?? kestrel.hiddenMetrics.effectiveCapacityMinMW ?? 0) - kestrelFixedWorkloadMW);
   const otherCapacityMW = Math.max(0, customer.hiddenMetrics.otherProviderCapacityMW ?? 0);
+  const worldWeights = livingWorldWeights(state);
   const suppliers = [
     { id: 'nodeworks', capacity: nodeworksCapacityMW, reliability: nodeworks.capacity.reliability, price: nodeworks.contracts.find((contract) => contract.flexibility === 'flexible')?.priceCentsPerMWQuarter ?? 41_500_000, fixed: nodeworksFixedMW },
     { id: 'kestrel', capacity: kestrelCapacityMW, reliability: kestrel.hiddenMetrics.reliability ?? 0.97, price: kestrel.hiddenMetrics.priceCentsPerMWQuarter ?? 40_500_000, fixed: kestrelFixedMW },
@@ -293,7 +295,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
     const concentration = supplier.fixed / Math.max(1, demandMW);
     const concentrationFactor = concentration >= 0.45 ? 0.72 : concentration >= 0.35 ? 0.88 : 1;
     const priceAttractiveness = 41_500_000 / Math.max(1, supplier.price);
-    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor * (supplier.id==='nodeworks'?outreach:1), allocation: 0 };
+    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor * (supplier.id==='nodeworks'?outreach*worldWeights.nodeworks:supplier.id==='kestrel'?worldWeights.kestrel:1), allocation: 0 };
   });
   const preferred = suppliers.find((supplier) => supplier.id === 'nodeworks')!;
   // Preserve fixed commitments and reserve only actual incremental demand/capacity.
