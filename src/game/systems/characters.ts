@@ -148,6 +148,8 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
     if(review){observations.push({quarter:review.openedQuarter,label:'Regulatory review opened'});if(review.decision)observations.push({quarter:review.decision.quarter,label:review.decision.outcome==='cleared'?'Review cleared':'Conditions imposed'});}
     const investment=entry.id==='aurelia-director'?state.sovereignCapital:undefined;
     if(investment?.decision){observations.push({quarter:investment.decision.quarter,label:investment.decision.action==='decline'?'Sovereign offer declined':'Sovereign equity subscribed'});for(const o of investment.observations)observations.push({quarter:o.quarter,label:o.kept?'Strategic condition fulfilled':'Strategic condition breached'});}
+    const policy=entry.id==='inspector-ramos'||entry.id==='anna-lane'?state.politicalInfluence:undefined;
+    if(policy?.resolution)observations.push({quarter:policy.resolution.quarter,label:policy.resolution.outcome==='open-access'?'Open access approved':policy.resolution.outcome==='reserve-retained'?'Regional reserve retained':'No policy submission'});
     return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,
       priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });
