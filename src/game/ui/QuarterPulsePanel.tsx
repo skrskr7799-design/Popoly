@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import { ArrowRight, Check, Clock3, LockKeyhole, RadioTower, Zap } from 'lucide-react';
 import { gameText } from '../../i18n/game';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -26,9 +28,9 @@ export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma
     (commands.expediteEquipmentOrderIds?.length ?? 0) + (commands.acceptProcurementQuoteId ? 1 : 0);
   const titles = ['Execution briefing', 'Emergency window', 'Quarter close'];
   return <section className="pop-executive-review pop-monthly-pulse" aria-label={gameText('Monthly execution')}>
-    <div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('MONTHLY EXECUTION')} · {formatQuarter(pulse.quarter)}</span><h2>{gameText(titles[pulse.month - 1]!)}</h2><p><LockKeyhole size={14}/> {gameText('Orders are locked. Cash and operating results settle once at quarter close.')}</p></div>
-    <div className="pop-pulse-timeline" data-testid="pulse-month" data-month={pulse.month}>
-      {[1,2,3].map((month) => <div key={month} className={month === pulse.month ? 'is-current' : month < pulse.month ? 'is-complete' : ''}><span>{month < pulse.month ? <Check size={16}/> : String(month).padStart(2,'0')}</span><strong>{gameText('Month')} {month}</strong><small>{gameText(titles[month - 1]!)}</small></div>)}
+    <div className="pop-experience-heading pop-world-phase"><SceneArt id={pulse.month===1?"strategic-center":pulse.month===2?"intelligence-center":"boardroom"}/><div className="pop-world-phase-copy"><span className="pop-eyebrow">{gameText('MONTHLY EXECUTION')} · {formatQuarter(pulse.quarter)}</span><h2>{gameText(titles[pulse.month - 1]!)}</h2><p><LockKeyhole size={14}/> {gameText('Orders are locked. Cash and operating results settle once at quarter close.')}</p></div></div>
+    <div className="pop-pulse-timeline pop-world-timeline" data-testid="pulse-month" data-month={pulse.month}>
+      {[1,2,3].map((month) => <div key={month} aria-current={month===pulse.month?"step":undefined} className={month === pulse.month ? 'is-current' : month < pulse.month ? 'is-complete' : ''}><span>{month < pulse.month ? <Check size={16}/> : String(month).padStart(2,'0')}</span><strong>{gameText('Month')} {month}</strong><small>{gameText(titles[month - 1]!)}</small></div>)}
     </div>
     <div className="pop-experience-resources">
       <div><LockKeyhole size={18}/><span>{gameText('Reserved capital')}</span><strong>{formatMoney(budget.capital, true)}</strong></div>
