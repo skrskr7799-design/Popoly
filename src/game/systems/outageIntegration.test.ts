@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {initializeGame} from '../engine/initialize';
-import {advanceQuarter} from '../engine/advanceQuarter';
+import {advanceQuarter,validateCommands} from '../engine/advanceQuarter';
 import {getDilemma,dilemmaCost,validateDilemmaHistory,dilemmaOperatingState} from './dilemmas';
 import {decisionPreview} from './dilemmaPreview';
 import {outageDuration,outageQuote,isOutageOutcome} from './outageModel';
@@ -8,7 +8,8 @@ import {inspectionContext} from './inspectionContext';
 import {validateGameState} from '../domain/invariants';
 import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
 import {loadCampaignSave} from '../persistence/load';
-import {CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
+import {moneyFromCents} from '../domain/money';
 import type {GameState} from '../domain/types';
 
 function fixture(){
@@ -84,6 +85,28 @@ describe('F8B bounded outage integration',()=>{
   const repaired=resolve(wait.state,'repair'),deferred=resolve(wait.state,'defer');
   expect(repaired.report.dilemmaOutcome!.parentEventId).toBe(wait.report.dilemmaOutcome!.eventId);
   expect(validateDilemmaHistory(deferred.state)).toEqual([]);
+ });
+ it('checks the maximum quote before committing and preserves explicit campaign opt-in',()=>{
+  const {state,event}=fixture();
+  const commands={dilemmaResponse:{eventId:event.id,choiceId:'reserve'}};
+  const maximum=dilemmaCost(state,commands).capital;
+  state.organizations.find(o=>o.id===state.holding.organizationId)!.cashCents=moneyFromCents(maximum-1);
+  expect(validateCommands(state,commands).some(i=>i.code==='command.insufficient_holding_cash')).toBe(true);
+  expect(CampaignSession.start({seed:2035}).state.eventRulesVersion).toBeUndefined();
+  expect(CampaignSession.start({seed:2035,eventRulesVersion:1}).state.eventRulesVersion).toBe(1);
+ });
+ it('distinguishes prior repairs and repeated deferrals without waiving severe conditions',()=>{
+  const {state}=fixture(),after=resolve(state,'wait').state;
+  const current=after.dilemmaHistory![0]!;
+  // Synthetic history fixture tests the terms function independently of reachability.
+  const scenario=(weeks:number,choiceId:'repair'|'defer')=>inspectionContext({...after,quarter:12,dilemmaHistory:[
+   {eventId:'grid-inspection:q5:nodeworks',family:'grid-inspection',quarter:5,targetId:'nodeworks',choiceId,costCents:choiceId==='repair'?18_000_000:0,leadership:choiceId==='repair'?1:0},
+   {...current,quarter:11,outage:{...current.outage!,weeks}},
+  ]})!;
+  expect(scenario(3,'repair').penaltyBps).toBe(25);
+  expect(scenario(3,'defer').penaltyBps).toBe(100);
+  expect(scenario(6,'repair').penaltyBps).toBe(100);
+  expect(scenario(6,'defer').penaltyBps).toBe(150);
  });
  it('round-trips versioned history and rejects forged duration and downgrade; classic campaigns stay classic',async()=>{
   const {state}=fixture(),next=resolve(state,'reserve').state;
