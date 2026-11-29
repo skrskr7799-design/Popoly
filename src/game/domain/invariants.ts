@@ -1,3 +1,32 @@
+import { validateStrategicIntel } from '../systems/strategicIntelligence';
+import { validatePolicy } from '../systems/politicalInfluence';
+import { validateSovereign } from '../systems/sovereignCapital';
+import { validateStateProcurement } from '../systems/stateContracts';
+import { validateRegulatory } from '../systems/regulatoryInfluence';
+import { validateIntelligence } from '../systems/marketIntelligence';
+import { validateAlliance } from '../systems/strategicAlliance';
+import { validateCyber } from '../systems/cyberResilience';
+import { validatePress } from '../systems/pressReputation';
+import { validateRivalEconomy } from '../systems/rivalEconomy';
+import { validateEconomicIntegration } from '../systems/economicIntegration';
+import { currentResourceQuote, validateResourceEconomy } from '../systems/resourceEconomy';
+import { validateTechnologyResearch } from '../systems/technologyResearch';
+import { validateEnergyMarket } from '../systems/energyMarket';
+import { validateCapitalMarket } from '../systems/capitalMarket';
+import { validateBankingMarket } from '../systems/bankingMarket';
+import { validateTender } from '../systems/competitiveTender';
+import { validateGroupHistory } from '../systems/corporateGroup';
+import { validateAcquisitionMarket } from '../systems/acquisitions';
+import { validateExecutiveManagement } from '../systems/executiveManagement';
+import { validateActivistHistory } from '../systems/activistInvestors';
+import { validateCorporateHistory } from '../systems/corporateOwnership';
+import { validateCampaignIdentity } from '../campaign/identity';
+import { validateProjectRisks } from '../systems/projectRisk';
+import { validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import { validateQuantaProjects } from '../systems/quantaForge';
+import { validateCharacterMemory } from '../systems/characters';
+import { validateDilemmaHistory } from '../systems/dilemmas';
+import { quotesForQuarter } from '../systems/procurementMarket';
 import type { GameState, ValidationIssue } from './types';
 
 const isFiniteNonNegative = (value: number): boolean =>
@@ -388,6 +417,16 @@ export function validateGameState(state: GameState): ValidationIssue[] {
   for (const order of state.equipmentOrders) {
     if (equipmentOrderIds.has(order.id)) issues.push({ code: 'equipment.order_id_duplicate', message: 'Equipment order IDs must be unique.', entityId: order.id });
     equipmentOrderIds.add(order.id);
+    const disruption = order.disruption;
+    if (disruption !== undefined && (
+      order.buyerId !== 'nodeworks' || !Number.isInteger(disruption.announcedQuarter) ||
+      disruption.announcedQuarter !== order.deliveryQuarter || disruption.announcedQuarter < 9 ||
+      !['pending', 'expedited', 'delayed'].includes(disruption.response) ||
+      disruption.arrivalQuarter !== disruption.announcedQuarter + (disruption.response === 'delayed' ? 1 : 0) ||
+      (disruption.response === 'pending' && (order.status !== 'reserved' || state.quarter !== disruption.announcedQuarter ||
+        !state.projects.some((project) => project.initiativeId === 'secure-equipment-allocation' && project.startedQuarter === order.placedQuarter && project.remainingQuarters === 1))) ||
+      (disruption.response !== 'pending' && state.quarter <= disruption.announcedQuarter)
+    )) issues.push({ code: 'equipment.disruption_invalid', message: 'Equipment disruption state or response timing is invalid.', entityId: order.id });
     if (typeof order.id !== 'string' || order.id.trim().length === 0 ||
         !organizationIds.has(order.buyerId) || !isFiniteNonNegative(order.quantityMWEquivalent) ||
         order.quantityMWEquivalent <= 0 || !Number.isInteger(order.placedQuarter) ||
@@ -397,6 +436,27 @@ export function validateGameState(state: GameState): ValidationIssue[] {
       issues.push({ code: 'equipment.order_invalid', message: 'Equipment order contains an invalid buyer, quantity, schedule, or status.', entityId: order.id });
     }
   }
+  const procurementIds = new Set<string>();
+  const procurementQuarters = new Set<number>();
+  let activeProcurement = 0;
+  for (const order of state.procurementOrders ?? []) {
+    const quote = quotesForQuarter(state.seed, order.acceptedQuarter, currentResourceQuote(state,order.acceptedQuarter)).find((item) => item.id === order.id);
+    if (!quote || procurementIds.has(order.id) || procurementQuarters.has(order.acceptedQuarter) ||
+        order.buyerId !== 'nodeworks' || !state.operatingCompanies.some((company) => company.organizationId === order.buyerId) ||
+        order.supplierId !== quote.supplierId || order.quantityMWEquivalent !== quote.quantityMWEquivalent ||
+        order.costCents !== quote.costCents || order.deliveryQuarter !== quote.deliveryQuarter ||
+        !Number.isInteger(order.acceptedQuarter) || order.acceptedQuarter >= state.quarter ||
+        !['ordered', 'delivered', 'cancelled'].includes(order.status) ||
+        (order.status === 'ordered' && order.deliveryQuarter < state.quarter) ||
+        (order.status === 'delivered' && order.deliveryQuarter >= state.quarter) ||
+        (order.status === 'cancelled' && !state.operatingCompanies.some((company) => company.organizationId === order.buyerId && company.status === 'liquidated'))) {
+      issues.push({ code: 'procurement.order_invalid', message: 'Procurement order does not match its issued quote or valid lifecycle.', entityId: order.id });
+    }
+    procurementIds.add(order.id);
+    procurementQuarters.add(order.acceptedQuarter);
+    if (order.status === 'ordered') activeProcurement += 1;
+  }
+  if (activeProcurement > 1) issues.push({ code: 'procurement.concurrent_orders', message: 'Only one alternative procurement order may be outstanding.' });
   const equipmentMarket = state.regionalMarkets[0];
   if (equipmentMarket) {
     const reservedByQuarter = new Map<number, number>();
@@ -428,6 +488,17 @@ export function validateGameState(state: GameState): ValidationIssue[] {
   for (const contract of state.operatingCompanies.flatMap((company) => company.contracts)) {
     if (contractIds.has(contract.id)) issues.push({ code: 'contract.id_duplicate', message: 'Service contract IDs must be unique across the campaign.', entityId: contract.id });
     contractIds.add(contract.id);
+    const counter = contract.renewalCounteroffer;
+    if (counter !== undefined && (
+      contract.flexibility !== 'contracted' || contract.termEndQuarter === undefined ||
+      !Number.isSafeInteger(counter.priceCentsPerMWQuarter) || counter.priceCentsPerMWQuarter <= 0 ||
+      !Number.isFinite(counter.workloadMW) || counter.workloadMW <= 0 || counter.workloadMW > contract.workloadMW ||
+      !Number.isInteger(counter.termQuarters) || counter.termQuarters < 2 || counter.termQuarters > 8 ||
+      !Number.isInteger(counter.issuedQuarter) || counter.issuedQuarter < 1 ||
+      counter.expiresQuarter !== counter.issuedQuarter + 1 || counter.expiresQuarter !== state.quarter ||
+      counter.expiresQuarter > contract.termEndQuarter ||
+      contract.termEndQuarter - counter.issuedQuarter > (contract.renewalNoticeQuarters ?? 0)
+    )) issues.push({ code: 'contract.counteroffer_invalid', message: 'Renewal counteroffer terms or validity window are invalid.', entityId: contract.id });
     if (!organizationIds.has(contract.customerId) || !organizationIds.has(contract.providerId)) {
       issues.push({ code: 'contract.organization_missing', message: 'Contract references a missing organization.', entityId: contract.id });
     }
@@ -520,5 +591,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state), ...validateEconomicIntegration(state), ...validateRivalEconomy(state), ...validatePress(state), ...validateCyber(state), ...validateAlliance(state), ...validateIntelligence(state), ...validateRegulatory(state), ...validateStateProcurement(state), ...validateSovereign(state), ...validatePolicy(state), ...validateStrategicIntel(state));
   return issues;
 }

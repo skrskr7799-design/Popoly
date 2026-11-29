@@ -1,0 +1,930 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "number": 1,
+      "id": "headquarters",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2628721,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/headquarters.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 418166,
+          "sha256": "acd31c0dbfe2643c737d375e42de0694694e4cb4ff77174f7d16f0e0263e00ca"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/headquarters-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 98208,
+          "sha256": "4f57d1205e19f91c2da1926d63c54038684bc9796d4a8329aaaefdfe5dbba30d"
+        }
+      }
+    },
+    {
+      "number": 2,
+      "id": "strategic-center",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2537570,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/strategic-center.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 395682,
+          "sha256": "95cfc7a0c2eb6841dc19a9a24b4e8ea0c7b4ec834055cb0b9969c7344a99876b"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/strategic-center-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 94410,
+          "sha256": "104b684db82bbe861133e5e3800b5658118876c227ded7b8daee40cc70172947"
+        }
+      }
+    },
+    {
+      "number": 3,
+      "id": "boardroom",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2668679,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/boardroom.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 420098,
+          "sha256": "c99535ca5dfd586ea72e5f7c50a2143a539e83754406c2212005a5785e0c0d30"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/boardroom-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 105702,
+          "sha256": "a9020e01ac3a44b17e06f5d8a97fd30a6a048dda8cc50b98e798121b28ccd82a"
+        }
+      }
+    },
+    {
+      "number": 4,
+      "id": "negotiations",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2482258,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/negotiations.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 358776,
+          "sha256": "e135694333112da473079b79f01e038769c4ea46d20275fb31fa6a20b977471d"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/negotiations-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 90118,
+          "sha256": "76af6c7dd6e1f5cb31af1d33df70f53d49e632595d92f69f59dbc9a055b00b65"
+        }
+      }
+    },
+    {
+      "number": 5,
+      "id": "global-markets",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2760654,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/global-markets.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 479882,
+          "sha256": "0d15fe3591375d9d094bd7836b09b743951e4b2b005e665f903e4cd81e7e9f82"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/global-markets-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 116168,
+          "sha256": "2147fbcd56b02075cd8de8357c750c80975fc9ed73d1d40390c61a27fa188627"
+        }
+      }
+    },
+    {
+      "number": 6,
+      "id": "intelligence-center",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2530267,
+      "sourceWidth": 1671,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/intelligence-center.webp",
+          "width": 1671,
+          "height": 941,
+          "bytes": 406806,
+          "sha256": "63a82e488c54c6cdb67484fad4394348a783d4aaa605a4399f76c75f7c3a641a"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/intelligence-center-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 103262,
+          "sha256": "d92208eca63a30b2238676766a57d595e9657e978cb96a2f2abe656d682213c8"
+        }
+      }
+    },
+    {
+      "number": 7,
+      "id": "research-lab",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2569377,
+      "sourceWidth": 1671,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/research-lab.webp",
+          "width": 1671,
+          "height": 941,
+          "bytes": 406904,
+          "sha256": "13bd404cff58e8cccb25c8c05c6d8edb957826e4c0d64599da401e046c1c1a71"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/research-lab-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 103056,
+          "sha256": "cc935e411c457e4a3d95a9cbec46d324626026c2ce78192aa9fdf2c48ba7c0b9"
+        }
+      }
+    },
+    {
+      "number": 8,
+      "id": "industrial-complex",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2875601,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/industrial-complex.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 512672,
+          "sha256": "34a276b67745de63e3ebb3fb0536dc0fb8165d1734fe07b16ba2de066be1629d"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/industrial-complex-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 122290,
+          "sha256": "eed81fee38fff3bbf82f6a24c2c6045f75681355aafeee2199e9a574fa24eb76"
+        }
+      }
+    },
+    {
+      "number": 9,
+      "id": "nodeworks-datacenter",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2769112,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/nodeworks-datacenter.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 472214,
+          "sha256": "5bb63a387653ddb29d2744ff0d7a3394f632044b28d6a91359e8b63cac959671"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/nodeworks-datacenter-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 112568,
+          "sha256": "2058c670605a29e0e8c34cdfeda7af31a7abedd2918a624c9a20d20938f3892f"
+        }
+      }
+    },
+    {
+      "number": 10,
+      "id": "energy-infrastructure",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 3116120,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/energy-infrastructure.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 570820,
+          "sha256": "4c64789563a041fa8dc377c2cd82db296dcd6bdccd0e1330737972cfdfc5019a"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/energy-infrastructure-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 127820,
+          "sha256": "8f9247e96db148858075197943740c97f6db3ac844e94268c91832879cb4df96"
+        }
+      }
+    },
+    {
+      "number": 11,
+      "id": "financial-center",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 2733961,
+      "sourceWidth": 1671,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/financial-center.webp",
+          "width": 1671,
+          "height": 941,
+          "bytes": 459910,
+          "sha256": "09532fd185e0bf669e6ed1d6d7fc5e84c9cc1f9caf34a43439f61f5ae0c93494"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/financial-center-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 112968,
+          "sha256": "ecaad62e8b6d0636992b7d2d9d104e0adf2634c66d0450e5e4ca3b6e37f26d6c"
+        }
+      }
+    },
+    {
+      "number": 12,
+      "id": "main-menu",
+      "category": "environments",
+      "source": "original-zip",
+      "sourceBytes": 3307435,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/environments/main-menu.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 275410,
+          "sha256": "5be1af26115dde394d33132404028fed89f932fde410e786469c56e0c4bf1aa0"
+        },
+        "small": {
+          "path": "public/assets/popoly/environments/main-menu-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 65530,
+          "sha256": "927c914b63b908314bc7ee5b82949d2a38b462fd9d6b9830a2e5f2801c0d911f"
+        }
+      }
+    },
+    {
+      "number": 13,
+      "id": "mara-voss",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 3147473,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/mara-voss.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 127192,
+          "sha256": "d072f82057a098cf32e273ff917138b7cabea192cf6826bdb77d6c5fe8b4febc"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/mara-voss-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 16778,
+          "sha256": "43318a97ee6cc60cbac2bd39d11c7e738910bcded08d381ae32e42e9b80ac591"
+        }
+      }
+    },
+    {
+      "number": 14,
+      "id": "daniel-crow",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2391563,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/daniel-crow.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 174242,
+          "sha256": "6c658f9c1c4d4c9a94af4d5e1db4c07acd3a09b8ac25f2798bc36ccc7779c254"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/daniel-crow-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 16982,
+          "sha256": "c6dba92be3087079f1c4be36b59202d8f23cd75ac597fb71d50d74dc1ea51dc1"
+        }
+      }
+    },
+    {
+      "number": 15,
+      "id": "anna-lane",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2253949,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/anna-lane.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 136928,
+          "sha256": "7253a20b88918c61a4f162c5fa08936850c121d5c6bbc50f6b941d2d2df940fd"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/anna-lane-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 17596,
+          "sha256": "24f48c3d9e1bda7f861579ae5ce47223f37b8afbba5a2b213514f5a753a23664"
+        }
+      }
+    },
+    {
+      "number": 16,
+      "id": "hiroshi-tanaka",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2492328,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/hiroshi-tanaka.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 192908,
+          "sha256": "9f79fe068b41c54fa9053ef01c00dcc3cf4d3c4b4053c01cc51ed35855dbf102"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/hiroshi-tanaka-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 19294,
+          "sha256": "8ea3c7f42764161b00edf0e4e37d686423272e3b1763ffd7b67a3186ab289a0b"
+        }
+      }
+    },
+    {
+      "number": 17,
+      "id": "inspector-ramos",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2501956,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/inspector-ramos.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 192156,
+          "sha256": "a86c707d7dd8195154638713633f55f9448092f584ac59bbacc925f06f6f542c"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/inspector-ramos-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 16560,
+          "sha256": "4908a3b1bda736d9120ca354ac9a3a00f2633b9fe20061506fa048ba64804f65"
+        }
+      }
+    },
+    {
+      "number": 18,
+      "id": "lena-orlova",
+      "category": "characters",
+      "source": "replacement",
+      "sourceBytes": 421683,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/lena-orlova.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 132160,
+          "sha256": "6e6a70e90cda3123f1c4a4a8a1071d21473ef24f699a7d9e79c97ab8fecbc166"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/lena-orlova-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 15826,
+          "sha256": "574c265546ddf11dcdd0836b187696c80abaeeb117dadc498b83899dbdf8d947"
+        }
+      }
+    },
+    {
+      "number": 19,
+      "id": "eleanor-ward",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2416931,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/eleanor-ward.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 167092,
+          "sha256": "c93c543ab3837fd2f998b1444f3aaa94b83eaae96bb7ece5cd4f7213d065d6da"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/eleanor-ward-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 18350,
+          "sha256": "b29351801e37f33ede92de6e7eda6e6ea698f7120c3190714b44f297d1184b31"
+        }
+      }
+    },
+    {
+      "number": 20,
+      "id": "adrian-keller",
+      "category": "characters",
+      "source": "original-zip",
+      "sourceBytes": 2308824,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/adrian-keller.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 142164,
+          "sha256": "54c002d38d5256d3171f66728317e5dfd2a11484bf485b53e17884b50fc37258"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/adrian-keller-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 17948,
+          "sha256": "ec0b0542951c15a2d9553fb02c26d5ced3fe7a4a7b18e755fccb721a8b2d6b09"
+        }
+      }
+    },
+    {
+      "number": 21,
+      "id": "selene-ardent",
+      "category": "characters",
+      "source": "replacement",
+      "sourceBytes": 450486,
+      "sourceWidth": 1086,
+      "sourceHeight": 1448,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/characters/selene-ardent.webp",
+          "width": 900,
+          "height": 1200,
+          "bytes": 155426,
+          "sha256": "7d32d187d3ef32100539049b82cc65fbff2fe403b1e67ddd6f5eb86ec3bc4cf0"
+        },
+        "small": {
+          "path": "public/assets/popoly/characters/selene-ardent-small.webp",
+          "width": 288,
+          "height": 384,
+          "bytes": 19278,
+          "sha256": "b0f43ae22a79cd921fb9907210e3c6f09fcdc8d869cf7a4c49edd3f7947bd27d"
+        }
+      }
+    },
+    {
+      "number": 22,
+      "id": "event-exclusive-contract",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2188106,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-exclusive-contract.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 204706,
+          "sha256": "f77b96f5c09e1c9dcb40a1c9b159ba18464bce8a7ea1ca2ab213e4c4ddb59b21"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-exclusive-contract-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 57160,
+          "sha256": "1f6dc90e81f8f6f71d9d4b838f8f859ed2ddcea2e8d4f68a24f43cf407f9c797"
+        }
+      }
+    },
+    {
+      "number": 23,
+      "id": "event-grid-outage",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 3765538,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-grid-outage.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 461598,
+          "sha256": "d3431c90d869968c721bc8c37358f4fc3757148bdcc3a504a705b1b9e24b2760"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-grid-outage-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 103082,
+          "sha256": "73ecbf521062f69c712ac114e2c96da6d187ed859066e6d3995d2839162114b0"
+        }
+      }
+    },
+    {
+      "number": 24,
+      "id": "event-executive-poaching",
+      "category": "events",
+      "source": "replacement",
+      "sourceBytes": 438944,
+      "sourceWidth": 1536,
+      "sourceHeight": 864,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-executive-poaching.webp",
+          "width": 1536,
+          "height": 864,
+          "bytes": 213300,
+          "sha256": "a5728baa7608a90fac2991096912f82e01077ddc83b8e3458969ff65d308613f"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-executive-poaching-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 69382,
+          "sha256": "856845b6cddabb16e8b3c947c641a986b12021f65dbbd4f5c5ba0047dd6880e8"
+        }
+      }
+    },
+    {
+      "number": 25,
+      "id": "event-equipment-shortage",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2618746,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-equipment-shortage.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 392178,
+          "sha256": "8efdc60173af46eecb700434cbeb6cee750f27fc1f5cba93b7340267deb25e0a"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-equipment-shortage-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 101198,
+          "sha256": "1e8afa864e3cf65edc2b00697378fe1f7b7982ee317f5ab4d8a660021ff1c839"
+        }
+      }
+    },
+    {
+      "number": 26,
+      "id": "event-regulatory-review",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2107586,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-regulatory-review.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 205060,
+          "sha256": "db1eb5a4c593e9a89af780b112652dc84ddc2135129110a504ce1e9b20db42ed"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-regulatory-review-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 56126,
+          "sha256": "b4c2b5f21018e27c912a4b0f76879a08590384dd86d6f597df6cbdde1da1e2ed"
+        }
+      }
+    },
+    {
+      "number": 27,
+      "id": "event-energy-shock",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2995001,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-energy-shock.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 514634,
+          "sha256": "6ca0967e70aa8362ca80a9192226c00d9e4d6d33568c12ec788cdf1e8bc0d450"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-energy-shock-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 112988,
+          "sha256": "38f3195491ffbf77fa58173cd15839ea7884952a2e40cabfe727307c5b606d2a"
+        }
+      }
+    },
+    {
+      "number": 28,
+      "id": "event-activist-investor",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2483101,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-activist-investor.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 333592,
+          "sha256": "6a4679b57492236a5cd51c13d254ed7ce35fcf6fd30e09080396c1f1c836369f"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-activist-investor-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 93964,
+          "sha256": "81392cfc13aedf6b01262883c1a4915f25d83e8cb259ddb81890ed5092d8ef95"
+        }
+      }
+    },
+    {
+      "number": 29,
+      "id": "event-press-leak",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2428033,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-press-leak.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 363702,
+          "sha256": "8f095b4008f9caf02ef224a9d0d88c5e575c4d3ae5245786cbd230b5a7cdfcea"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-press-leak-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 94720,
+          "sha256": "f1f637c66dd737f2b2887c5c30f1b9a6b6a83b19f85e18069e203e83d8de190b"
+        }
+      }
+    },
+    {
+      "number": 30,
+      "id": "event-cyber-incident",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2403345,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-cyber-incident.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 371662,
+          "sha256": "81111a4c723c3a6959897b103996ca0a151cb05019bc8d6942629cbd9c649ead"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-cyber-incident-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 90996,
+          "sha256": "5fec12a5beb7dd64d9ae925955355f626567d7bbb07ab39126c5cab24e7d4d21"
+        }
+      }
+    },
+    {
+      "number": 31,
+      "id": "event-quanta-forge",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2562960,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-quanta-forge.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 382066,
+          "sha256": "4b9888eb5029500a0e037a29482e6323675397450204f753a47ad4bcc6502e0b"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-quanta-forge-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 103798,
+          "sha256": "999ca6aa86d995758d27b42b87d621023a3a9db34dbdfb67383f1e839d898af3"
+        }
+      }
+    },
+    {
+      "number": 32,
+      "id": "event-credit-pressure",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2255548,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-credit-pressure.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 252344,
+          "sha256": "7b883c3b13c5ee08637432a721674ddd68e5e8cd3230753a59078aef93dfeac7"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-credit-pressure-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 72076,
+          "sha256": "e6c1aa38b71ea8f1749f4077f1058ecec8494f9896b628ce7b07723e8ff31dfb"
+        }
+      }
+    },
+    {
+      "number": 33,
+      "id": "event-premium-sla",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2363376,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-premium-sla.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 305664,
+          "sha256": "8d609e113783b6e5214ae269139425e887cf848bd2c7c6fcdaead554d8833487"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-premium-sla-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 85210,
+          "sha256": "76c2376bb9a5d946b26a1b36732af652ffb48d3736f5f8ae869b07bcbbce5979"
+        }
+      }
+    },
+    {
+      "number": 34,
+      "id": "event-power-auction",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2729663,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-power-auction.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 458912,
+          "sha256": "f50880d3d73866b3370f0f6f2851031e54c7d401b02aede6d21894f12cac8f4f"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-power-auction-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 112506,
+          "sha256": "15e9d83b3a74561c39202d38709561408958945e830cdcc8bbe177cb7f74ec9e"
+        }
+      }
+    },
+    {
+      "number": 35,
+      "id": "event-rival-distress",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2106832,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-rival-distress.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 225534,
+          "sha256": "048d804612436f38dd25af5a6e5792aee3ebe47a924abbdde129caa7f0b8025a"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-rival-distress-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 63742,
+          "sha256": "af8ee4ace109e10147987e15eb2cbc434c5b3cc24505d7503a9c616f08c91e2f"
+        }
+      }
+    },
+    {
+      "number": 36,
+      "id": "event-technology-breakthrough",
+      "category": "events",
+      "source": "original-zip",
+      "sourceBytes": 2647021,
+      "sourceWidth": 1672,
+      "sourceHeight": 941,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-technology-breakthrough.webp",
+          "width": 1672,
+          "height": 941,
+          "bytes": 413732,
+          "sha256": "187ca72e21a92cededc9dfc28c661f83ca085a0040a66aa5841770a4f2a29754"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-technology-breakthrough-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 110246,
+          "sha256": "46992ff7e86aa6be92609f857a613b8274a23bfc81ea50a441b05a151f825b9b"
+        }
+      }
+    },
+    {
+      "number": 37,
+      "id": "event-sovereign-capital",
+      "category": "events",
+      "source": "replacement",
+      "sourceBytes": 564594,
+      "sourceWidth": 1536,
+      "sourceHeight": 864,
+      "variants": {
+        "full": {
+          "path": "public/assets/popoly/events/event-sovereign-capital.webp",
+          "width": 1536,
+          "height": 864,
+          "bytes": 285472,
+          "sha256": "7bd7323c73b78bfa0ab3dc778c449243f5918890f40256de60508aba45afb9c7"
+        },
+        "small": {
+          "path": "public/assets/popoly/events/event-sovereign-capital-small.webp",
+          "width": 768,
+          "height": 432,
+          "bytes": 93274,
+          "sha256": "d2b32ead8ebfdcce0842df5f31ab2e2fe08a379e252336a5d6eeff33ab696b7f"
+        }
+      }
+    }
+  ]
+}

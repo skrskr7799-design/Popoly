@@ -1,3 +1,4 @@
+import { terminateAllianceOnLiquidation } from './strategicAlliance';
 import type {
   AdministrationCase, GameState,
 } from '../domain/types';
@@ -226,12 +227,30 @@ export function liquidateAdministration(
         capacity: { installedITMW: 0, gridAllocationMW: 0, commissionedEquipmentMW: 0, operationalLimitMW: 0, reliability: 0 },
         contracts: [],
       } : item),
-    equipmentOrders: state.equipmentOrders.map((order) =>
-      order.buyerId === entityId && order.status === 'reserved' ? { ...order, status: 'cancelled' } : order),
+    ...(entityId === 'nodeworks' ? { projects: state.projects.map((project) => project.remainingQuarters > 0 && (project.risk || state.groupManagementEnabled) ? { ...project, remainingQuarters: 0, ...(project.risk ? {risk: {...project.risk,status:'cancelled' as const}} : {}) } : project) } : {}),
+    ...(state.quantaProjects && entityId === 'nodeworks' ? { quantaProjects: state.quantaProjects.map((project) =>
+      ['ordered','on-track','rework','salvage'].includes(project.status) ? { ...project, status: 'cancelled' as const } : project) } : {}),
+    ...(state.procurementOrders ? { procurementOrders: state.procurementOrders.map((order) =>
+      order.buyerId === entityId && order.status === 'ordered' ? { ...order, status: 'cancelled' as const } : order) } : {}),
+    equipmentOrders: state.equipmentOrders.map((order) => {
+      if (order.buyerId !== entityId || order.status !== 'reserved') return order;
+      // A pending freight decision is no longer actionable after liquidation.
+      if (order.disruption?.response === 'pending') {
+        const { disruption: _pending, ...base } = order;
+        return { ...base, status: 'cancelled' as const };
+      }
+      return { ...order, status: 'cancelled' as const };
+    }),
     loanOffers: state.loanOffers.map((offer) =>
       offer.borrowerId === entityId && offer.status === 'available' ? { ...offer, status: 'withdrawn' } : offer),
     administrationCases: (state.administrationCases ?? []).map((item) =>
       item.id === caseId ? resolvedCase : item),
   };
-  return { ok: true, state: nextState, administrationCase: resolvedCase, liquidation };
+  if (entityId === 'nodeworks') {
+    delete nextState.exclusiveAgreement; delete nextState.exclusiveOffer;
+    if (state.groupManagementEnabled) {
+      nextState.actors = state.actors.map(actor=>actor.organizationId==='asterion-ai'?{...actor,hiddenMetrics:{...actor.hiddenMetrics,nodeworksContractMW:0,nodeworksFlexibleMW:0,flexibleDemandMW:Math.max(0,(actor.hiddenMetrics.demandMW??0)-(actor.hiddenMetrics.kestrelContractMW??0))}}:actor);
+    }
+  }
+  return { ok: true, state: terminateAllianceOnLiquidation(nextState,entityId), administrationCase: resolvedCase, liquidation };
 }

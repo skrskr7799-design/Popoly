@@ -1,0 +1,136 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { initializeGame } from '../engine/initialize';
+import { advanceQuarter, validateCommands } from '../engine/advanceQuarter';
+import { withCampaignIdentity } from '../campaign/identity';
+import { CampaignSession, CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
+import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
+import { createCampaignSave } from '../persistence/save';
+import { moneyFromCents } from '../domain/money';
+import { validateGameState } from '../domain/invariants';
+import { executeAcquisition, introduceAcquisitionMarket, velaControl, validateAcquisitionMarket, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_ENTRY_CASH, type AcquisitionAction } from '../systems/acquisitions';
+import type { GameState } from '../domain/types';
+
+const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
+const cash=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!.cashCents;
+const share=(s:GameState,id:string)=>s.ownership.find(o=>o.companyId===VELA_ID&&o.ownerId===id)?.shares??0;
+function fixture(){
+ const s=withCampaignIdentity({...initializeGame(2035),quarter:6},'scale');
+ return introduceAcquisitionMarket(s);
+}
+function act(s:GameState,a:AcquisitionAction){
+ const result=executeAcquisition(s,s.quarter,a);
+ if(!result.ok)throw Error(JSON.stringify(result.issues));
+ expect(validateGameState(result.state)).toEqual([]);
+ expect(total(result.state)).toBe(total(s));
+ return result;
+}
+function next(s:GameState){
+ const result=advanceQuarter(s);
+ if(!result.ok)throw Error(JSON.stringify(result.issues));
+ return result;
+}
+describe('mergers and acquisitions',()=>{
+ it('introduces a pre-existing independent company without increasing regional grid supply or Meridian cash',()=>{
+   const opening=withCampaignIdentity({...initializeGame(2035),quarter:6},'scale'),snapshot=structuredClone(opening);
+   const s=introduceAcquisitionMarket(opening);
+   expect(total(s)-total(opening)).toBe(VELA_ENTRY_CASH);
+   expect(cash(s,VELA_ID)).toBe(VELA_ENTRY_CASH);
+   expect(cash(s,'meridian-group')).toBe(cash(opening,'meridian-group'));
+   expect(s.regionalMarkets).toEqual(opening.regionalMarkets);
+   expect(share(s,VELA_FOUNDER)).toBe(600_000);
+   expect(share(s,VELA_INVESTOR)).toBe(400_000);
+   expect(velaControl(s)).toBe(false);
+   expect(validateGameState(s)).toEqual([]);
+   expect(introduceAcquisitionMarket(s)).toEqual(s);
+   expect(opening).toEqual(snapshot);
+ });
+ it('buys a friendly controlling stake without transferring subsidiary operating cash to the holding',()=>{
+   const s=fixture(),snapshot=structuredClone(s),b=act(s,'friendly-control');
+   expect(share(b.state,'meridian-group')).toBe(600_000);
+   expect(share(b.state,VELA_FOUNDER)).toBe(0);
+   expect(cash(b.state,'meridian-group')).toBe(cash(s,'meridian-group')-180_000_000);
+   expect(cash(b.state,VELA_FOUNDER)).toBe(180_000_000);
+   expect(cash(b.state,VELA_ID)).toBe(cash(s,VELA_ID));
+   expect(b.record.controlAfter).toBe(true);
+   expect(b.state.operatingCompanies.find(c=>c.organizationId===VELA_ID)?.issuedShares).toBe(1_000_000);
+   expect(s).toEqual(snapshot);
+ });
+ it('requires a minority foothold and a separate funded premium tender to gain control',()=>{
+   const s=fixture();
+   expect(executeAcquisition(s,6,'contested-tender').ok).toBe(false);
+   const minority=act(s,'minority-block').state;
+   expect(share(minority,'meridian-group')).toBe(400_000);
+   expect(velaControl(minority)).toBe(false);
+   expect(executeAcquisition(minority,6,'contested-tender').ok).toBe(false);
+   const later=next(minority).state;
+   const control=act(later,'contested-tender');
+   expect(share(control.state,'meridian-group')).toBe(600_000);
+   expect(control.record.costCents).toBe(90_000_000);
+   expect(control.record.controlAfter).toBe(true);
+   expect(share(control.state,VELA_FOUNDER)).toBe(400_000);
+   expect(share(control.state,VELA_INVESTOR)).toBe(0);
+ });
+ it('disposes of an actual block to a funded buyer and loses control without destroying the operating company',()=>{
+   const s=act(fixture(),'friendly-control').state;
+   const later=next(s).state;
+   const sold=act(later,'dispose-block');
+   expect(share(sold.state,'meridian-group')).toBe(400_000);
+   expect(velaControl(sold.state)).toBe(false);
+   expect(cash(sold.state,'meridian-group')-cash(later,'meridian-group')).toBe(45_000_000);
+   expect(cash(sold.state,VELA_ID)).toBe(cash(later,VELA_ID));
+   expect(sold.state.operatingCompanies.find(c=>c.organizationId===VELA_ID)).toBeDefined();
+ });
+ it('settles operating revenue and costs in the target independently of equity ownership',()=>{
+   const s=fixture(),owned=act(s,'friendly-control').state;
+   const independent=next(s),controlled=next(owned);
+   const report=controlled.report.companies.find(c=>c.companyId===VELA_ID)!;
+   expect(report.operations.revenueCents).toBeGreaterThan(0);
+   expect(report.operations.operatingCashContributionCents).toBeGreaterThan(0);
+   expect(report).toEqual(independent.report.companies.find(c=>c.companyId===VELA_ID));
+   expect(cash(controlled.state,VELA_ID)).toBe(report.cashBridge.closingCashCents);
+   expect(cash(controlled.state,VELA_ID)).toBe(cash(independent.state,VELA_ID));
+ });
+ it('rejects stale, unfunded, repeated and unauthorized direct management commands',()=>{
+   const s=fixture(),poor=structuredClone(s);
+   poor.organizations.find(o=>o.id==='meridian-group')!.cashCents=moneyFromCents(0);
+   expect(executeAcquisition(poor,6,'friendly-control').ok).toBe(false);
+   expect(executeAcquisition(s,5,'friendly-control').ok).toBe(false);
+   const owned=act(s,'friendly-control').state;
+   expect(executeAcquisition(owned,6,'dispose-block').ok).toBe(false);
+   for(const state of [s,owned]){
+     expect(validateCommands(state,{workloadDecisions:[{companyId:VELA_ID,desiredWorkloadMW:0}]}).some(i=>i.code==='acquisition.integration_pending')).toBe(true);
+     expect(validateCommands(state,{contractOffers:[{contractId:'vela-orion-service',offeredPriceCentsPerMWQuarter:1}]}).some(i=>i.code==='acquisition.integration_pending')).toBe(true);
+   }
+ });
+ it('rejects forged consideration, ownership and missing history',()=>{
+   const owned=act(fixture(),'friendly-control').state;
+   const bad=structuredClone(owned);bad.acquisitionMarket!.history[0]!.costCents++;
+   expect(validateAcquisitionMarket(bad)).not.toEqual([]);
+   const missing=structuredClone(owned);delete missing.acquisitionMarket;
+   expect(validateAcquisitionMarket(missing)).not.toEqual([]);
+   const wrong=structuredClone(owned);wrong.acquisitionMarket!.history[0]!.controlAfter=false;
+   expect(validateAcquisitionMarket(wrong)).not.toEqual([]);
+ });
+ it('persists the acquisition register and blocks transactions during locked monthly plans',async()=>{
+   const repo=new IndexedDbCampaignSaveRepository({databaseName:'acquisition-roundtrip'});
+   const state=fixture();
+   const metadata={campaignId:'vela',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'};
+   expect((await createCampaignSave(state,{...metadata,simulationVersion:'0.14.0'})).ok).toBe(false);
+   const save=await createCampaignSave(state,metadata);
+   if(!save.ok)throw Error(save.error.message);
+   expect((await repo.commit(save.value)).ok).toBe(true);
+   const loaded=await CampaignSession.restore('vela',repo);
+   if(!loaded.ok)throw Error(loaded.error.message);
+   const session=loaded.value.session;
+   expect(session.executeAcquisition(6,'friendly-control').ok).toBe(true);
+   expect(session.beginQuarter({}).ok).toBe(true);
+   expect(session.executeAcquisition(6,'dispose-block').ok).toBe(false);
+   expect((await session.save()).ok).toBe(true);
+   const restored=await CampaignSession.restore('vela',repo);
+   if(!restored.ok)throw Error(restored.error.message);
+   expect(restored.value.session.state).toEqual(session.state);
+   expect(restored.value.session.quarterPulse).toEqual(session.quarterPulse);
+   expect(velaControl(restored.value.session.state)).toBe(true);
+ });
+});

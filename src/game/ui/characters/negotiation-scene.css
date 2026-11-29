@@ -1,0 +1,14 @@
+.pop-negotiation-scene{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(210px,23vw,335px);overflow:hidden;border:1px solid #725b38;border-radius:8px;margin-bottom:16px;background:#101820}
+.pop-negotiation-scene .pop-scene-art img{object-position:center 38%}
+.pop-negotiation-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#09111af7 0%,#09111ab8 24%,#09111a20 70%,transparent);pointer-events:none}
+.pop-negotiation-caption{position:relative;z-index:1;padding:18px 22px;width:100%;max-width:780px;min-width:0}
+.pop-negotiation-caption>span{color:var(--pop-gold-light);font-size:10px;font-weight:650;letter-spacing:.14em}
+.pop-negotiation-caption h3{font-size:clamp(21px,2.5vw,32px);line-height:1.15;color:#fff3e0;margin:7px 0;letter-spacing:-.025em}
+.pop-negotiation-caption p{font-size:13px;color:#e0e7eb;line-height:1.55;margin:5px 0}
+.pop-negotiation-caption small{font-size:11px;color:#e8c98f}
+.pop-negotiation-brief{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--pop-steel);border-left:2px solid var(--pop-gold);background:#101b25;padding:10px;border-radius:6px;margin:12px 0}
+.pop-negotiation-portrait{position:relative;aspect-ratio:3/4;overflow:hidden;border:1px solid #725b38;border-radius:5px}
+.pop-negotiation-brief strong,.pop-negotiation-brief small{display:block}
+.pop-negotiation-brief small{font-size:11px;line-height:1.45;color:var(--pop-color-text-soft)}
+.pop-negotiation-brief p{font-size:12px;margin:6px 0;color:var(--pop-platinum)}
+@media(max-width:520px){.pop-negotiation-scene{min-height:250px;align-items:flex-end}.pop-negotiation-caption{padding:13px}.pop-negotiation-caption h3{font-size:21px}.pop-negotiation-caption p{font-size:12px}.pop-negotiation-brief{grid-template-columns:64px minmax(0,1fr);gap:9px}}

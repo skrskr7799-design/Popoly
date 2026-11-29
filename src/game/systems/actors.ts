@@ -1,3 +1,9 @@
+import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
+import { livingWorldWeights } from './livingWorld';
+import { outreachMultiplier, settleOutreach } from './marketIntelligence';
+import { rivalStance } from './rivalEconomy';
+import { exclusivePriorityForNextQuarter } from './exclusiveNegotiation';
+import { customerRelationshipDelta, kestrelPolicy, kestrelTenderBenchmark } from './characters';
 import { moneyFromCents } from '../domain/money';
 import type { ActorState, GameState, RegionalMarketState, ServiceContract } from '../domain/types';
 import { calculateEffectiveCapacityMW, calculateOperatingQuarter, type FulfilledContract } from './economy';
@@ -32,7 +38,7 @@ function updateAsterionRelationship(
   const market = state.regionalMarkets[0];
   if (!company || !market) return actor;
   const fixedContracts = (serviceSnapshot?.contracts ?? company.contracts)
-    .filter((contract) => contract.flexibility === 'contracted');
+    .filter((contract) => contract.flexibility === 'contracted' && contract.customerId === 'asterion-ai');
   if (fixedContracts.length === 0) return actor;
   const fulfilledContracts = serviceSnapshot?.fulfilledContracts ??
     calculateOperatingQuarter(company, market).fulfilledContracts;
@@ -45,7 +51,7 @@ function updateAsterionRelationship(
     contract.workloadMW - (result?.deliveredMW ?? 0) > 0.25);
   const previousScore = actor.hiddenMetrics.relationshipScore ?? 65;
   const relationshipScore = Math.max(0, Math.min(100,
-    previousScore + (breached ? -6 : materiallyUnderdelivered ? -4 : 1.25)));
+    previousScore + customerRelationshipDelta(breached, materiallyUnderdelivered, actor.hiddenMetrics.slaBreachStreak ?? 0)));
   const breachStreak = breached ? (actor.hiddenMetrics.slaBreachStreak ?? 0) + 1 : 0;
   const metrics: Record<string, number> = { ...actor.hiddenMetrics, relationshipScore, customerSatisfaction: relationshipScore, slaBreachStreak: breachStreak };
 
@@ -84,10 +90,10 @@ function updateRenewalRiskIntelligence(state: GameState, actors: ActorState[]): 
   // Renewal risk should reflect capacity available after Kestrel rebalances
   // flexible customer demand, just like its actual renewal-bid calculation.
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
-  const activeContractIds = new Set(nodeworks.contracts.filter((item) => item.flexibility === 'contracted').map((item) => item.id));
+  const activeContractIds = new Set(nodeworks.contracts.filter((item) => item.flexibility === 'contracted' && item.customerId === 'asterion-ai').map((item) => item.id));
   const updated = state.playerIntelligence.filter((item) =>
     !item.metric.startsWith('contractRenewalRisk:') || activeContractIds.has(item.metric.slice('contractRenewalRisk:'.length)));
-  for (const contract of nodeworks.contracts.filter((item) => item.flexibility === 'contracted')) {
+  for (const contract of nodeworks.contracts.filter((item) => item.flexibility === 'contracted' && item.customerId === 'asterion-ai')) {
     const competitorCanServe = capacity - fixedWorkload + 1e-9 >= contract.workloadMW;
     const risk = Math.max(0, Math.min(100,
       50 - (relationship - 60) * 1.1 +
@@ -117,6 +123,7 @@ function updateActor(
   state: GameState,
   actions: ActorAction[],
   immediateFirmPowerHeadroomMW: number,
+  onConfidentialityPressure?:()=>void,
 ): ActorState {
   const metrics = { ...actor.hiddenMetrics };
   const actorId = actor.organizationId;
@@ -137,23 +144,24 @@ function updateActor(
   }
 
   if (actorId === 'kestrel-compute') {
-    const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
-    const nodeworksPrice = nodeworks?.contracts.find((contract) => contract.flexibility === 'flexible')?.priceCentsPerMWQuarter;
-    const capacity = metrics.effectiveCapacityMW ?? metrics.effectiveCapacityMinMW ?? 0;
-    const workload = metrics.currentWorkloadMW ?? metrics.deliveredWorkloadMaxMW ?? 0;
-    const utilization = capacity > 0 ? workload / capacity : 1;
+    const policy = kestrelPolicy(state, actor);
+    const utilization = policy.utilization;
     const currentPrice = metrics.priceCentsPerMWQuarter ?? 40_500_000;
     let revisedPrice = currentPrice;
 
     // Kestrel competes aggressively while it has room to sell, but protects
     // margin when its own fleet is close to full utilization.
-    if (nodeworksPrice && utilization < 0.85 && capacity - workload >= 3) {
-      const target = nodeworksPrice * (0.965 + roll * 0.015);
+    if (policy.commercial === 'win-customers') {
+      const target = policy.marketPriceCents * (1 - policy.discount + roll * 0.015);
       revisedPrice = Math.round(Math.max(38_000_000, Math.min(46_000_000, target)));
-    } else if (utilization >= 0.9) {
+    } else if (policy.commercial === 'protect-margin') {
       revisedPrice = Math.round(Math.min(46_000_000, currentPrice * (1.005 + roll * 0.01)));
     }
 
+    if(policy.commercial==='win-customers'&&confidentialityPressure(state)){
+      const pressured=Math.max(38_000_000,Math.round(revisedPrice*.98));
+      if(pressured<revisedPrice){revisedPrice=pressured;onConfidentialityPressure?.();}
+    }
     if (revisedPrice !== currentPrice) {
       metrics.priceCentsPerMWQuarter = revisedPrice;
       actions.push({
@@ -174,7 +182,8 @@ function updateActor(
       const orderPlacedQuarter = metrics.expansionOrderPlacedQuarter;
       const equipmentDelivered = Number.isFinite(orderPlacedQuarter) && state.equipmentOrders.some((order) =>
         order.buyerId === actorId && order.placedQuarter === orderPlacedQuarter && order.status === 'delivered');
-      if (immediateFirmPowerHeadroomMW >= 2 && equipmentDelivered) {
+      if ((immediateFirmPowerHeadroomMW >= 2 || (metrics.auctionReservedPowerMW ?? 0) >= 2) && equipmentDelivered) {
+        if ((metrics.auctionReservedPowerMW ?? 0) >= 2) metrics.auctionReservedPowerMW = 0;
         metrics.expansionPipelineQuarters = 0;
         metrics.effectiveCapacityMinMW = (metrics.effectiveCapacityMinMW ?? 0) + 2;
         metrics.effectiveCapacityMaxMW = (metrics.effectiveCapacityMaxMW ?? 0) + 2;
@@ -195,7 +204,7 @@ function updateActor(
             : 'Kestrel Compute completed construction but its expansion is waiting for firm grid capacity.',
         });
       }
-    } else if (roll < 0.3) {
+    } else if (!state.rivalEconomy && roll < kestrelPolicy(state, actor).expansionChance) {
       const market = state.regionalMarkets[0];
       const deliveryQuarter = state.quarter + 2;
       const reserved = state.equipmentOrders
@@ -255,10 +264,10 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
   if (capacity - fixedWorkload + 1e-9 < contract.workloadMW) return undefined;
   const roll = actorRandom(state, `kestrel-renewal-${contract.id}`);
-  const discount = 0.04 + roll * 0.025;
+  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : 0.04 + roll * 0.025;
   return {
     providerId: 'kestrel-compute',
-    offeredPriceCentsPerMWQuarter: Math.round(contract.priceCentsPerMWQuarter * (1 - discount)),
+    offeredPriceCentsPerMWQuarter: Math.round(kestrelTenderBenchmark(contract) * (1 - discount)),
     offeredWorkloadMW: contract.workloadMW,
   };
 }
@@ -266,7 +275,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
 interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; }
 
 /** Allocate uncommitted customer demand without changing fixed contracts. */
-function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): FlexibleAllocation {
+function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1): FlexibleAllocation {
   const customer = state.actors.find((actor) => actor.organizationId === 'asterion-ai');
   const kestrel = state.actors.find((actor) => actor.organizationId === 'kestrel-compute');
   const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
@@ -274,7 +283,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): Fle
   const nodeworksFixedMW = customer.hiddenMetrics.nodeworksContractMW ?? 0;
   const kestrelFixedMW = customer.hiddenMetrics.kestrelContractMW ?? 0;
   const flexibleMW = Math.max(0, demandMW - nodeworksFixedMW - kestrelFixedMW);
-  const nodeworksCapacityMW = Math.max(0, calculateEffectiveCapacityMW(nodeworks) - nodeworksFixedMW);
+  const nodeworksCapacityMW = Math.max(0, calculateEffectiveCapacityMW(nodeworks) - nodeworksFixedMW - nodeworks.contracts.filter(c=>c.flexibility==='contracted'&&c.customerId!=='asterion-ai').reduce((sum,c)=>sum+c.workloadMW,0));
   const kestrelCurrentWorkloadMW = kestrel.hiddenMetrics.currentWorkloadMW ?? kestrel.hiddenMetrics.deliveredWorkloadMaxMW ?? 0;
   const previousKestrelFlexibleMW = customer.hiddenMetrics.kestrelFlexibleMW ?? 0;
   // Reallocate from the previous quarter's baseline: its flexible workload is
@@ -283,6 +292,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): Fle
   const kestrelCapacityMW = Math.max(0,
     (kestrel.hiddenMetrics.effectiveCapacityMW ?? kestrel.hiddenMetrics.effectiveCapacityMinMW ?? 0) - kestrelFixedWorkloadMW);
   const otherCapacityMW = Math.max(0, customer.hiddenMetrics.otherProviderCapacityMW ?? 0);
+  const worldWeights = livingWorldWeights(state);
   const suppliers = [
     { id: 'nodeworks', capacity: nodeworksCapacityMW, reliability: nodeworks.capacity.reliability, price: nodeworks.contracts.find((contract) => contract.flexibility === 'flexible')?.priceCentsPerMWQuarter ?? 41_500_000, fixed: nodeworksFixedMW },
     { id: 'kestrel', capacity: kestrelCapacityMW, reliability: kestrel.hiddenMetrics.reliability ?? 0.97, price: kestrel.hiddenMetrics.priceCentsPerMWQuarter ?? 40_500_000, fixed: kestrelFixedMW },
@@ -291,10 +301,14 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): Fle
     const concentration = supplier.fixed / Math.max(1, demandMW);
     const concentrationFactor = concentration >= 0.45 ? 0.72 : concentration >= 0.35 ? 0.88 : 1;
     const priceAttractiveness = 41_500_000 / Math.max(1, supplier.price);
-    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor, allocation: 0 };
+    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor * (supplier.id==='nodeworks'?outreach*worldWeights.nodeworks:supplier.id==='kestrel'?worldWeights.kestrel:1), allocation: 0 };
   });
-  let remaining = flexibleMW;
-  let active = suppliers.filter((supplier) => supplier.capacity > 0);
+  const preferred = suppliers.find((supplier) => supplier.id === 'nodeworks')!;
+  // Preserve fixed commitments and reserve only actual incremental demand/capacity.
+  const priority = Math.min(flexibleMW, preferred.capacity, exclusivePriorityForNextQuarter(state));
+  preferred.allocation = priority;
+  let remaining = flexibleMW - priority;
+  let active = suppliers.filter((supplier) => supplier.capacity - supplier.allocation > 1e-9);
   while (remaining > 1e-9 && active.length > 0) {
     const totalScore = active.reduce((sum, supplier) => sum + supplier.score, 0);
     if (totalScore <= 0) break;
@@ -334,7 +348,9 @@ export function advanceAutonomousActors(
   const actorState = { ...state, equipmentOrders: state.equipmentOrders.map((order) => ({ ...order })) };
   const relationshipUpdatedActors = actorState.actors.map((actor) => actor.organizationId === 'asterion-ai'
     ? updateAsterionRelationship(actorState, actor, serviceSnapshot?.companyId === 'nodeworks' ? serviceSnapshot : undefined) : actor);
-  const actors = relationshipUpdatedActors.map((actor) => updateActor(actor, actorState, actions, initialFirmHeadroom));
+  let pressureApplied=false;
+  const actors = relationshipUpdatedActors.map((actor) => updateActor(actor, actorState, actions, initialFirmHeadroom,()=>{pressureApplied=true;}));
+  if(actorState.strategicIntelligence)actorState.strategicIntelligence=recordConfidentiality(actorState,pressureApplied)!;
 
   actorState.actors = actors;
   // Agreements are served through their stated end quarter. If no renewal
@@ -343,7 +359,7 @@ export function advanceAutonomousActors(
     .filter((contract) => contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined && contract.termEndQuarter <= state.quarter)
     .map((contract) => ({ companyId: company.organizationId, contract })));
   if (expired.length > 0) {
-    const expiredNodeWorksMW = expired.filter((item) => item.companyId === 'nodeworks')
+    const expiredNodeWorksMW = expired.filter((item) => item.companyId === 'nodeworks' && item.contract.customerId === 'asterion-ai')
       .reduce((sum, item) => sum + item.contract.workloadMW, 0);
     actorState.operatingCompanies = actorState.operatingCompanies.map((company) => {
       const remainingContracts = company.contracts.filter((contract) => !expired.some((item) => item.contract.id === contract.id));
@@ -383,7 +399,10 @@ export function advanceAutonomousActors(
 
   const asterion = actors.find((actor) => actor.organizationId === 'asterion-ai');
   if (asterion && Number.isFinite(asterion.hiddenMetrics.demandMW)) {
-    const allocation = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW);
+    const baseline = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW);
+    const multiplier=outreachMultiplier(actorState);
+    const allocation=multiplier===1?baseline:allocateAsterionFlexibleDemand(actorState,asterion.hiddenMetrics.demandMW,multiplier);
+    if(actorState.marketIntelligence)actorState.marketIntelligence=settleOutreach(actorState,baseline.nodeworksMW,allocation.nodeworksMW)!;
     const customerIndex = actors.findIndex((actor) => actor.organizationId === 'asterion-ai');
     if (customerIndex >= 0) {
       const current = actors[customerIndex]!;
@@ -418,7 +437,7 @@ export function advanceAutonomousActors(
   // player's power initiative uses. Player-sponsored projects resolve first.
   const kestrelCompleted = actions.some((action) =>
     action.actorId === 'kestrel-compute' && action.kind === 'capacity-expansion-completed');
-  if (kestrelCompleted && regionalMarkets[0]) {
+  if (kestrelCompleted && regionalMarkets[0] && (state.actors.find(a=>a.organizationId==='kestrel-compute')?.hiddenMetrics.auctionReservedPowerMW??0)<2) {
     regionalMarkets = regionalMarkets.map((market, index) => index === 0 ? {
       ...market,
       immediateFirmPowerHeadroomMW: market.immediateFirmPowerHeadroomMW - 2,
@@ -467,6 +486,6 @@ export function advanceAutonomousActors(
     });
   }
 
-  const resolvedWorld = { ...state, actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
+  const resolvedWorld = { ...state, ...(actorState.strategicIntelligence?{strategicIntelligence:actorState.strategicIntelligence}:{}), ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
   return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions };
 }

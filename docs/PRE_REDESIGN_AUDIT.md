@@ -1,0 +1,18 @@
+# Popoly — pre-F7 technical audit
+
+## Verified baseline
+Branch work/power-integration, commit 7e7552e26d6661f26538e71d21b2fad31a69d002, CI #1390 (run 46222092353, job 141218864997), simulation 0.35.0. All six Stage 10 passes complete. CI logs show 48 test files, 441 engine tests, 22 Chromium browser tests passed; four 48-quarter seeded power integration campaigns replayed twice (384 advances); separate managed campaign audit also passed. TypeScript/Vite production build, lint (six warnings, zero errors), Docker build and HTTP smoke passed. This does not establish game balance or fun.
+
+## Findings and dispositions
+- P1 local HTTP save integrity: Web Crypto subtle unavailable on insecure LAN origins despite supported LAN deployment. Added identical SHA-256 fallback, standard vectors, native-equivalence and save/tamper tests. No save/schema version change. Actual iOS/Safari device testing remains pending. Checksum detects corruption, not malicious editing; client-only single player cannot enforce secrecy or anti-cheat.
+- P2 lint: five unsafe optional non-null assertions in foundation tests and one redundant spread; replaced with explicit assertions and direct map. Require new CI.
+- P2 reproducible builds: package-lock.json absent at baseline, npm install --legacy-peer-deps --no-audit --no-fund in CI/Docker. No verified npm vulnerability report. Generate and commit real lockfile in a dependency-resolving environment, switch to npm ci and assess dependency audit before release; never fabricate lockfile.
+- P2 frontend payload: baseline JS 1,061.42 kB minified / 277.09 kB gzip, CSS 123.48 / 25.17 kB gzip. Vite chunk warning. F7 should split by workspace, measure cold load, avoid unnecessary dependencies and avoid hiding warning by raising threshold.
+- P2 architecture: CampaignApp 687 lines, index.css 1810 lines, MarketsOverview aggregates many systems. Main mounts CampaignApp; src/App.tsx is legacy entry not mounted. Do not delete legacy store/code without dependency audit. Engine advanceQuarter and session remain authoritative; split presentation and avoid duplicate state/business logic.
+- P2 persistence: load validates shape, checksum, versions and invariants; restore uses previous revision fallback. Repeated version allowlists in save/decode/session are maintenance risk; centralize only with compatibility matrix tests. Keep simulation version 0.35.0 for purely visual changes.
+- P2 CI actions: checkout/setup-node v4 Node20 deprecation warning; upgrade and verify compatibility in dedicated maintenance change. Ubuntu24.04 stable runner.
+- P2 device/accessibility: existing desktop/mobile Chromium coverage and RU navigation, no verified native Safari/iOS/Firefox or full keyboard/accessibility audit. Require explicit tablet widths, mobile safe areas, keyboard, reduced motion, contrast, visible focus, localized text overflow. Physical device checks and external playtest remain outstanding.
+- P3 scope: one regulatory review, one public tender, one sovereign offer and consultation, bounded qualitative intel; not full recurring political simulation. Balance/Alpha F8 remains open. Do not claim production-ready multiplayer or full roadmap acceptance.
+
+## Gate
+Technical baseline supports beginning F7 after exact-head audit CI succeeds. Not a security certification or final release. Main remains unchanged. Preserve the approved original references; the screenshot design assets must be consulted before visual acceptance. F7 changes must retain all commands and test IDs/behavior unless deliberately migrated with corresponding tests. Separate UI-only changes from engine fixes; no silent balance adjustments. Record baseline and new build metrics, screenshots and regression status per pass.

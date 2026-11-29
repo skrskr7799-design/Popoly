@@ -1,0 +1,120 @@
+import 'fake-indexeddb/auto';
+import {describe,expect,it} from 'vitest';
+import {initializeGame} from '../engine/initialize';
+import {withCampaignIdentity} from '../campaign/identity';
+import {advanceQuarter} from '../engine/advanceQuarter';
+import {advanceAutonomousActors,getRivalRenewalBid} from '../systems/actors';
+import {kestrelPolicy} from '../systems/characters';
+import {advanceResourceEconomy} from '../systems/resourceEconomy';
+import {moneyFromCents} from '../domain/money';
+import {validateGameState} from '../domain/invariants';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
+import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
+import {createCampaignSave} from '../persistence/save';
+import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID} from '../systems/rivalEconomy';
+import type {GameState} from '../domain/types';
+const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
+const cash=(s:GameState,id:string)=>org(s,id).cashCents;
+const actor=(s:GameState)=>s.actors.find(a=>a.organizationId===RIVAL_ID)!;
+const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
+function opening(quarter=14){const s=initializeGame(2035);s.quarter=quarter;for(const c of s.operatingCompanies[0]!.contracts)if(c.flexibility==='contracted')c.termEndQuarter=20;return withCampaignIdentity(s,'scale');}
+function fixture(){return advanceRivalEconomy(opening(),opening());}
+function boundary(s:GameState){return advanceRivalEconomy({...s,quarter:s.quarter+1},s);}
+describe('autonomous rival economy',()=>{
+ it('activates once at a tracked Q14 boundary with disclosed external capital and no retroactive settlements',()=>{
+  const s=opening(),snapshot=structuredClone(s),activated=advanceRivalEconomy(s,s);
+  expect(cash(activated,RIVAL_ID)-cash(s,RIVAL_ID)).toBe(RIVAL_CAPITAL);
+  expect(total(activated)-total(s)).toBe(RIVAL_CAPITAL);
+  expect(activated.rivalEconomy?.history).toEqual([]);
+  expect(advanceRivalEconomy(activated,s)).toEqual(activated);
+  expect(advanceRivalEconomy(opening(13),opening(13)).rivalEconomy).toBeUndefined();
+  expect(validateGameState(activated)).toEqual([]);
+  expect(s).toEqual(snapshot);
+ });
+ it('settles actual energy cash to Solara and reconciles external receipts and costs',()=>{
+  const s=fixture(),flows=rivalOperatingFlows(s),next=boundary(s),row=next.rivalEconomy!.history[0]!;
+  expect(row.quarter).toBe(15);
+  expect(row.receiptsCents).toBe(flows.receiptsCents);
+  expect(cash(next,'solara-grid')-cash(s,'solara-grid')).toBe(row.energyPaidCents);
+  expect(cash(next,RIVAL_ID)).toBe(row.openingCashCents+row.receiptsCents-row.energyPaidCents-row.externalCostsPaidCents-row.equipmentCostCents);
+  expect(total(next)-total(s)).toBe(row.receiptsCents-row.externalCostsPaidCents);
+  expect(validateRivalEconomy(next)).toEqual([]);
+  expect(advanceRivalEconomy(next,s)).toEqual(next);
+ });
+ it('pays the supplier for actual expansion slots at the opening resource price',()=>{
+  const s=fixture();actor(s).hiddenMetrics.currentWorkloadMW=22;
+  const quoted=advanceResourceEconomy({...s,quarter:15});
+  const next=advanceRivalEconomy(quoted,s),row=next.rivalEconomy!.history[0]!;
+  expect(row.stance).toBe('expand');
+  expect(row.orderId).toBe('kestrel-equipment-q15');
+  expect(row.equipmentCostCents).toBe(Math.round(60_000_000*quoted.resourceEconomy!.quotes[0]!.unitPriceIndexBps/10000));
+  expect(cash(next,'silicon-vein')-cash(s,'silicon-vein')).toBe(row.equipmentCostCents);
+  expect(cash(next,RIVAL_ID)).toBeGreaterThanOrEqual(RIVAL_RESERVE);
+  expect(next.equipmentOrders.find(o=>o.id===row.orderId)).toMatchObject({buyerId:RIVAL_ID,quantityMWEquivalent:2,placedQuarter:15,deliveryQuarter:17,status:'reserved'});
+  expect(actor(next).hiddenMetrics.effectiveCapacityMW).toBe(actor(s).hiddenMetrics.effectiveCapacityMW);
+  expect(validateRivalEconomy(next)).toEqual([]);
+ });
+ it('respects the shared delivery pool and disables the legacy free-order branch',()=>{
+  const s=fixture();actor(s).hiddenMetrics.currentWorkloadMW=22;
+  s.equipmentOrders.push({id:'reserved-capacity',buyerId:'nodeworks',quantityMWEquivalent:8,placedQuarter:14,deliveryQuarter:17,status:'reserved'});
+  expect(boundary(s).rivalEconomy!.history[0]!.orderId).toBeUndefined();
+  const active=advanceAutonomousActors(s).state;
+  expect(active.equipmentOrders).toEqual(s.equipmentOrders);
+ });
+ it('carries unpaid energy to the original creditor, blocks investment and recovers without a free bailout',()=>{
+  const s=fixture();org(s,RIVAL_ID).cashCents=moneyFromCents(0);
+  s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(50_000);
+  const stressed=boundary(s),row=stressed.rivalEconomy!.history[0]!;
+  expect(row.energyPaidCents).toBeLessThan(row.energyDueCents);
+  expect(row.closingArrearsCents).toBeGreaterThan(0);
+  expect(row.stance).toBe('conserve');expect(row.orderId).toBeUndefined();
+  expect(cash(stressed,RIVAL_ID)).toBe(0);
+  expect(kestrelPolicy(stressed,actor(stressed)).commercial).toBe('protect-margin');
+  const recovered=structuredClone(stressed);
+  recovered.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(100);
+  actor(recovered).hiddenMetrics.priceCentsPerMWQuarter=100_000_000;
+  const next=boundary(recovered),settled=next.rivalEconomy!.history.at(-1)!;
+  expect(settled.openingEnergyArrearsCents).toBe(row.energyDueCents-row.energyPaidCents);
+  expect(cash(next,'solara-grid')-cash(recovered,'solara-grid')).toBe(settled.energyPaidCents);
+  expect(next.rivalEconomy?.arrearsCents).toBeLessThan(stressed.rivalEconomy!.arrearsCents);
+  expect(validateRivalEconomy(next)).toEqual([]);
+ });
+ it('uses rival own finances rather than player private cash and exposes only published evidence',()=>{
+  const s=fixture();actor(s).hiddenMetrics.currentWorkloadMW=16;
+  const contract=s.operatingCompanies[0]!.contracts[0]!;
+  const healthy=getRivalRenewalBid(s,contract);
+  const poor=structuredClone(s);org(poor,RIVAL_ID).cashCents=moneyFromCents(0);
+  expect(rivalStance(poor)).toBe('conserve');
+  expect(getRivalRenewalBid(poor,contract)?.offeredPriceCentsPerMWQuarter).toBeGreaterThan(healthy!.offeredPriceCentsPerMWQuarter);
+  const altered=structuredClone(s);org(altered,'nodeworks').cashCents=moneyFromCents(0);
+  expect(getRivalRenewalBid(altered,contract)).toEqual(healthy);
+  const stressed=structuredClone(poor);stressed.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(50_000);
+  const signals=rivalPublicSignals(boundary(stressed));
+  expect(signals).toEqual([{quarter:15,kind:'payment-delay'}]);
+  expect(Object.keys(signals[0]!).sort()).toEqual(['kind','quarter']);
+ });
+ it('rejects falsified payments, invented orders and inconsistent arrears',()=>{
+  const s=boundary(fixture());
+  const wrong=structuredClone(s);wrong.rivalEconomy!.history[0]!.energyPaidCents++;
+  expect(validateRivalEconomy(wrong)).not.toEqual([]);
+  const invented=structuredClone(s);invented.equipmentOrders.push({id:'unfunded',buyerId:RIVAL_ID,quantityMWEquivalent:2,placedQuarter:15,deliveryQuarter:17,status:'reserved'});
+  expect(validateRivalEconomy(invented)).not.toEqual([]);
+  const forged=structuredClone(s);forged.rivalEconomy!.arrearsCents++;
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+ });
+ it('integrates with real quarter boundaries and persists compatible versioned saves',async()=>{
+  const prior=opening(13),activation=advanceQuarter(prior);
+  if(!activation.ok)throw Error(JSON.stringify(activation.issues));
+  expect(activation.state.rivalEconomy?.activatedQuarter).toBe(14);
+  const result=advanceQuarter(activation.state);if(!result.ok)throw Error(JSON.stringify(result.issues));
+  expect(result.state.rivalEconomy?.history[0]?.quarter).toBe(15);
+  expect(validateGameState(result.state)).toEqual([]);
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'autonomous-rival'}),meta={campaignId:'rival',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'};
+  expect((await createCampaignSave(result.state,{...meta,simulationVersion:'0.23.0'})).ok).toBe(false);
+  const save=await createCampaignSave(result.state,meta);if(!save.ok)throw Error(save.error.message);
+  expect((await repo.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('rival',repo);if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(result.state);
+  expect(rivalPublicSignals(restored.value.session.state)).toEqual(rivalPublicSignals(result.state));
+ });
+});

@@ -1,3 +1,32 @@
+import { advanceStrategicIntel } from '../systems/strategicIntelligence';
+import { advancePolicy } from '../systems/politicalInfluence';
+import { advanceSovereign } from '../systems/sovereignCapital';
+import { advanceStateProcurement, STATE_CONTRACT } from '../systems/stateContracts';
+import { advanceRegulatory, regulatoryPowerRestricted } from '../systems/regulatoryInfluence';
+import { advanceIntelligence } from '../systems/marketIntelligence';
+import { advanceAlliance } from '../systems/strategicAlliance';
+import { advanceCyber } from '../systems/cyberResilience';
+import { advancePress } from '../systems/pressReputation';
+import { advanceRivalEconomy } from '../systems/rivalEconomy';
+import { advanceEconomicIntegration } from '../systems/economicIntegration';
+import { advanceResourceEconomy, currentResourceQuote } from '../systems/resourceEconomy';
+import { advanceTechnologyResearch } from '../systems/technologyResearch';
+import { advanceEnergyMarket } from '../systems/energyMarket';
+import { advanceCapitalMarket } from '../systems/capitalMarket';
+import { advanceBankingMarket, bankPolicy } from '../systems/bankingMarket';
+import { advanceTender } from '../systems/competitiveTender';
+import { advanceCorporateGroup, canManageCompany, controlsCompany, canContinueGroup } from '../systems/corporateGroup';
+import { introduceAcquisitionMarket, VELA_ID } from '../systems/acquisitions';
+import { advanceExecutiveManagement, validateBoardPlan } from '../systems/executiveManagement';
+import { advanceActivistInvestors } from '../systems/activistInvestors';
+import { recordCampaignQuarter } from '../campaign/identity';
+import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/projectRisk';
+import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
+import { advanceQuantaProjects } from '../systems/quantaForge';
+import { recordCharacterMemories } from '../systems/characters';
+import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, resolveDilemmaChoice, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
+import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
+import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
 import { moneyFromCents } from '../domain/money';
 import type { GameState, StrategicProjectState, TurnaroundActionId, ValidationIssue } from '../domain/types';
@@ -82,9 +111,15 @@ export interface ContractRenewalCommand {
   offeredPriceCentsPerMWQuarter: number;
   offeredWorkloadMW: number;
   termQuarters: number;
+  /** Accept the exact live customer counteroffer rather than submit a new bid. */
+  acceptCounteroffer?: boolean;
 }
 
 export interface QuarterCommands {
+  manageProjectRisk?: true;
+  dilemmaResponse?: DilemmaResponse;
+  expediteEquipmentOrderIds?: string[];
+  acceptProcurementQuoteId?: string;
   workloadDecisions?: WorkloadDecision[];
   /** One-time operating-cost and capacity restructuring actions. */
   turnaroundActions?: TurnaroundActionCommand[];
@@ -124,27 +159,28 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   const definition = getInitiativeDefinition(project.initiativeId);
   if (!definition) return state;
   const effect = definition.effect;
+  const factor = projectEffectFactor(project);
   const operatingCompanies = state.operatingCompanies.map((company, index) => {
-    if (index !== 0) return company;
+    if (index !== 0 || company.status === 'liquidated') return company;
     const capacity = { ...company.capacity };
     if (effect.type === 'capacity-expansion') {
-      capacity.installedITMW += effect.installedITMW;
-      capacity.operationalLimitMW += effect.operationalLimitMW;
+      capacity.installedITMW += effect.installedITMW * factor;
+      capacity.operationalLimitMW += effect.operationalLimitMW * factor;
     } else if (effect.type === 'equipment-reservation') {
       capacity.commissionedEquipmentMW += effect.commissionedEquipmentMW;
     } else if (effect.type === 'firm-power') {
       const market = state.regionalMarkets[0];
       const available = market?.immediateFirmPowerHeadroomMW ?? 0;
-      capacity.gridAllocationMW += Math.min(effect.gridAllocationMW, available);
+      capacity.gridAllocationMW += Math.min(effect.gridAllocationMW * factor, available);
     } else if (effect.type === 'resilience') {
-      capacity.reliability = Math.min(1, capacity.reliability + effect.reliabilityGain);
+      capacity.reliability = Math.min(1, capacity.reliability + effect.reliabilityGain * factor);
     }
     return { ...company, capacity };
   });
 
   let regionalMarkets = state.regionalMarkets;
-  if (effect.type === 'firm-power' && regionalMarkets[0]) {
-    const granted = Math.min(effect.gridAllocationMW, regionalMarkets[0].immediateFirmPowerHeadroomMW);
+  if (effect.type === 'firm-power' && regionalMarkets[0] && state.operatingCompanies[0]?.status !== 'liquidated') {
+    const granted = Math.min(effect.gridAllocationMW * factor, regionalMarkets[0].immediateFirmPowerHeadroomMW);
     regionalMarkets = regionalMarkets.map((market, index) => index === 0 ? {
       ...market,
       immediateFirmPowerHeadroomMW: market.immediateFirmPowerHeadroomMW - granted,
@@ -165,8 +201,38 @@ function applyProjectEffect(state: GameState, project: StrategicProjectState): G
   return { ...state, operatingCompanies, regionalMarkets, playerIntelligence };
 }
 
-function validateCommands(state: GameState, commands: QuarterCommands): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
+export function validateCommands(state: GameState, commands: QuarterCommands): ValidationIssue[] {
+  const issues: ValidationIssue[] = validateDilemmaResponse(state, commands);
+  const eventCost = dilemmaCost(state, commands);
+  commands = expandDilemmaCommands(state, commands);
+  if (regulatoryPowerRestricted(state) && (commands.launchInitiatives ?? []).some(id=>getInitiativeDefinition(id)?.effect.type==='firm-power')) issues.push(issue('regulatory.power_restricted','New firm-power initiatives are suspended during regulatory review or conditions.'));
+  issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
+  // Company-scoped commands require current authority after group activation.
+  const velaDebt = (id: string) => state.debts.some(d=>d.id===id&&d.borrowerId===VELA_ID);
+  const velaOffer = (id: string) => state.loanOffers.some(o=>o.id===id&&o.borrowerId===VELA_ID);
+  const velaContract = (id: string) => state.operatingCompanies.some(c=>c.organizationId===VELA_ID&&c.contracts.some(t=>t.id===id));
+  if ((!state.groupManagementEnabled || !canManageCompany(state,VELA_ID)) && (commands.workloadDecisions??[]).some(c=>c.companyId===VELA_ID) ||
+      (commands.turnaroundActions??[]).some(c=>c.companyId===VELA_ID) ||
+      (commands.contractOffers??[]).some(c=>velaContract(c.contractId)) ||
+      (commands.contractRenewals??[]).some(c=>velaContract(c.contractId)) ||
+      (commands.requestCredit??[]).some(c=>c.borrowerId===VELA_ID) ||
+      (commands.acceptLoanOffers??[]).some(c=>velaOffer(c.offerId)) ||
+      [...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>velaDebt(c.debtId)) ||
+      (commands.refinanceDebts??[]).some(c=>velaOffer(c.offerId))) {
+    issues.push(issue('acquisition.integration_pending','Direct management of the acquisition target is not yet available.'));
+  }
+  if (state.groupManagementEnabled && !canManageCompany(state,'nodeworks')) {
+    const nodeDebt=(id:string)=>state.debts.some(d=>d.id===id&&d.borrowerId==='nodeworks');
+    const nodeOffer=(id:string)=>state.loanOffers.some(o=>o.id===id&&o.borrowerId==='nodeworks');
+    const nodeContract=(id:string)=>state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&c.contracts.some(t=>t.id===id));
+    if ((commands.launchInitiatives??[]).length || (commands.expediteEquipmentOrderIds??[]).length || commands.acceptProcurementQuoteId ||
+       (commands.workloadDecisions??[]).some(c=>c.companyId==='nodeworks') || (commands.turnaroundActions??[]).some(c=>c.companyId==='nodeworks') ||
+       (commands.contractOffers??[]).some(c=>nodeContract(c.contractId)) || (commands.contractRenewals??[]).some(c=>nodeContract(c.contractId)) ||
+       (!controlsCompany(state,'nodeworks') && ((commands.requestCredit??[]).some(c=>c.borrowerId==='nodeworks') ||
+       (commands.acceptLoanOffers??[]).some(c=>nodeOffer(c.offerId)) ||
+       [...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>nodeDebt(c.debtId)) ||
+       (commands.refinanceDebts??[]).some(c=>nodeOffer(c.offerId))))) issues.push(issue('group.authority','This subsidiary decision requires current voting control and an operating company.'));
+  }
   for (const company of state.operatingCompanies.filter((item) => item.status === 'administration')) {
     if ((commands.launchInitiatives ?? []).length > 0) {
       issues.push(issue('administration.investment_restricted', 'New discretionary investment is suspended while the operating company is in administration.', company.organizationId));
@@ -530,6 +596,9 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
       issues.push(issue('command.contract_unknown', 'Contract offer references an unknown contract.', offer.contractId));
       continue;
     }
+    if (contract.id === 'flexible-workload' && exclusivePriceLocked(state)) {
+      issues.push(issue('exclusive.price_locked', 'The active exclusive agreement or binding counteroffer locks flexible pricing.', contract.id));
+    }
     if (contract.flexibility !== 'flexible') {
       issues.push(issue('command.contract_not_flexible', 'Only flexible contracts can be renegotiated in this scenario.', offer.contractId));
     }
@@ -557,6 +626,18 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
     if (contract.flexibility !== 'contracted' || contract.termEndQuarter === undefined) {
       issues.push(issue('command.contract_not_term_contract', 'Only fixed-term contracted services can be renewed.', renewal.contractId));
       continue;
+    }
+    if (contract.id === STATE_CONTRACT) { issues.push(issue('state.renewal_unavailable','Public service contracts cannot be renewed outside procurement.',contract.id)); continue; }
+    if (contract.termEndQuarter < state.quarter) {
+      issues.push(issue('command.contract_renewal_expired', 'The renewal window has expired.', renewal.contractId));
+    }
+    if (renewal.acceptCounteroffer === true) {
+      const offer = contract.renewalCounteroffer;
+      if (!offer || offer.expiresQuarter !== state.quarter ||
+          offer.priceCentsPerMWQuarter !== renewal.offeredPriceCentsPerMWQuarter ||
+          offer.workloadMW !== renewal.offeredWorkloadMW || offer.termQuarters !== renewal.termQuarters) {
+        issues.push(issue('command.counteroffer_invalid', 'The customer counteroffer is missing, expired or does not match the submitted terms.', renewal.contractId));
+      }
     }
     if (contract.termEndQuarter - state.quarter > (contract.renewalNoticeQuarters ?? 0)) {
       issues.push(issue('command.contract_renewal_too_early', 'The contract is not yet inside its renewal notice window.', renewal.contractId));
@@ -586,8 +667,8 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
     }
   }
   const seenInitiatives = new Set<string>();
-  let leadershipCommitted = 0;
-  let cashCommitted = 0;
+  let leadershipCommitted = eventCost.leadership;
+  let cashCommitted = eventCost.capital;
   for (const initiativeId of launches) {
     if (seenInitiatives.has(initiativeId)) {
       issues.push(issue('command.initiative_duplicate', 'An initiative can only be launched once per quarter.', initiativeId));
@@ -606,6 +687,13 @@ function validateCommands(state: GameState, commands: QuarterCommands): Validati
     cashCommitted += definition.upfrontCostCents;
   }
 
+  const expediteIds = commands.expediteEquipmentOrderIds ?? [];
+  issues.push(...validateExpediteCommands(state, expediteIds));
+  leadershipCommitted += expediteIds.length * EXPEDITE_LEADERSHIP;
+  cashCommitted += expediteIds.length * EXPEDITE_COST_CENTS;
+  issues.push(...validateProcurementCommand(state, commands.acceptProcurementQuoteId));
+  const procurementQuote = getProcurementQuotes(state).find((item) => item.id === commands.acceptProcurementQuoteId);
+  if (procurementQuote) { leadershipCommitted += PROCUREMENT_LEADERSHIP; cashCommitted += procurementQuote.costCents; }
   const turnaroundLeadership = (commands.turnaroundActions ?? []).length;
   if (leadershipCommitted + turnaroundLeadership > state.holding.leadershipCapacityPerQuarter) {
     issues.push(issue('command.leadership_exceeded', `Initiatives and turnaround actions require ${leadershipCommitted + turnaroundLeadership} leadership units; only ${state.holding.leadershipCapacityPerQuarter} are available.`));
@@ -701,6 +789,19 @@ function resolveContractRenewals(
       const contract = company.contracts.find((item) => item.id === renewal.contractId);
       if (!contract) return company;
       found = true;
+      if (renewal.acceptCounteroffer === true) {
+        results.push({ contractId: contract.id, providerId: contract.providerId, customerId: contract.customerId,
+          status: 'accepted', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
+          offeredWorkloadMW: renewal.offeredWorkloadMW, termQuarters: renewal.termQuarters,
+          message: 'The binding customer counteroffer was accepted. Revised terms begin next quarter.' });
+        return { ...company, contracts: company.contracts.map((item) => {
+          if (item.id !== contract.id) return item;
+          const { renewalCounteroffer: _offer, ...base } = item;
+          return { ...base, priceCentsPerMWQuarter: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
+            workloadMW: renewal.offeredWorkloadMW, minimumWorkloadMW: renewal.offeredWorkloadMW,
+            termEndQuarter: state.quarter + renewal.termQuarters };
+        }) };
+      }
       const customer = state.actors.find((actor) => actor.organizationId === contract.customerId);
       const maxPrice = customer?.hiddenMetrics[`renewalMaxPrice:${contract.id}`] ?? contract.priceCentsPerMWQuarter;
       const minVolume = customer?.hiddenMetrics[`renewalMinVolume:${contract.id}`] ?? contract.minimumWorkloadMW ?? 0;
@@ -736,6 +837,12 @@ function resolveContractRenewals(
           status: 'countered', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
           offeredWorkloadMW: renewal.offeredWorkloadMW, counterPriceCents: moneyFromCents(maxPrice),
           message: 'Asterion returned a lower counterprice for the proposed renewal.' });
+        if (contract.termEndQuarter !== undefined && contract.termEndQuarter > state.quarter) {
+          return { ...company, contracts: company.contracts.map((item) => item.id === contract.id ? {
+            ...item, renewalCounteroffer: { priceCentsPerMWQuarter: moneyFromCents(maxPrice), workloadMW: renewal.offeredWorkloadMW,
+              termQuarters: renewal.termQuarters, issuedQuarter: state.quarter, expiresQuarter: state.quarter + 1 },
+          } : item) };
+        }
       } else {
         results.push({ contractId: contract.id, providerId: contract.providerId, customerId: contract.customerId,
           status: 'rejected', offeredPriceCents: moneyFromCents(renewal.offeredPriceCentsPerMWQuarter),
@@ -745,6 +852,15 @@ function resolveContractRenewals(
     });
     if (!found) throw new Error(`Validated renewal could not be resolved: ${renewal.contractId}`);
   }
+  // Consume or lapse every previous-quarter offer. Fresh counters survive
+  // the boundary only if the contract is still active next quarter.
+  operatingCompanies = operatingCompanies.map((company) => ({
+    ...company, contracts: company.contracts.map((contract) => {
+      if (!contract.renewalCounteroffer || contract.renewalCounteroffer.expiresQuarter > state.quarter) return contract;
+      const { renewalCounteroffer: _offer, ...base } = contract;
+      return base;
+    }),
+  }));
   return { state: { ...state, operatingCompanies }, results };
 }
 
@@ -754,7 +870,7 @@ function resolveContractRenewals(
  */
 export function advanceQuarter(state: GameState, commands: QuarterCommands = {}): AdvanceQuarterResult {
   const liquidatedCompany = state.operatingCompanies.find((company) => company.status === 'liquidated');
-  if (liquidatedCompany) return { ok: false, issues: [issue(
+  if (liquidatedCompany && !canContinueGroup(state)) return { ok: false, issues: [issue(
     'campaign.company_liquidated',
     'The operating company has been liquidated. This campaign is complete; post-insolvency group play is not yet available.',
     liquidatedCompany.organizationId,
@@ -765,11 +881,14 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
   if (commandIssues.length > 0) return { ok: false, issues: commandIssues };
 
   try {
+    const eventCost = dilemmaCost(state, commands);
+    commands = expandDilemmaCommands(state, commands);
     const decisions = commands.workloadDecisions ?? [];
     const launches = commands.launchInitiatives ?? [];
     const definitions = launches.map((id) => getInitiativeDefinition(id)!);
-    const leadershipCommitted = definitions.reduce((sum, item) => sum + item.leadershipCost, 0);
-    const cashCommitted = definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
+    const procurementQuote = getProcurementQuotes(state).find((item) => item.id === commands.acceptProcurementQuoteId);
+    const leadershipCommitted = eventCost.leadership + (procurementQuote ? PROCUREMENT_LEADERSHIP : 0) + definitions.reduce((sum, item) => sum + item.leadershipCost, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_LEADERSHIP;
+    const cashCommitted = eventCost.capital + (procurementQuote?.costCents ?? 0) + definitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + (commands.expediteEquipmentOrderIds?.length ?? 0) * EXPEDITE_COST_CENTS;
 
     const decisionByCompany = new Map(decisions.map((decision) => [decision.companyId, decision.desiredWorkloadMW]));
     let candidate: GameState = {
@@ -845,11 +964,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       }),
     };
 
-    // Supplier reservations mature at the start of their delivery quarter.
+    const supplyResolution = resolveSupplyEvents(candidate, commands.expediteEquipmentOrderIds ?? []);
+    candidate = supplyResolution.state;
+    // Supplier reservations mature at the start of their actual arrival quarter.
     candidate = {
       ...candidate,
       equipmentOrders: candidate.equipmentOrders.map((order) =>
-        order.status === 'reserved' && order.deliveryQuarter <= state.quarter
+        order.status === 'reserved' && (order.disruption?.arrivalQuarter ?? order.deliveryQuarter) <= state.quarter
           ? { ...order, status: 'delivered' }
           : order),
     };
@@ -861,6 +982,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       remainingQuarters: definition.durationQuarters,
       leadershipCost: definition.leadershipCost,
       initialCostCents: moneyFromCents(definition.upfrontCostCents),
+      ...(state.extendedRiskEnabled && commands.manageProjectRisk && riskTerms(definition.id) ? { risk: { status: 'pending' as const } } : {}),
     }));
     const newIds = new Set(newlyLaunched.map((project) => project.id));
     if (launches.includes('secure-equipment-allocation')) {
@@ -876,6 +998,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         }],
       };
     }
+    const assessedRisks = assessProjectRisks(candidate, commands.dilemmaResponse);
+    candidate = assessedRisks.state;
     const completed: StrategicProjectState[] = [];
     candidate = {
       ...candidate,
@@ -892,7 +1016,16 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     for (const project of completed) candidate = applyProjectEffect(candidate, project);
 
-    const report = buildQuarterReport(candidate);
+    const procurement = resolveProcurement(candidate, commands.acceptProcurementQuoteId);
+    candidate = procurement.state;
+    const riskyProjects = advanceQuantaProjects(candidate, state, commands.dilemmaResponse);
+    candidate = riskyProjects.state;
+    const operatingInput = dilemmaOperatingState(candidate, state, commands.dilemmaResponse);
+    const report = buildQuarterReport(operatingInput);
+    if (assessedRisks.outcomes.length) report.projectRiskOutcomes = assessedRisks.outcomes;
+    if (riskyProjects.outcomes.length) report.quantaOutcomes = riskyProjects.outcomes;
+    if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
+    if (supplyResolution.outcomes.length) report.supplyEventOutcomes = supplyResolution.outcomes;
     for (const debt of candidate.debts) {
       if (debt.acceleratedAtQuarter === candidate.quarter) accelerationLines.push({
         debtId: debt.id, borrowerId: debt.borrowerId, lenderId: debt.lenderId!,
@@ -901,6 +1034,8 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     }
     if (accelerationLines.length > 0) report.debtAccelerations = accelerationLines;
     const creditDecisions: CreditDecisionReportLine[] = [];
+    const bankingPolicies = state.bankingMarketEnabled ? state.lenders.map(lender=>bankPolicy(state,lender)) : [];
+    if (bankingPolicies.length) report.bankingPolicies = bankingPolicies;
     for (const request of commands.requestCredit ?? []) {
       const borrower = candidate.organizations.find((item) => item.id === request.borrowerId)!;
       const operatingCashFlow = report.companies.find((item) => item.companyId === request.borrowerId)?.operations.operatingCashContributionCents
@@ -908,12 +1043,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       const assessment = calculateCreditAssessment(candidate, request.borrowerId, operatingCashFlow)!;
       for (const lender of candidate.lenders) {
         const lenderOrg = candidate.organizations.find((item) => item.id === lender.organizationId)!;
-        const eligibleScore = assessment.score >= lender.minimumCreditScore;
+        const policy = bankingPolicies.find(p=>p.lenderId===lender.organizationId);
+        const eligibleScore = assessment.score >= (policy?.minimumCreditScore ?? lender.minimumCreditScore);
         const annualCashFlow = Math.max(operatingCashFlow * 4, borrower.cashCents);
         const borrowerLimit = operatingCashFlow > 0
-          ? Math.round(annualCashFlow * lender.maxLoanToAnnualCashFlow)
+          ? Math.round(annualCashFlow * (policy?.maxLoanToAnnualCashFlow ?? lender.maxLoanToAnnualCashFlow))
           : Math.round(borrower.cashCents * 0.75);
-        const amount = Math.min(request.requestedPrincipalCents, lender.availableCapacityCents, lenderOrg.cashCents, borrowerLimit);
+        const amount = Math.min(request.requestedPrincipalCents, lender.availableCapacityCents, lenderOrg.cashCents, borrowerLimit, policy?.newLendingCapacityCents ?? Number.MAX_SAFE_INTEGER);
         if (!eligibleScore || amount <= 0) {
           creditDecisions.push({
             lenderId: lender.organizationId, borrowerId: borrower.id,
@@ -926,11 +1062,11 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         const riskSpread = 0.005 + ((850 - assessment.score) / 550) * 0.018;
         const appetiteAdjustment = lender.riskAppetite === 'conservative' ? 0.003
           : lender.riskAppetite === 'growth' ? -0.001 : 0;
-        const rate = Math.max(0.005, lender.baseQuarterlyInterestRate + riskSpread + appetiteAdjustment);
+        const rate = Math.max(0.005, (policy?.baseQuarterlyInterestRate ?? lender.baseQuarterlyInterestRate) + riskSpread + appetiteAdjustment);
         const offerId = `${lender.organizationId}-${borrower.id}-q${candidate.quarter}`;
         const covenantTerms = {
-          minimumDebtServiceCoverage: lender.riskAppetite === 'conservative' ? 1.3 : lender.riskAppetite === 'growth' ? 1.05 : 1.15,
-          maximumDebtToAnnualCashFlow: lender.riskAppetite === 'conservative' ? 3.0 : lender.riskAppetite === 'growth' ? 4.5 : 3.75,
+          minimumDebtServiceCoverage: (lender.riskAppetite === 'conservative' ? 1.3 : lender.riskAppetite === 'growth' ? 1.05 : 1.15) + (policy?.stance==='restricted'?.25:policy?.stance==='tight'?.15:0),
+          maximumDebtToAnnualCashFlow: (lender.riskAppetite === 'conservative' ? 3.0 : lender.riskAppetite === 'growth' ? 4.5 : 3.75) - (policy?.stance==='restricted'?.75:policy?.stance==='tight'?.5:0),
           restrictAdditionalBorrowing: true,
           graceQuarters: lender.riskAppetite === 'growth' ? 2 : 1,
           breachRatePremium: 0.004,
@@ -1504,8 +1640,13 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     };
     if (restructuringResults.length > 0) report.debtRestructurings = restructuringResults;
 
+    const exclusiveResponse = resolveDilemmaChoice(state, commands.dilemmaResponse);
+    candidate = settleExclusive(candidate, state, exclusiveResponse?.event.family, exclusiveResponse?.selected.id);
     const autonomousTurn = advanceAutonomousActors(candidate, serviceSnapshot);
     candidate = autonomousTurn.state;
+    const eventSettlement = settleDilemma(candidate, state, commands.dilemmaResponse);
+    candidate = eventSettlement.state;
+    if (eventSettlement.outcome) report.dilemmaOutcome = eventSettlement.outcome;
     // Project commitments are real holding-company investment outflows and must
     // appear in the same bridge used to derive final legal-entity cash.
     if (cashCommitted > 0) {
@@ -1582,24 +1723,39 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const closingCash = new Map(report.entityCashBridges.map((bridge) => [
       bridge.organizationId, bridge.closingCashCents,
     ]));
-    const nextState: GameState = {
+    report.actorActions = autonomousTurn.actions;
+    report.projectsCompleted = completed.map((project) => project.initiativeId);
+    report.leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
+    report.leadershipCommitted = leadershipCommitted;
+    report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
+    report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
+    const closingState: GameState = recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
+      riskProgramEnabled: true,
+      negotiationProgramEnabled: true,
+      extendedRiskEnabled: true,
       organizations: candidate.organizations.map((organization) => {
         const cashCents = closingCash.get(organization.id);
         if (cashCents === undefined) return organization;
         return { ...organization, cashCents: cashCents };
       }),
-    };
+    }, report)), report);
 
+    const activistTurn = advanceActivistInvestors(closingState);
+    const managementTurn = advanceExecutiveManagement(activistTurn.state);
+    const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
+    const nextState = advanceStrategicIntel(advancePolicy(advanceSovereign(advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report),operatingInput,report)));
+    if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
+    if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;
+    const settledResourceQuote=currentResourceQuote(state);
+    if(settledResourceQuote)report.resourceQuote=settledResourceQuote;
+    if(nextState.resourceEconomy?.investment?.completedQuarter===nextState.quarter && state.resourceEconomy?.investment?.completedQuarter===undefined)report.factoryExpansion=nextState.resourceEconomy.investment;
+    if (nextState.energyMarket?.auction?.closedQuarter===nextState.quarter && state.energyMarket?.auction?.closedQuarter===undefined) report.powerAuctionOutcome=nextState.energyMarket.auction;
+    if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
+    if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
-    report.actorActions = autonomousTurn.actions;
-    report.leadershipCapacity = state.holding.leadershipCapacityPerQuarter;
-    report.leadershipCommitted = leadershipCommitted;
-    report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
-    report.projectsCompleted = completed.map((project) => project.initiativeId);
-    report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
     return { ok: true, state: nextState, report };
   } catch (error) {
     return { ok: false, issues: [issue(

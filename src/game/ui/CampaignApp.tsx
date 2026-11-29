@@ -1,10 +1,18 @@
+import {WorldDesk,WorldNews} from './world/WorldDesk';
+import {SceneArt} from '../art/SceneArt';
+import {GameSidebar,GameNavigation,PopolyMark} from './shell/GameNavigation';
+import {GameHeader,ResourceRibbon} from './shell/GameHeader';
+import { canContinueGroup, canManageCompany } from '../systems/corporateGroup';
+import { CampaignIdentityPanel, AmbitionSelector } from './CampaignIdentityPanel';
+import type { Ambition } from '../campaign/identity';
+import { getInitiativeDefinition } from '../scenario/initiatives';
 import { gameText, useGameLocale } from '../../i18n/game';
 import { useI18n } from '../../i18n';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, Banknote, Building2, Check, FolderOpen,
-  ChevronRight, CircleAlert, Cpu, Gauge, Globe2, Landmark,
-  LockKeyhole, Plus, Radar, ShieldCheck, Sparkles, Zap,
+  ChevronRight, CircleAlert, Cpu, Globe2, Landmark,
+  Radar, RadioTower, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { CampaignSession, GUIDED_CAMPAIGN_QUARTERS } from '../campaign/session';
 import { COMPUTE_BOTTLENECK_INITIATIVES, type StrategicInitiativeDefinition } from '../scenario/initiatives';
@@ -12,58 +20,47 @@ import type { GameState, TurnaroundActionId, ValidationIssue } from '../domain/t
 import type { CreditorWorkoutProposal } from '../systems/creditorWorkout';
 import type { AdministrationTrigger } from '../systems/administration';
 import type { QuarterReport } from '../systems/quarterReport';
-import { formatMillions, formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMillions, formatMoney, formatQuarter } from './format';
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
 import type { CampaignSaveSummary } from '../persistence/repository';
 import { exportCampaignSave, importCampaignSave } from '../persistence/transfer';
-import { CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
+import { CAMPAIGN_SIMULATION_VERSION, isCampaignSimulationCompatible } from '../campaign/session';
 import { COMPUTE_BOTTLENECK_SCENARIO_ID, COMPUTE_BOTTLENECK_SCENARIO_VERSION } from '../scenario/computeBottleneck';
 import { CampaignStoragePanel } from './CampaignStoragePanel';
-import { ContractPortfolioPanel } from './ContractPortfolioPanel';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
-import { FinancePanel } from './FinancePanel';
-import { RegionalCommandMap } from './RegionalCommandMap';
+import { CommandWorkspace } from './command/CommandWorkspace';
 import { CommandCenterBriefing } from './CommandCenterBriefing';
-import { CorporationOverview } from './CorporationOverview';
-import { MarketsOverview } from './MarketsOverview';
 import { QuarterStrategyOverview } from './QuarterStrategyOverview';
+import { WorldEventsPanel } from './WorldEventsPanel';
+import { ProcurementMarketPanel } from './ProcurementMarketPanel';
+import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
+import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
+
+import { EventChronicle, QuantaProjectsPanel, ExclusiveAgreementPanel } from './DilemmaPanel';
+import { dilemmaDescription } from '../systems/dilemmas';
+import { QuarterPulsePanel } from './QuarterPulsePanel';
+import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
+import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
+import { getRenewalOpportunities } from '../systems/renewalOpportunities';
+import { getExecutiveCrises } from '../systems/executiveCrises';
+import { getTurnaroundAction } from '../scenario/turnaround';
+
+const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
+const MarketsOverview = lazy(()=>import('./MarketsOverview').then(m=>({default:m.MarketsOverview})));
 
 const money = (cents: number) => formatMillions(cents);
 const campaignRepository = new IndexedDbCampaignSaveRepository();
 const loadCompatibility = {
-  isSimulationCompatible: (version: string) => version === CAMPAIGN_SIMULATION_VERSION,
+  isSimulationCompatible: isCampaignSimulationCompatible,
   isScenarioCompatible: (scenarioId: string, scenarioVersion: string) =>
     scenarioId === COMPUTE_BOTTLENECK_SCENARIO_ID && scenarioVersion === COMPUTE_BOTTLENECK_SCENARIO_VERSION,
 };
 function getCash(state: GameState, id: string): number {
   return state.organizations.find((item) => item.id === id)?.cashCents ?? 0;
 }
-function getDebt(state: GameState, id: string): number {
-  return state.debts.filter((item) => item.borrowerId === id)
-    .reduce((sum, item) => sum + item.principalCents, 0);
-}
 function activeProjectIds(state: GameState): Set<string> {
   return new Set(state.projects.filter((item) => item.remainingQuarters > 0).map((item) => item.initiativeId));
 }
-function effectDetail(initiative: StrategicInitiativeDefinition): string {
-  const effect = initiative.effect;
-  if (effect.type === 'capacity-expansion') return `+${effect.installedITMW} MW ${gameText('installed capacity')} · +${effect.operationalLimitMW} MW ${gameText('operational limit')}`;
-  if (effect.type === 'equipment-reservation') return `+${effect.commissionedEquipmentMW} MW-eq ${gameText('reserved equipment')}`;
-  if (effect.type === 'firm-power') return `+${effect.gridAllocationMW} MW ${gameText('additional firm power')}`;
-  if (effect.type === 'resilience') return `+${(effect.reliabilityGain * 100).toFixed(2)} ${gameText('percentage points of reliability')}`;
-  return `+${Math.round(effect.confidenceGain * 100)} ${gameText('intelligence confidence points')}`;
-}
-
-function StatCard({ label, value, note, icon: Icon, tone = 'neutral' }: {
-  label: string; value: string; note: string; icon: typeof Banknote; tone?: 'neutral' | 'good' | 'warn';
-}) {
-  return <div className="pop-stat">
-    <div className="pop-stat-top"><span>{label}</span><Icon size={16} /></div>
-    <strong className={tone === 'good' ? 'tone-good' : tone === 'warn' ? 'tone-warn' : ''}>{value}</strong>
-    <small>{note}</small>
-  </div>;
-}
-
 function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: string; right?: ReactNode }) {
   return <div className="pop-section-title">
     <div><span className="pop-eyebrow">{eyebrow}</span><h2>{title}</h2></div>
@@ -71,44 +68,24 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
   </div>;
 }
 
-function InitiativeCard({ initiative, selected, active, affordable, onToggle }: {
-  initiative: StrategicInitiativeDefinition; selected: boolean; active: boolean; affordable: boolean; onToggle: () => void;
-}) {
-  const Icon = initiative.effect.type === 'capacity-expansion' ? Cpu
-    : initiative.effect.type === 'equipment-reservation' ? LockKeyhole
-    : initiative.effect.type === 'firm-power' ? Zap
-    : initiative.effect.type === 'resilience' ? ShieldCheck : Radar;
-  return <button type="button" className={`pop-initiative ${selected ? 'is-selected' : ''} `}
-    onClick={onToggle} disabled={active || !affordable}>
-    <div className="pop-initiative-icon"><Icon size={18} /></div>
-    <div className="pop-initiative-copy">
-      <div className="pop-initiative-heading"><strong>{gameText(initiative.name)}</strong>
-        {active ? <span className="pop-pill">{gameText("In progress")}</span> : selected ? <span className="pop-selected"><Check size={13} /> {gameText("Selected")}</span> : null}
-      </div>
-      <p>{gameText(initiative.description)}</p>
-      <small>{gameText(effectDetail(initiative))}</small>
-      <div className="pop-initiative-meta"><span>{initiative.leadershipCost} {gameText('leadership')}</span><span>{money(initiative.upfrontCostCents)}</span><span>{initiative.durationQuarters} {gameText('quarters')}</span></div>
-    </div>
-    <span className="pop-select-indicator">{selected ? <Check size={16} /> : <Plus size={16} />}</span>
-  </button>;
-}
-
-function OpeningScreen({ onStart, onOpenArchive }: { onStart: () => void; onOpenArchive: () => void }) {
-  return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
-    <div className="pop-opening-mark"><Building2 size={28} /></div>
+function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition) => void; onOpenArchive: () => void }) {
+  const [ambition, setAmbition] = useState<Ambition>('scale');
+  return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
+    <div className="pop-opening-mark"><PopolyMark/></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
     <h1>{gameText("The Compute")}<br /><em>{gameText("Bottleneck")}</em></h1>
     <p>{gameText("Lead Meridian Group through eight decisive quarters. Control the dependencies that shape the future of regional compute infrastructure.")}</p>
     <div className="pop-opening-facts">
       <span><Landmark size={16} /> {gameText("Meridian Group")}</span><span><Cpu size={16} /> {gameText("NodeWorks")}</span><span><Globe2 size={16} /> {gameText('North Region · 2035')}</span>
     </div>
-    <button className="pop-primary pop-start" onClick={onStart}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    <AmbitionSelector value={ambition} onChange={setAmbition}/>
+    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={() => onStart(ambition)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
     <small className="pop-muted">{gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
 }
 
-function QuarterReportPanel({ report, state }: { report: QuarterReport; state: GameState }) {
+function QuarterReportPanel({ report, state, onOpenCorporation }: { report: QuarterReport; state: GameState; onOpenCorporation: (target: string) => void }) {
   const holdingBridge = report.entityCashBridges.find((item) => item.organizationId === 'meridian-group');
   const company = report.companies.find((item) => item.companyId === 'nodeworks');
   const companyBridge = company?.cashBridge;
@@ -121,7 +98,7 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
   const initiativeName = (id: string) =>
     COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === id)?.name ?? id.replaceAll('-', ' ');
   return <section className="pop-panel pop-report">
-    <SectionTitle eyebrow={gameText("RESOLUTION")} title={`${formatQuarter(report.quarter)} · Quarter review`} right={<span className="pop-pill pop-pill-green">{gameText("Resolved")}</span>} />
+    <SectionTitle eyebrow={gameText("RESOLUTION")} title={`${formatQuarter(report.quarter)} · ${gameText("Quarter review")}`} right={<span className="pop-pill pop-pill-green">{gameText("Resolved")}</span>} />
     <div className="pop-report-grid">
       <div><small>{gameText("NodeWorks revenue")}</small><strong>{money(company?.operations.revenueCents ?? 0)}</strong></div>
       <div><small>{gameText("Operating contribution")}</small><strong className={(company?.operations.operatingCashContributionCents ?? 0) >= 0 ? 'tone-good' : 'tone-warn'}>{money(company?.operations.operatingCashContributionCents ?? 0)}</strong></div>
@@ -134,8 +111,35 @@ function QuarterReportPanel({ report, state }: { report: QuarterReport; state: G
     {launched.length > 0 && <div className="pop-report-line"><Check size={15} /> Initiatives launched: {launched.map(initiativeName).join(', ')}</div>}
     {completed.length > 0 && <div className="pop-report-line"><Sparkles size={15} /> Projects completed: {completed.map(initiativeName).join(', ')}</div>}
     {(report.projectCashCommitmentCents ?? 0) > 0 && <div className="pop-report-line"><Banknote size={15} /> Project capital committed: {money(report.projectCashCommitmentCents ?? 0)}</div>}
-    {report.contractRenewals?.map((item) => <div className="pop-report-line" key={item.contractId}><Activity size={15} /> Contract {item.contractId}: {gameText(item.status)} — {gameText(item.message)}</div>)}
+    {report.executiveOutcomes?.map((row) => <div className="pop-report-line" key={row.action + ':' + row.quarter}><strong>{gameText(row.action==='option-vested'?'Options vested':'CTO departed after offer expiry')}</strong> · {formatQuarter(row.quarter)} · {gameText('Reliability change')} {(row.reliabilityDelta*100).toFixed(2)} pp · {row.shares.toLocaleString('en-GB')} {gameText('shares')}</div>)}
+    {report.activistPurchase && <div className="pop-report-line" data-testid="activist-arrival"><strong>{gameText('Halden purchased shares')}</strong> · {report.activistPurchase.shares.toLocaleString()} {gameText('shares')} · {money(report.activistPurchase.costCents)} · {gameText('Next planning boundary')} {formatQuarter(report.activistPurchase.quarter)}</div>}
+    {report.dilemmaOutcome && <div className="pop-report-line"><strong>{gameText(dilemmaDescription(report.dilemmaOutcome).title)}</strong> · {gameText(dilemmaDescription(report.dilemmaOutcome).label)} · {money(report.dilemmaOutcome.costCents)}{report.dilemmaOutcome.exclusiveDecision && <> · {gameText('Negotiation result: ' + report.dilemmaOutcome.exclusiveDecision.outcome)} · {money(report.dilemmaOutcome.exclusiveDecision.priceCents)} / MW-quarter</>}</div>}
+    {report.projectRiskOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.projectId}>{gameText(getInitiativeDefinition(outcome.projectId.replace(/-q\d+$/, ''))?.name ?? outcome.projectId)} · {gameText('Project risk: ' + outcome.status)}</div>)}
+    {report.quantaOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.projectId}>Quanta Forge · {gameText('Quanta status: ' + outcome.status)} · {outcome.deliveredMW} MW-eq · {formatQuarter(outcome.deliveryQuarter)}</div>)}
+    {report.resourceQuote&&<div className="pop-report-line"><strong>{gameText('Equipment quote price index')}</strong> · {(report.resourceQuote.unitPriceIndexBps/100).toFixed(1)}% · {gameText('Supplier stock reduction')} {report.resourceQuote.stockReductionMW} MW-eq</div>}
+    {report.factoryExpansion&&<div className="pop-report-line"><strong>{gameText('Factory expansion completed')}</strong> · Silicon Vein · {formatQuarter(report.factoryExpansion.completedQuarter??report.factoryExpansion.dueQuarter)}</div>}
+    {report.procurementOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.kind === 'ordered' ? "Alternative equipment ordered" : "Alternative equipment commissioned")} · {outcome.quantityMWEquivalent} MW-eq · {formatQuarter(outcome.deliveryQuarter)} · {money(outcome.costCents)}</div>)}
+    {report.supplyEventOutcomes?.map((outcome) => <div className="pop-report-line" key={outcome.orderId}>{gameText(outcome.response === 'expedited' ? "Alternative freight secured" : "Shipment delayed")} · {formatQuarter(outcome.arrivalQuarter)} · {money(outcome.costCents)}</div>)}
+    {!!report.contractRenewals?.length && <div className="pop-contract-list">
+      <span className="pop-eyebrow">{gameText("NEGOTIATION OUTCOMES")}</span>
+      {report.contractRenewals.map((item) => {
+        const contract = state.operatingCompanies.find((company) => company.organizationId === item.providerId)?.contracts.find((entry) => entry.id === item.contractId);
+        const canRetry = item.status !== 'accepted' && contract?.termEndQuarter !== undefined && contract.termEndQuarter >= state.quarter && contract.termEndQuarter - state.quarter <= (contract.renewalNoticeQuarters ?? 0);
+        return <article className="pop-contract" key={item.contractId}>
+          <div className="pop-contract-heading"><div><strong>{state.organizations.find((entry) => entry.id === item.customerId)?.name ?? item.customerId}</strong><small>{item.contractId}</small></div><span className={item.status === 'accepted' ? 'pop-pill pop-pill-green' : 'pop-pill pop-pill-warn'}>{gameText(item.status)}</span></div>
+          <div className="pop-contract-metrics"><span><small>{gameText("Offered price · USD / MW-quarter")}</small><strong>{money(item.offeredPriceCents)}</strong></span><span><small>{gameText("Guaranteed workload · MW")}</small><strong>{item.offeredWorkloadMW.toFixed(1)}</strong></span>{item.counterPriceCents !== undefined && <span><small>{gameText("Customer counterprice")}</small><strong>{money(item.counterPriceCents)}</strong></span>}{item.termQuarters !== undefined && <span><small>{gameText("New term")}</small><strong>{item.termQuarters} {gameText("quarters")}</strong></span>}</div>
+          <p>{gameText(item.message)}</p>
+          {canRetry ? <><p className="pop-muted">{gameText(contract?.renewalCounteroffer ? "A binding counteroffer is available this quarter. Accept it or propose different terms." : "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.")}</p><button type="button" className="pop-primary" onClick={() => onOpenCorporation(`contract-${item.contractId}`)}>{gameText("Review renewal terms")} <ArrowUpRight size={14} /></button></> : item.status !== 'accepted' ? <p className="pop-muted">{gameText("The previous renewal window is no longer open.")}</p> : null}
+        </article>;
+      })}
+    </div>}
     {report.contractNegotiations?.map((item) => <div className="pop-report-line" key={item.contractId}><Activity size={15} /> Contract offer {item.contractId}: {gameText(item.status)} — {gameText(item.message)}</div>)}
+    {report.companies.filter(c=>c.operations.technologyEnergySavingsCents!==undefined).map(c=><div className="pop-report-line" key={'tech-'+c.companyId}><strong>{gameText('Technology energy savings')}</strong> · {c.companyId} · {formatMoney(c.operations.technologyEnergySavingsCents??0)}</div>)}
+    {report.economicShock&&<div className="pop-report-line"><strong>{gameText('Energy and technology shock')}</strong> · {formatQuarter(report.economicShock.activatedQuarter)}</div>}
+    {report.integratedAuctionOutcome&&<div className="pop-report-line"><strong>{gameText('Sealed firm-power auction')} · 2 MW</strong> · {gameText(report.integratedAuctionOutcome.winner==='kestrel'?'Kestrel won power rights':'Power auction closed without sale')} · {formatMoney(report.integratedAuctionOutcome.paidCents??0)}</div>}
+    {report.powerAuctionOutcome&&<div className="pop-report-line"><strong>{gameText('Sealed firm-power auction')}</strong> · {gameText(report.powerAuctionOutcome.winner==='boreal'?'Boreal won power rights':'Power auction closed without sale')} · {formatMoney(report.powerAuctionOutcome.paidCents??0)}</div>}
+    {report.companies.filter(c=>c.operations.fixedEnergySettlement).map(c=><div className="pop-report-line" key={'energy-'+c.companyId}><strong>{gameText('Fixed-price energy supply')}</strong> · {gameText('Savings versus spot')}: {formatMoney(c.operations.fixedEnergySettlement!.savingCents)}</div>)}
+    {report.bankingPolicies?.map(p=><div className="pop-report-line" key={p.lenderId}><Banknote size={15}/>{state.organizations.find(o=>o.id===p.lenderId)?.name??p.lenderId} · {gameText('Base quarterly lending rate')} {(p.baseQuarterlyInterestRate*100).toFixed(2)}% · {gameText('Minimum borrower score')} {p.minimumCreditScore}</div>)}
     {report.creditDecisions?.map((item, index) => <div className="pop-report-line" key={`${item.lenderId}-${index}`}><Banknote size={15} /> Credit decision: {gameText(item.status)} — {gameText(item.reason)}</div>)}
     {report.debtArrears?.map((item) => <div className="pop-report-line" key={item.debtId}><CircleAlert size={15} /> Debt arrears {item.debtId}: {money(item.totalArrearsCents)} · {item.status}</div>)}
     {report.covenantUpdates?.map((item) => <div className="pop-report-line" key={item.debtId}><ShieldCheck size={15} /> Covenant {item.debtId}: {gameText(item.status)} · DSCR {item.debtServiceCoverage.toFixed(2)}×{item.reasons.length ? ` · ${gameText(item.reasons.join('; '))}` : ''}</div>)}
@@ -151,8 +155,43 @@ export default function CampaignApp() {
   const locale = useGameLocale();
   const setLocale = useI18n((store) => store.setLocale);
   const [session, setSession] = useState<CampaignSession | null>(null);
-  const [activeView, setActiveView] = useState<'command' | 'corporation' | 'markets' | 'strategy'>('command');
+  const [activeView, setActiveView] = useState<ExecutiveView>('command');
+  const [reviewMode, setReviewMode] = useState<'plan' | 'outcome'>('plan');
+  const [navigationTarget, setNavigationTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (!navigationTarget) return;
+    // Lazy workspaces must mount before a deep link is resolved. A normal
+    // navigation to the persistent header is immediate, even during loading.
+    const resolve = () => {
+      if (navigationTarget !== 'campaign-view-title' && document.getElementById('pop-view-loading')) return false;
+      const target = document.getElementById(navigationTarget) ?? document.getElementById('campaign-view-title');
+      if (target?.closest('.pop-terminal-section[hidden],.pop-empire-section[hidden]')) {
+        document.dispatchEvent(new CustomEvent('popoly:reveal-workspace',{detail:navigationTarget}));
+        return false;
+      }
+      if (target) {
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        if (target.id === 'campaign-view-title') window.scrollTo({ top: 0, behavior: 'instant' });
+        else target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      setNavigationTarget(null);
+      return true;
+    };
+    if (resolve()) return;
+    const observer = new MutationObserver(() => { if (resolve()) observer.disconnect(); });
+    observer.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    return () => observer.disconnect();
+  }, [activeView, navigationTarget]);
+  const navigate = (view: ExecutiveView, target = 'campaign-view-title') => {
+    if (session?.quarterPulse && view !== 'review') return;
+    setActiveView(view);
+    if (view === 'review') setReviewMode('plan');
+    setNavigationTarget(target);
+  };
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectedProcurement, setSelectedProcurement] = useState<string | null>(null);
+  const [selectedExpediteOrders, setSelectedExpediteOrders] = useState<string[]>([]);
   const [selectedTurnaroundActions, setSelectedTurnaroundActions] = useState<TurnaroundActionId[]>([]);
   const [renewalDrafts, setRenewalDrafts] = useState<Record<string, ContractRenewalDraft>>({});
   const [selectedLoanOffers, setSelectedLoanOffers] = useState<string[]>([]);
@@ -167,11 +206,15 @@ export default function CampaignApp() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
-  const startCampaign = () => {
-    const next = CampaignSession.start({ seed: 2035, repository: campaignRepository });
+  const startCampaign = (ambition: Ambition) => {
+    const next = CampaignSession.start({ seed: 2035, ambition, repository: campaignRepository });
     setSession(next);
     setActiveView('command');
+    setReviewMode('plan');
+    setNavigationTarget('campaign-view-title');
     setSelected([]);
+    setSelectedExpediteOrders([]);
+    setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
     setRenewalDrafts({});
     setSelectedLoanOffers([]);
@@ -227,7 +270,11 @@ export default function CampaignApp() {
       else {
         setSession(result.value.session);
         setActiveView('command');
+        setReviewMode('plan');
+        setNavigationTarget('campaign-view-title');
         setSelected([]);
+        setSelectedExpediteOrders([]);
+        setSelectedProcurement(null);
         setSelectedTurnaroundActions([]);
         setRenewalDrafts({});
         setSelectedLoanOffers([]);
@@ -287,7 +334,12 @@ export default function CampaignApp() {
       } else {
         setSession(restored.value.session);
         setActiveView('command');
+        setReviewMode('plan');
+        setNavigationTarget('campaign-view-title');
         setSelected([]);
+        setSelectedExpediteOrders([]);
+        setSelectedProcurement(null);
+        setSelectedTurnaroundActions([]);
         setRenewalDrafts({});
         setSelectedLoanOffers([]);
         setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
@@ -309,25 +361,25 @@ export default function CampaignApp() {
     busy={storageBusy} onLoad={(id) => void loadCampaign(id)} onExport={(id) => void exportCampaign(id)}
     onImport={(file) => void importCampaign(file)} onRefresh={() => void refreshCampaigns()} />;
 
-  if (!session) return <div className="pop-opening-shell" lang={locale}><OpeningScreen onStart={startCampaign} onOpenArchive={openArchive} />
+  if (!session) return <div className="pop-opening-shell pop-cinematic-opening" lang={locale}><SceneArt id="main-menu" priority/><OpeningScreen onStart={startCampaign} onOpenArchive={openArchive} />
     {showStorage && <div className="pop-opening-storage">{storagePanel}</div>}
   </div>;
 
   const state = session.state;
   const currentReport = session.currentReport;
+  const pulse = session.quarterPulse;
+  const lockedBudget = pulse ? pulseBudget(state, pulse) : null;
   const holdingCash = getCash(state, 'meridian-group');
-  const nodeworksCash = getCash(state, 'nodeworks');
-  const holdingDebt = getDebt(state, 'meridian-group');
-  const nodeworksDebt = getDebt(state, 'nodeworks');
   const company = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
-  const market = state.regionalMarkets[0];
-  const operating = currentReport.companies.find((item) => item.companyId === 'nodeworks')?.operations;
   const active = activeProjectIds(state);
   const selectedDefinitions = COMPUTE_BOTTLENECK_INITIATIVES.filter((item) => selected.includes(item.id));
-  const leadershipSelected = selectedDefinitions.reduce((sum, item) => sum + item.leadershipCost, 0);
-  const cashSelected = selectedDefinitions.reduce((sum, item) => sum + item.upfrontCostCents, 0);
+  const selectedQuote = getProcurementQuotes(state).find((quote) => quote.id === selectedProcurement);
+  const procurementCost = selectedQuote?.costCents ?? 0;
+  const procurementLeadership = selectedQuote ? PROCUREMENT_LEADERSHIP : 0;
+  const leadershipSelected = procurementLeadership + selectedDefinitions.reduce((sum, item) => sum + item.leadershipCost, 0) + selectedExpediteOrders.length * EXPEDITE_LEADERSHIP;
+  const cashSelected = procurementCost + selectedDefinitions.reduce((sum, item) => sum + item.upfrontCostCents, 0) + selectedExpediteOrders.length * EXPEDITE_COST_CENTS;
   const leadershipAvailable = state.holding.leadershipCapacityPerQuarter;
-  const remainingLeadership = Math.max(0, leadershipAvailable - leadershipSelected);
+  const remainingLeadership = Math.max(0, leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length);
   const remainingCash = Math.max(0, holdingCash - cashSelected);
   const toggle = (initiative: StrategicInitiativeDefinition) => {
     setIssues([]);
@@ -337,7 +389,8 @@ export default function CampaignApp() {
   };
   const restartCampaign = () => {
     if (window.confirm('Start a new campaign? Unsaved progress in the current session will be lost.')) {
-      startCampaign();
+      setSession(null);
+      setShowStorage(false);
     }
   };
   const renewalCommands = (company?.contracts ?? []).flatMap((contract) => {
@@ -349,6 +402,7 @@ export default function CampaignApp() {
       offeredPriceCentsPerMWQuarter: Math.round(Number(draft.priceDollars) * 100),
       offeredWorkloadMW: Number(draft.workloadMW),
       termQuarters: Number(draft.termQuarters),
+      ...(draft.acceptCounteroffer ? { acceptCounteroffer: true } : {}),
     }];
   });
   const requestedAmountCents = Math.round(Number(creditRequest.amountDollars) * 100);
@@ -372,6 +426,9 @@ export default function CampaignApp() {
       return;
     }
     setReport(null);
+    setSelectedProcurement(null);
+    setSelectedExpediteOrders([]);
+    setSelected([]);
     setIssues([]);
     setRevision((value) => value + 1);
   };
@@ -398,7 +455,7 @@ export default function CampaignApp() {
   };
 
   const liquidateNodeWorks = (caseId: string) => {
-    if (!window.confirm('Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.')) return;
+    if (!window.confirm(gameText(canContinueGroup(state) ? 'Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.' : 'Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.'))) return;
     const result = session.liquidateAdministration(caseId);
     if (!result.ok) {
       setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
@@ -406,14 +463,18 @@ export default function CampaignApp() {
     }
     setReport(null);
     setSelected([]);
+    setSelectedExpediteOrders([]);
+    setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
     setIssues([]);
     setRevision((value) => value + 1);
   };
 
-  const resolveQuarter = () => {
-    const result = session.advance({
+  const beginQuarter = () => {
+    const result = session.beginQuarter({
       launchInitiatives: selected,
+      expediteEquipmentOrderIds: selectedExpediteOrders,
+      ...(selectedQuote ? { acceptProcurementQuoteId: selectedQuote.id } : {}),
       turnaroundActions: selectedTurnaroundActions.map((actionId) => ({ companyId: 'nodeworks', actionId })),
       contractRenewals: renewalCommands,
       acceptLoanOffers: selectedLoanOffers.map((offerId) => ({ offerId })),
@@ -423,8 +484,28 @@ export default function CampaignApp() {
       setIssues(result.issues);
       return;
     }
+    setIssues([]);
+    setActiveView('review');
+    setReviewMode('plan');
+    setNavigationTarget('campaign-view-title');
+    setRevision((value) => value + 1);
+  };
+  const advanceMonth = () => {
+    if (!pulse) return;
+    const result = session.advanceMonth(pulse.quarter, pulse.month);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    if (result.kind === 'month') {
+      setRevision((value) => value + 1);
+      return;
+    }
     setReport(result.report);
+    setReviewMode('outcome');
+    setActiveView('review');
+    setNavigationTarget('campaign-view-title');
     setSelected([]);
+    setSelectedExpediteOrders([]);
+    setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
     setRenewalDrafts({});
     setSelectedLoanOffers([]);
@@ -433,32 +514,63 @@ export default function CampaignApp() {
     setRevision((value) => value + 1);
   };
 
-  return <div className="pop-app" lang={locale} data-revision={revision} data-view={activeView}>
-    <aside className="pop-sidebar">
-      <div className="pop-brand"><div className="pop-brand-mark">P</div><div><strong>{gameText("POPOLY")}</strong><small>{gameText("TECH DOMINION")}</small></div></div>
-      <div className="pop-campaign-tag"><span className="pop-live-dot" /> {gameText("LIVE CAMPAIGN")}</div>
-      <div className="pop-side-nav">
-        <span className="pop-nav-label">{gameText("STRATEGIC OFFICE")}</span>
-        <button type="button" className={`pop-nav-item ${activeView === 'command' ? 'active' : ''}`} aria-current={activeView === 'command' ? 'page' : undefined} onClick={() => setActiveView('command')}><Activity size={17} /> {gameText("Command center")}</button>
-        <button type="button" className={`pop-nav-item ${activeView === 'corporation' ? 'active' : ''}`} aria-current={activeView === 'corporation' ? 'page' : undefined} onClick={() => setActiveView('corporation')}><Building2 size={17} /> {gameText("Corporation")}</button>
-        <button type="button" className={`pop-nav-item ${activeView === 'markets' ? 'active' : ''}`} aria-current={activeView === 'markets' ? 'page' : undefined} onClick={() => setActiveView('markets')}><Globe2 size={17} /> {gameText("Markets & intel")}</button>
-        <button type="button" className={`pop-nav-item ${activeView === 'strategy' ? 'active' : ''}`} aria-current={activeView === 'strategy' ? 'page' : undefined} onClick={() => setActiveView('strategy')}><Radar size={17} /> {gameText("Quarter strategy")}</button>
-      </div>
-      <div className="pop-sidebar-bottom"><span>{gameText("THE COMPUTE BOTTLENECK")}</span><small>{gameText('Scenario v0.1.0')}</small><small>Campaign {session.campaignId.slice(0, 8)}</small></div>
-    </aside>
+  const handleDilemma = (eventId: string, choiceId: string) => {
+    if (!pulse) return;
+    const result = session.chooseDilemma(pulse.quarter, eventId, choiceId);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
+  const handleEmergency = (id: string) => {
+    if (!pulse) return;
+    const result = session.chooseEmergency(pulse.quarter, id);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
+  const skipQuietMonths = () => {
+    if (!pulse) return;
+    const result = session.skipQuietMonths(pulse.quarter, pulse.month);
+    if (!result.ok) { setIssues(result.issues); return; }
+    setIssues([]);
+    setRevision((value) => value + 1);
+  };
+  const planEntries: PlanEntry[] = [
+    ...selectedDefinitions.map((item) => ({ id: item.id, label: item.name, detail: `${money(item.upfrontCostCents)} · ${item.leadershipCost} ${gameText('leadership')}`, view: 'strategy' as const })),
+    ...selectedTurnaroundActions.map((id) => ({ id: 'recovery-' + id, label: getTurnaroundAction(id)?.name ?? id, detail: gameText('Financial recovery program'), view: 'corporation' as const, target: 'finance' })),
+    ...renewalCommands.map((item) => ({ id: item.contractId, label: item.acceptCounteroffer ? 'Accept counteroffer' : 'Prepare renewal proposal', detail: `${item.contractId} · ${formatMoney(item.offeredPriceCentsPerMWQuarter)} / MW · ${item.offeredWorkloadMW} MW · ${item.termQuarters} ${gameText('quarters')}`, view: 'corporation' as const, target: 'contract-' + item.contractId })),
+    ...selectedLoanOffers.map((id) => ({ id: 'loan-' + id, label: 'Accept loan offer', detail: id, view: 'corporation' as const, target: 'finance' })),
+    ...creditRequests.map((item) => ({ id: 'credit-request', label: 'Request credit', detail: `${item.borrowerId} · ${formatMoney(item.requestedPrincipalCents)} · ${item.termQuarters} ${gameText('quarters')}`, view: 'corporation' as const, target: 'finance' })),
+    ...selectedExpediteOrders.map((id) => ({ id: 'freight-' + id, label: 'Alternative freight', detail: `${id} · ${money(EXPEDITE_COST_CENTS)}`, view: 'events' as const, target: 'world-events' })),
+    ...(selectedQuote ? [{ id: selectedQuote.id, label: selectedQuote.supplierName, detail: `${selectedQuote.quantityMWEquivalent} MW-eq · ${money(selectedQuote.costCents)} · ${formatQuarter(selectedQuote.deliveryQuarter)}`, view: 'events' as const, target: 'procurement-market' }] : []),
+  ];
+  const crises = getExecutiveCrises(state, currentReport);
+  const renewalCount = getRenewalOpportunities(state).filter((item) => item.companyId === 'nodeworks').length;
+  const shipmentCount = pendingSupplyEvents(state).length;
+  const quoteCount = getProcurementQuotes(state).length;
+  const eventCount = shipmentCount + quoteCount;
+  const invalidCreditDraft = Boolean(creditRequest.amountDollars.trim() || creditRequest.collateral.trim()) &&
+    (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0 || creditRequests.length !== 1 ||
+      Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
+  const closed = company?.status === 'liquidated' && !canContinueGroup(state);
+  const lockedCommands = pulse ? pulseCommands(pulse, state) : null;
+  const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
+  const visibleView = pulse ? 'review' : activeView;
+  const openCorporation = (target: string) => navigate('corporation', target);
+  const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
+  return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={visibleView}>
+    <a className="pop-skip-link" href="#campaign-view-title" onClick={event=>{event.preventDefault();const title=document.getElementById('campaign-view-title');title?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}}>{gameText('Skip to workspace')}</a>
+    <GameSidebar view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate} closed={closed} version={CAMPAIGN_SIMULATION_VERSION} onRestart={restartCampaign}/>
     <main className="pop-main">
-      <header className="pop-topbar"><div><span className="pop-eyebrow">{gameText("MERIDIAN GROUP / EXECUTIVE OFFICE")}</span><h1>{gameText(({ command: 'Command center', corporation: 'Corporate group', markets: 'Markets & intelligence', strategy: 'Quarter strategy' } as const)[activeView])}</h1></div>
-        <div className="pop-topbar-right"><span className="pop-quarter-chip">{formatQuarter(state.quarter)}</span><button type="button" className="pop-quiet-button" onClick={() => setLocale(locale === "ru" ? "en" : "ru")} aria-label={gameText("Change language")}>{locale === "ru" ? "EN" : "RU"}</button><span className="pop-status"><i /> {gameText(session.stage === 'guided' ? 'Guided campaign' : 'Sandbox mode')}</span><button className="pop-secondary-button" onClick={() => void saveCurrentCampaign()} disabled={storageBusy}><Banknote size={14} /> {gameText("Save")}</button><button className="pop-quiet-button" onClick={() => showStorage ? setShowStorage(false) : openArchive()}><FolderOpen size={14} /> {gameText("Archive")}</button></div>
-      </header>
-      <nav className="pop-mobile-nav" aria-label={gameText("Game navigation")}>
-        <button className={activeView === 'command' ? 'active' : ''} aria-current={activeView === 'command' ? 'page' : undefined} onClick={() => setActiveView('command')}><Activity size={16} /><span>{gameText("Command")}</span></button>
-        <button className={activeView === 'corporation' ? 'active' : ''} aria-current={activeView === 'corporation' ? 'page' : undefined} onClick={() => setActiveView('corporation')}><Building2 size={16} /><span>{gameText("Group")}</span></button>
-        <button className={activeView === 'markets' ? 'active' : ''} aria-current={activeView === 'markets' ? 'page' : undefined} onClick={() => setActiveView('markets')}><Globe2 size={16} /><span>{gameText("Markets")}</span></button>
-        <button className={activeView === 'strategy' ? 'active' : ''} aria-current={activeView === 'strategy' ? 'page' : undefined} onClick={() => setActiveView('strategy')}><Radar size={16} /><span>{gameText("Strategy")}</span></button>
-      </nav>
-
-      {activeView === 'corporation' ? <CorporationOverview
+      <GameHeader view={visibleView} quarter={state.quarter} locale={locale} busy={storageBusy} archiveOpen={showStorage} onLocale={()=>setLocale(locale==='ru'?'en':'ru')} onSave={()=>void saveCurrentCampaign()} onArchive={()=>showStorage?setShowStorage(false):openArchive()}/>
+      <GameNavigation mobile view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate}/>
+      <ResourceRibbon cash={holdingCash} committed={lockedBudget?.capital??cashSelected} leadership={lockedBudget?.leadership??leadershipSelected+selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} orders={lockedCount??planEntries.length} access={state.holding.institutionalAccess} reputation={state.organizations.find(o=>o.id==='nodeworks')?.reputation} hasReport={Boolean(report)} locked={Boolean(pulse)} closed={closed} onOutcome={showOutcome} onReview={()=>navigate('review')}/>
+      {storageMessage && <div role="status" className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
+      {showStorage && storagePanel}
+      {issues.length > 0 && visibleView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
+      <Suspense fallback={<div id="pop-view-loading" role="status" className="pop-panel pop-view-loading">{gameText('Loading workspace…')}</div>}>
+      {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onDilemma={handleDilemma} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
         state={state}
         report={currentReport}
         renewalDrafts={renewalDrafts}
@@ -471,144 +583,74 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
+        onTender={(quarter,action)=>{
+          const result=session.executeTender(quarter,action);
+          if(!result.ok){setIssues(result.issues);return;}
+          setIssues([]);setRevision(v=>v+1);
+        }}
+        onExecuteGroup={(quarter,companyId,action) => {
+          const result=session.executeGroup(quarter,companyId,action);
+          if(!result.ok){setIssues(result.issues);return;}
+          setIssues([]);setRevision(value=>value+1);
+        }}
+        onExecuteAcquisition={(quarter, action) => {
+          const result = session.executeAcquisition(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
+        onExecuteExecutive={(quarter, action) => {
+          const result = session.executeExecutive(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
+        onExecuteCorporate={(quarter, action) => {
+          const result = session.executeCorporate(quarter, action);
+          if (!result.ok) { setIssues(result.issues); return; }
+          setIssues([]);
+          setRevision((value) => value + 1);
+        }}
         onFileAdministration={fileNodeWorksAdministration}
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}
         onProposeWorkout={proposeNodeWorksWorkout}
-      /> : activeView === 'markets' ? <>
-      <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined} />
-      {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
-      {showStorage && storagePanel}
-      <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("MARKET INTELLIGENCE")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
-      </> : activeView === 'strategy' ? <>
-      {company?.status === 'liquidated' ? <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has been liquidated. The subsidiary's assets and remaining creditor claims have been resolved through the administration waterfall. Post-insolvency group operations are not yet part of this campaign.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} onToggle={toggle} onResolve={resolveQuarter} />}
-      {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
-      {showStorage && storagePanel}
-      <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("STRATEGIC PLANNING")} · {formatQuarter(state.quarter)}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
-      </> : <>
-      <section className="pop-hero pop-command-hero">
-        <div className="pop-hero-copy"><span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> STRATEGIC POSITION · NORTH REGION · 2035</span><h2>{gameText("The future is")}<br /><em>{gameText("under construction.")}</em></h2>
-          <p>{gameText("Meridian Group is building the infrastructure behind the next compute economy. Power, equipment, capacity and demand are converging into one strategic contest.")}</p>
-          <div className="pop-hero-meta"><span><b className="pop-live-dot" /> {gameText(company?.status === 'liquidated' ? 'CAMPAIGN CONCLUDED' : 'LIVE CAMPAIGN')}</span><span>{gameText("MERIDIAN GROUP")}</span><span>{gameText("THE COMPUTE BOTTLENECK")}</span></div>
-        </div>
-        <div className="pop-hero-visual"><RegionalCommandMap market={market} company={company} /><div className="pop-map-caption"><span>{gameText("NORTH REGION / INFRASTRUCTURE NETWORK")}</span><span>{gameText("SCHEMATIC VIEW · NOT TO SCALE")}</span></div></div>
-        <div className="pop-hero-progress"><span>{gameText("CAMPAIGN PROGRESS")}</span><strong>{Math.min(session.completedQuarters, GUIDED_CAMPAIGN_QUARTERS)} <small>/ {GUIDED_CAMPAIGN_QUARTERS}</small></strong><div className="pop-progress"><i style={{ width: `${Math.min(100, session.completedQuarters / GUIDED_CAMPAIGN_QUARTERS * 100)}%` }} /></div><small>{session.stage === 'sandbox' ? gameText('Opening complete · Continue freely') : `${GUIDED_CAMPAIGN_QUARTERS - session.completedQuarters} ${gameText('quarters remaining')}`}</small></div>
-      </section>
-
-      {storageMessage && <div className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
-      {showStorage && storagePanel}
-
-      <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters}
-        onOpenStrategy={() => setActiveView('strategy')} onOpenMarkets={() => setActiveView('markets')} />
-      {company?.status === 'liquidated' && <section className="pop-panel pop-administration pop-administration-closed"><div className="pop-finance-subtitle"><strong>{gameText("Campaign concluded")}</strong><span className="pop-pill pop-pill-warn">{gameText("Liquidation")}</span></div><p>{gameText("NodeWorks has ceased operations. The liquidation ledger is final; quarter progression is disabled because post-insolvency group play is not yet implemented.")}</p><button className="pop-primary" onClick={restartCampaign}>{gameText("Start a new campaign")}</button></section>}
-
-      <section id="group-overview" className="pop-stat-grid">
-        <StatCard label={gameText('MERIDIAN · CASH')} value={money(holdingCash)} note={`${gameText("Debt")} ${money(holdingDebt)}`} icon={Banknote} tone="good" />
-        <StatCard label={gameText('NODEWORKS · CASH')} value={money(nodeworksCash)} note={`${gameText("Debt")} ${money(nodeworksDebt)}`} icon={Building2} />
-        <StatCard label={gameText('EFFECTIVE CAPACITY')} value={`${operating?.effectiveCapacityMW.toFixed(1) ?? '—'} MW`} note={`Delivered ${company?.deliveredWorkloadMW.toFixed(1) ?? '—'} MW`} icon={Gauge} />
-        <StatCard label={gameText('RELIABILITY')} value={company ? formatPercent(company.capacity.reliability, 2) : '—'} note={`Utilization ${operating && operating.effectiveCapacityMW > 0 ? formatPercent(operating.deliveredWorkloadMW / operating.effectiveCapacityMW) : '—'}`} icon={ShieldCheck} tone="good" />
-      </section>
-
-      <div className="pop-content-grid">
-        <div className="pop-column">
-          <section id="quarter-agenda" className="pop-panel pop-agenda-panel">
-            <SectionTitle eyebrow={gameText('EXECUTIVE AGENDA')} title={gameText("Choose this quarter's priorities")} right={<span className="pop-pill">{selected.length} selected</span>} />
-            <p className="pop-panel-intro">{gameText("Sponsor initiatives using Meridian's cash and limited leadership bandwidth. Routine operations continue automatically.")}</p>
-            <div className="pop-budget">
-              <div><span>{gameText("Leadership bandwidth")}</span><strong>{remainingLeadership} <small>/ {leadershipAvailable} units left</small></strong><div className="pop-budget-track"><i style={{ width: `${leadershipAvailable ? leadershipSelected / leadershipAvailable * 100 : 0}%` }} /></div></div>
-              <div><span>{gameText("Capital commitment")}</span><strong>{money(cashSelected)} <small>committed · {money(remainingCash)} remaining</small></strong><div className="pop-budget-track cash"><i style={{ width: `${holdingCash ? cashSelected / holdingCash * 100 : 0}%` }} /></div></div>
-            </div>
-            <div className="pop-initiative-list">
-              {COMPUTE_BOTTLENECK_INITIATIVES.map((initiative) => {
-                const isSelected = selected.includes(initiative.id);
-                const canFit = isSelected || (!active.has(initiative.id) &&
-                  leadershipSelected + initiative.leadershipCost <= leadershipAvailable &&
-                  cashSelected + initiative.upfrontCostCents <= holdingCash);
-                return <InitiativeCard key={initiative.id} initiative={initiative} selected={isSelected}
-                  active={active.has(initiative.id)} affordable={canFit} onToggle={() => toggle(initiative)} />;
-              })}
-            </div>
-            <div className="pop-agenda-footer"><span>{selected.length ? `${selected.length} ${gameText('initiative(s) queued for resolution')}` : gameText('No strategic commitments selected')}</span>
-              <button className="pop-primary" onClick={resolveQuarter} disabled={company?.status === 'liquidated'}>{gameText(company?.status === 'liquidated' ? 'Campaign concluded' : 'Resolve quarter')} <ArrowUpRight size={16} /></button>
-            </div>
-            {issues.length > 0 && <div className="pop-issues"><div><CircleAlert size={16} /> {gameText("Engine validation")}</div>{issues.map((item, index) => <p key={`${item.code}-${index}`}><strong>{item.code}</strong> — {gameText(item.message)}</p>)}</div>}
+      /> : activeView === 'markets' ? <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined} onStrategicIntel={(quarter,action)=>{const result=session.executeStrategicIntel(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onPolicy={(quarter,action)=>{const result=session.executePolicy(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onSovereign={(quarter,action)=>{const result=session.executeSovereign(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onStateBid={(quarter,bid)=>{const result=session.executeStateBid(quarter,bid);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onRegulatory={(quarter,action)=>{const result=session.executeRegulatory(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onIntelligence={(quarter,action)=>{const result=session.executeIntelligence(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onSignAlliance={quarter=>{const result=session.signAlliance(quarter);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onCyber={(quarter,action)=>{const result=session.executeCyber(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onPress={(quarter,action)=>{const result=session.executePress(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onIntegration={(quarter,action)=>{const result=session.executeIntegrationAuction(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onInvestFactory={quarter=>{const result=session.investFactory(quarter);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onResearch={(quarter,action)=>{const result=session.executeResearch(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onEnergy={(quarter,action)=>{const result=session.executeEnergy(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onTrade={(quarter,action)=>{const result=session.executeMarket(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}}/> :
+        activeView === 'events' ? <section className="pop-event-workspace pop-world-workspace">
+          <WorldDesk state={state} shipments={shipmentCount} quotes={quoteCount}/>
+          <section id="world-decisions" className="pop-world-decisions" tabIndex={-1}><h2>{gameText('Decision desk')}</h2>
+            {eventCount === 0 && <div className="pop-panel pop-event-empty"><RadioTower size={24}/><strong>{gameText('No time-limited world decisions')}</strong><p>{gameText('New supplier offers and logistics incidents appear as the campaign develops.')}</p></div>}
+            <WorldEventsPanel state={state} selected={selectedExpediteOrders} remainingCash={remainingCash} remainingLeadership={remainingLeadership} onToggle={(id) => setSelectedExpediteOrders((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />
+            <ProcurementMarketPanel state={state} selected={selectedProcurement} availableCash={holdingCash - cashSelected} availableLeadership={leadershipAvailable - leadershipSelected - selectedTurnaroundActions.length} onSelect={setSelectedProcurement} />
+            <ExclusiveAgreementPanel state={state}/>
+            <QuantaProjectsPanel state={state}/>
           </section>
-
-          {report && <QuarterReportPanel report={report} state={state} />}
-          <section id="nodeworks" className="pop-panel">
-            <SectionTitle eyebrow={gameText('OPERATING COMPANY')} title="NodeWorks" right={<span className={company?.status === 'liquidated' ? 'pop-pill pop-pill-warn' : 'pop-pill pop-pill-green'}>{gameText(company?.status === 'liquidated' ? 'Liquidated' : company?.status === 'administration' ? 'In administration' : 'Controlled subsidiary')}</span>} />
-            <div className="pop-operating-summary">
-              <div><span>{gameText("Installed IT")}</span><strong>{company?.capacity.installedITMW.toFixed(1)} MW</strong></div>
-              <div><span>{gameText("Grid allocation")}</span><strong>{company?.capacity.gridAllocationMW.toFixed(1)} MW</strong></div>
-              <div><span>{gameText("Equipment")}</span><strong>{company?.capacity.commissionedEquipmentMW.toFixed(1)} MW</strong></div>
-              <div><span>{gameText("Operational limit")}</span><strong>{company?.capacity.operationalLimitMW.toFixed(1)} MW</strong></div>
-            </div>
-            <div className="pop-capacity-track"><i style={{ width: `${Math.min(100, (operating?.deliveredWorkloadMW ?? 0) / Math.max(1, operating?.effectiveCapacityMW ?? 1) * 100)}%` }} /></div>
-            <small className="pop-muted">{gameText("Delivered workload is constrained by the lowest of installed, grid, equipment and operational capacity, adjusted for reliability.")}</small>
-          </section>
-          <ContractPortfolioPanel
-            company={company}
-            organizations={state.organizations}
-            report={currentReport}
-            drafts={renewalDrafts}
-            onDraftChange={(contractId, draft) => setRenewalDrafts((current) => ({ ...current, [contractId]: draft }))}
-          />
-          <FinancePanel
-            state={state}
-            report={currentReport}
-            selectedOfferIds={selectedLoanOffers}
-            onToggleOffer={(offerId) => setSelectedLoanOffers((current) =>
-              current.includes(offerId) ? current.filter((id) => id !== offerId) : [...current, offerId])}
-            creditRequest={creditRequest}
-            onCreditRequestChange={setCreditRequest}
-            selectedTurnaroundActionIds={selectedTurnaroundActions}
-            onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
-              current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
-            onFileAdministration={fileNodeWorksAdministration}
-            onReorganizeAdministration={completeNodeWorksReorganization}
-            onLiquidateAdministration={liquidateNodeWorks}
-            onProposeWorkout={proposeNodeWorksWorkout}
-          />
-        </div>
-
-        <div className="pop-column">
-          <section id="regional-market" className="pop-panel">
-            <SectionTitle eyebrow={gameText('MARKET CONDITIONS')} title="North Region" />
-            <div className="pop-market-metrics">
-              <div><Zap size={16} /><span>{gameText("Regional power")}</span><strong>{market?.availablePowerMW.toFixed(0)} MW</strong></div>
-              <div><Activity size={16} /><span>{gameText("Committed load")}</span><strong>{market?.committedPowerMW.toFixed(0)} MW</strong></div>
-              <div><ArrowUpRight size={16} /><span>{gameText("Immediate firm headroom")}</span><strong>{market?.immediateFirmPowerHeadroomMW.toFixed(0)} MW</strong></div>
-              <div><Cpu size={16} /><span>{gameText("Equipment delivery pool")}</span><strong>{market?.equipmentDeliveryPoolMWEquivalentPerQuarter.toFixed(0)} MW-eq / qtr</strong></div>
-            </div>
-            <div className="pop-energy-price"><span>{gameText("Reference energy price")}</span><strong>{formatMoney(market?.referenceEnergyPriceCentsPerMWh ?? 0)} <small>/ MWh</small></strong></div>
-          </section>
-
-          <section id="intelligence" className="pop-panel">
-            <SectionTitle eyebrow={gameText('EXTERNAL INTELLIGENCE')} title={gameText('Market signals')} />
-            {state.playerIntelligence.map((estimate, index) => {
-              const age = Math.max(0, state.quarter - estimate.observedQuarter);
-              const freshness = age === 0 ? 'current' : age <= 1 ? 'recent' : 'stale';
-              return <div className="pop-intel" key={`${estimate.subjectId}-${estimate.metric}-${index}`}>
-                <div><strong>{estimate.subjectId.replaceAll('-', ' ')}</strong><span>{gameText(estimate.metric.replaceAll(/([A-Z])/g, ' $1').toLowerCase())}</span><small>{estimate.source}</small></div>
-                <div className="pop-intel-value"><strong>{estimate.metric.toLowerCase().includes('reliability') ? `${(estimate.min * 100).toFixed(0)}–${(estimate.max * 100).toFixed(0)}%` : `${estimate.min.toFixed(estimate.max % 1 ? 1 : 0)}–${estimate.max.toFixed(estimate.max % 1 ? 1 : 0)}`}</strong><small>{gameText(estimate.knowledge)} · {Math.round(estimate.confidence * 100)}% {gameText('confidence')} · {gameText(freshness)}</small></div>
-              </div>;
-            })}
-          </section>
-
-          <section className="pop-panel">
-            <SectionTitle eyebrow={gameText('PROJECT PIPELINE')} title={gameText('Active initiatives')} />
-            {state.projects.filter((project) => project.remainingQuarters > 0).length === 0
-              ? <p className="pop-muted">{gameText("No active strategic projects. Your executive bandwidth is available for new priorities.")}</p>
-              : state.projects.filter((project) => project.remainingQuarters > 0).map((project) => {
-                const definition = COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId);
-                return <div className="pop-project" key={project.id}><div><strong>{gameText(definition?.name ?? project.initiativeId)}</strong><span>{project.remainingQuarters} {gameText('quarters remaining')}</span></div><span className="pop-project-status">{gameText("IN PROGRESS")}</span></div>;
-              })}
-          </section>
-        </div>
-      </div>
-
-      <footer className="pop-footer"><span>{gameText("POPOLY / THE COMPUTE BOTTLENECK")}</span><span>{gameText("SIMULATION BUILD 0.1.0")}</span><button onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
-      </>}
+          <WorldNews state={state} report={report??undefined}/>
+          <EventChronicle state={state}/>
+          <CampaignIdentityPanel state={state}/>
+        </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : state.groupManagementEnabled && !canManageCompany(state,'nodeworks') ? <section className="pop-panel pop-identity"><h3>{gameText('NodeWorks management unavailable')}</h3><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('corporate-group')}>{gameText('GROUP PORTFOLIO')}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
+        activeView === 'review' ? <>
+          <div className="pop-review-tabs"><button type="button" aria-pressed={reviewMode === 'plan'} onClick={() => setReviewMode('plan')}>{gameText('Current plan')}</button><button type="button" aria-pressed={reviewMode === 'outcome'} disabled={!report} onClick={() => setReviewMode('outcome')}>{gameText('Last quarter')}</button></div>
+          {reviewMode === 'outcome' && report ? <><div className="pop-experience-heading"><span className="pop-eyebrow">{gameText('TURN RESOLVED')}</span><h2>{gameText('The world has moved')}</h2><p>{formatQuarter(report.quarter)} → {formatQuarter(state.quarter)}</p></div><QuarterReportPanel report={report} state={state} onOpenCorporation={openCorporation}/>{report.quarter === 8 && <CampaignIdentityPanel state={state} compact/>}<div className="pop-experience-confirm"><button type="button" className="pop-primary" onClick={() => navigate('command')}>{gameText('Continue to command')} <ArrowUpRight size={16}/></button></div></> :
+          <ExecutivePlanReview quarter={state.quarter} entries={planEntries} cash={holdingCash} capital={cashSelected} leadership={leadershipSelected + selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} issues={issues} pendingEvents={eventCount + renewalCount} invalidCreditDraft={invalidCreditDraft} closed={closed} onNavigate={navigate} onCommit={beginQuarter}/>}
+        </> : <>
+          <CommandWorkspace state={state} report={currentReport} completedQuarters={session.completedQuarters} openingQuarters={GUIDED_CAMPAIGN_QUARTERS} closed={closed} onNavigate={navigate}/>
+          {!closed && state.groupManagementEnabled && !canManageCompany(state,'nodeworks') && <section className="pop-panel pop-identity"><h3>{gameText('NodeWorks management unavailable')}</h3><p>{gameText('You can continue managing other controlled subsidiaries.')}</p><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('corporate-group')}>{gameText('GROUP PORTFOLIO')}</button></section>}
+          {closed && <section className="pop-panel pop-administration-closed"><h2>{gameText('Campaign concluded')}</h2><p>{gameText('NodeWorks has ceased operations. The liquidation ledger is final; quarter progression is disabled because post-insolvency group play is not yet implemented.')}</p><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></section>}
+          <div className="pop-command-shortcuts">
+            <button type="button" onClick={() => navigate('events')}><RadioTower size={20}/><span><small>{gameText('World events')}</small><strong>{eventCount} {gameText('pending decisions')}</strong></span><ChevronRight size={16}/></button>
+            <button type="button" onClick={() => openCorporation('commercial-portfolio')}><Building2 size={20}/><span><small>{gameText('Customer contracts')}</small><strong>{renewalCount} {gameText('Renewal window')}</strong></span><ChevronRight size={16}/></button>
+            <button type="button" onClick={() => navigate('strategy')}><Radar size={20}/><span><small>{gameText('Active initiatives')}</small><strong>{active.size} {gameText('In progress')}</strong></span><ChevronRight size={16}/></button>
+            <button type="button" onClick={() => openCorporation('finance')}><ShieldCheck size={20}/><span><small>{gameText('Executive crisis desk')}</small><strong>{crises.length} {gameText('Signals')}</strong></span><ChevronRight size={16}/></button>
+          </div>
+          {state.executiveManagement?.cto==='lena' && state.executiveManagement.offerQuarter===state.quarter && !state.executiveManagement.history.some(row=>['retain-cash','retain-options','release-cto','offer-expired'].includes(row.action)) && <section className="pop-panel pop-identity" data-testid="cto-briefing"><strong>{gameText('Competing employment offer')} · {gameText('Lena Orlova')}</strong><p>{gameText('Lena has a competing offer from Kestrel. Decide before this quarter closes. Without a retention agreement she will leave.')}</p><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('executive-management')}>{gameText('Board of directors')}</button></section>}
+          {state.competitiveTender && state.competitiveTender.closedQuarter===undefined && (state.competitiveTender.counterQuarter??state.competitiveTender.openedQuarter)===state.quarter && <section className="pop-panel pop-identity"><strong>{gameText('Competing offer for control')} · Apex Capital</strong><p>{gameText('Response deadline')}: {formatQuarter(state.quarter)}</p><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('acquisition-market')}>{gameText('Review acquisition market')}</button></section>}
+          {state.acquisitionMarket?.introducedQuarter===state.quarter && <section className="pop-panel pop-identity"><strong>{gameText('New acquisition opportunity')} · Vela Edge Systems</strong><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('acquisition-market')}>{gameText('Review acquisition market')}</button></section>}
+          <CampaignIdentityPanel state={state} compact onAdopt={(id) => { if (session.adoptAmbition(id)) setRevision((value) => value + 1); }}/>
+          <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
+        </>}
+      </Suspense>
+      <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span><button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
     </main>
   </div>;
 }

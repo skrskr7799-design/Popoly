@@ -1,0 +1,103 @@
+import {useState} from 'react';
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
+import {NegotiationScene} from './characters/NegotiationScene';
+import {dilemmaArt} from './characters/characterArt';
+import { EXCLUSIVE_PACKAGES, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
+import { getInitiativeDefinition } from '../scenario/initiatives';
+import { QUANTA_TERMS } from '../systems/quantaForge';
+import { gameText } from '../../i18n/game';
+import type { GameState } from '../domain/types';
+import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quarterPulse';
+import { validateCommands } from '../engine/advanceQuarter';
+import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
+import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
+import { formatMoney, formatQuarter } from './format';
+
+export function DilemmaPanel({ state, pulse, onChoose }: {
+  state: GameState; pulse: QuarterPulse; onChoose: (eventId: string, choiceId: string) => void;
+}) {
+  const event = pulseDilemma(state, pulse);
+  if (!event || pulse.month === 1) return null;
+  const locked = pulse.dilemmaResponse;
+  const round = exclusiveRound(event.family);
+  const offer = round ? exclusiveOfferFor(state, round) : undefined;
+  return <section className="pop-panel pop-dilemma" data-testid="monthly-dilemma" data-family={event.family}>
+    <NegotiationScene art={dilemmaArt[event.family]} kicker={gameText('WORLD DILEMMA')} title={gameText(event.title)} description={gameText(event.description)} context={formatQuarter(state.quarter)}/>
+    {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
+    {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
+    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {EXCLUSIVE_PACKAGES[offer.packageId].priorityMW} MW · {gameText('New term')}: {EXCLUSIVE_PACKAGES[offer.packageId].term} {gameText('quarters')} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
+    <div className="pop-dilemma-choices">
+      {event.choices.map((choice) => {
+        const response = { eventId: event.id, choiceId: choice.id };
+        const selected = locked?.choiceId === choice.id;
+        const budget = dilemmaChoiceTotal(choice);
+        const available = !validateCommands(state, pulseCommands({ ...pulse, dilemmaResponse: response }, state)).length;
+        return <article className={'pop-dilemma-choice' + (selected ? ' is-selected' : '')} key={choice.id}>
+          <strong>{gameText(choice.label)}</strong><p>{gameText(choice.detail)}</p>
+          <small>{formatMoney(budget.capital)} · {budget.leadership} {gameText('leadership')}{choice.id === event.defaultChoice ? ' · ' + gameText('Default response') : ''}</small>
+          {selected ? <p role="status">{gameText('Response locked')}</p> : !locked && pulse.month === 2 && <button type="button" className="pop-secondary-button" data-testid={'dilemma-choice-' + choice.id} disabled={!available} onClick={() => onChoose(event.id, choice.id)}>{gameText(available ? 'Choose response' : 'Unavailable under current plan')}</button>}
+        </article>;
+      })}
+    </div>
+    {!locked && pulse.month === 2 && <p className="pop-muted">{gameText('If you continue without choosing, the default response is locked. Effects settle at quarter close.')}</p>}
+  </section>;
+}
+
+export function EventChronicle({ state }: { state: GameState }) {
+  const [filter,setFilter]=useState<'all'|'dilemma'|'supply'>("all");
+  const entries = [
+    ...(state.dilemmaHistory ?? []).map((entry) => {
+      const copy = dilemmaDescription(entry);
+      return { category: 'dilemma' as const, art:dilemmaArt[entry.family], id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / MW-quarter' : ''), cost: entry.costCents };
+    }),
+    ...state.equipmentOrders.filter((order) => order.disruption && order.disruption.response !== 'pending').map((order) => ({
+      category:'supply' as const, art:'event-equipment-shortage' as const, id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,
+      title: order.disruption!.response === 'expedited' ? 'Alternative freight secured' : 'Shipment delayed',
+      detail: gameText('Actual arrival schedule') + ': ' + formatQuarter(order.disruption!.arrivalQuarter),
+      cost: order.disruption!.response === 'expedited' ? EXPEDITE_COST_CENTS : 0,
+    })),
+    ...(state.procurementOrders ?? []).map((order) => ({
+      category:'supply' as const, art:'industrial-complex' as const, id: 'procurement:' + order.id, quarter: order.acceptedQuarter, title: 'Alternative equipment ordered',
+      detail: order.supplierId + ' · ' + order.quantityMWEquivalent + ' MW-eq · ' + gameText(order.status === 'delivered' ? 'Delivered' : order.status === 'cancelled' ? 'Cancelled' : 'Awaiting delivery'),
+      cost: order.costCents,
+    })),
+  ].sort((a, b) => b.quarter - a.quarter || a.id.localeCompare(b.id));
+  const visible=entries.filter(e=>filter==="all"||e.category===filter);
+  return <section className="pop-panel pop-dilemma pop-world-chronicle" id="event-chronicle">
+    <span className="pop-eyebrow">{gameText('CAMPAIGN HISTORY')}</span><h3>{gameText('Event chronicle')}</h3>
+    <div className="pop-world-filters" role="group" aria-label={gameText("Chronicle filter")}>{(["all","dilemma","supply"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} data-testid={"chronicle-filter-"+f} onClick={()=>setFilter(f)}>{gameText(f==="all"?"All records":f==="dilemma"?"Resolved dilemmas":"Supply records")}</button>)}</div>
+    {visible.length ? visible.map((entry) => <article className="pop-world-record" key={entry.id}><div className="pop-world-record-art"><SceneArt id={entry.art} sizes="120px"/></div><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText(entries.length?'No records match this filter.':'No resolved events yet.')}</p>}
+  </section>;
+}
+
+export function QuantaProjectsPanel({ state }: { state: GameState }) {
+  const projects = state.quantaProjects ?? [];
+  if (!projects.length) return null;
+  return <section className="pop-panel pop-dilemma" id="quanta-projects">
+    <span className="pop-eyebrow">QUANTA FORGE</span><h3>{gameText('Technology project portfolio')}</h3>
+    {projects.slice().reverse().map((project) => <article className="pop-pulse-row" key={project.id}>
+      <div><strong>{gameText(project.mode === 'pilot' ? 'Fund a pilot lot' : 'Fund the full lot')}</strong>
+      <p>{gameText('Ordered equipment')}: {QUANTA_TERMS[project.mode].quantity} MW-eq · {formatMoney(QUANTA_TERMS[project.mode].costCents)}</p>
+      <small>{gameText('Milestone')}: {formatQuarter(project.startedQuarter + 1)} · {gameText('Delivery')}: {formatQuarter(project.deliveryQuarter)}</small></div>
+      <div><strong>{gameText('Quanta status: ' + project.status)}</strong><small>{gameText('Commissioned equipment')}: {project.deliveredMW} MW-eq</small></div>
+    </article>)}
+  </section>;
+}
+
+export function ExclusiveAgreementPanel({ state }: { state: GameState }) {
+  const agreement = state.exclusiveAgreement;
+  const offer = state.exclusiveOffer;
+  if (!agreement && !offer) return null;
+  const terms = EXCLUSIVE_PACKAGES[(agreement ?? offer)!.packageId];
+  return <section className="pop-panel pop-dilemma" data-testid="exclusive-commercial-status" id="exclusive-commercial-status">
+    <NegotiationScene art="negotiations" kicker="ASTERION AI" title={gameText(agreement ? 'Active preferential agreement' : 'Pending binding counteroffer')}/>
+    <div className="pop-contract-metrics">
+      <span><small>{gameText('Binding price')}</small><strong>{formatMoney((agreement ?? offer)!.priceCents)}</strong></span>
+      <span><small>{gameText('Standard price')}</small><strong>{formatMoney((agreement ?? offer)!.basePriceCents)}</strong></span>
+      <span><small>{gameText('Priority volume')}</small><strong>{terms.priorityMW} MW</strong></span>
+      <span><small>{gameText('Expires after')}</small><strong>{formatQuarter(agreement?.endQuarter ?? offer!.quarter)}</strong></span>
+    </div>
+    <p>{gameText(agreement ? 'Existing commitments are preserved. Incremental demand receives priority within available capacity; flexible pricing is locked until expiry.' : 'Open the monthly dilemma to accept or revise the binding counteroffer. No agreement is effective yet.')}</p>
+  </section>;
+}

@@ -835,3 +835,669 @@ Object.assign(ru, {
   "Prepare renewal proposal": "Подготовить предложение о продлении",
   "Awaiting review": "Ожидает проверки",
 });
+
+Object.assign(ru, {
+  "Decisions requiring attention": "Решения, требующие внимания",
+  "COMMERCIAL OPPORTUNITIES": "КОММЕРЧЕСКИЕ ВОЗМОЖНОСТИ",
+  "Last quarter to negotiate": "Последний квартал для переговоров",
+  "Nominal quarterly contract value": "Стоимость контракта за квартал",
+  "At full delivery before service credits; not a revenue forecast.": "При полном объёме поставки, до компенсаций за качество; не прогноз выручки.",
+  "Negotiate price, volume and term, or let the agreement expire. The customer may choose another supplier.": "Согласуйте цену, объём и срок или позвольте договору истечь. Клиент может выбрать другого поставщика.",
+  "Review renewal terms": "Перейти к условиям продления",
+});
+
+Object.assign(ru, {
+  "CAPACITY TRADE-OFF": "ЭФФЕКТ И ОГРАНИЧЕНИЯ",
+  "Physical ceiling": "Физический предел",
+  "Remaining constraints": "Оставшиеся ограничения",
+  "Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.": "Условная оценка при завершении выбранных проектов и неизменных условиях. Без учёта текущих проектов, ограничений кредиторов и будущих изменений рынка.",
+  "This plan does not raise the physical ceiling. Other constraints may need investment.": "Этот план не увеличивает физический предел. Возможно, нужны инвестиции в другие направления.",
+  "NEGOTIATION OUTCOMES": "ИТОГИ ПЕРЕГОВОРОВ",
+  "Quarter review": "Итоги квартала",
+  "Customer counterprice": "Встречная цена клиента",
+  "You may submit another proposal while the renewal window remains open. A new decision is not guaranteed to be accepted.": "Пока окно продления открыто, можно отправить новое предложение. Его принятие не гарантировано.",
+  "The previous renewal window is no longer open.": "Прежнее окно продления больше не открыто.",
+});
+
+Object.assign(ru, {
+  "Asterion declined the proposed guaranteed volume because it does not secure enough strategic capacity.": "Asterion отклонила предложенный гарантированный объём: он не обеспечивает необходимой стратегической мощности.",
+  "Asterion selected a credible competing proposal with sufficient available capacity. The rival price remains confidential.": "Asterion выбрала конкурентное предложение с достаточной доступной мощностью. Цена конкурента остаётся конфиденциальной.",
+  "Asterion renewed the service agreement. Revised price, guaranteed volume and term begin next quarter.": "Asterion продлила договор. Новая цена, гарантированный объём и срок действуют со следующего квартала.",
+  "Asterion returned a lower counterprice for the proposed renewal.": "Asterion предложила более низкую встречную цену за продление договора.",
+  "Asterion rejected the renewal as commercially uncompetitive.": "Asterion отклонила продление: предложение коммерчески неконкурентоспособно.",
+});
+
+Object.assign(ru, {
+  "Binding customer counteroffer": "Обязательное встречное предложение клиента",
+  "Accept exact terms this quarter or negotiate a new proposal. An unused offer expires.": "Примите точные условия в этом квартале или предложите новые. Неиспользованное предложение истечёт.",
+  "Counteroffer selected": "Встречное предложение выбрано",
+  "Accept counteroffer": "Принять встречное предложение",
+  "Negotiate different terms": "Предложить другие условия",
+  "The binding customer counteroffer was accepted. Revised terms begin next quarter.": "Встречное предложение принято. Новые условия действуют со следующего квартала.",
+  "The renewal window has expired.": "Срок переговоров о продлении истёк.",
+  "The customer counteroffer is missing, expired or does not match the submitted terms.": "Встречное предложение отсутствует, истекло или не соответствует указанным условиям.",
+  "A binding counteroffer is available this quarter. Accept it or propose different terms.": "В этом квартале доступно встречное предложение. Примите его или предложите другие условия.",
+  "Executive crisis desk": "Кризисный штаб",
+  "EXECUTIVE ALERTS": "СИГНАЛЫ РУКОВОДСТВУ",
+  "Liquidity under pressure": "Угроза ликвидности",
+  "Contracted service shortfall": "Недопоставка по контрактам",
+  "Scarce firm power": "Дефицит доступной электроэнергии",
+  "Recorded unpaid obligations": "Учтённые неоплаченные обязательства",
+  "Undelivered contracted workload": "Недопоставленная контрактная мощность",
+  "Immediate firm power headroom": "Свободный резерв гарантированной мощности",
+  "Review cost reductions, credit eligibility and creditor protection. Waiting may worsen cash pressure.": "Рассмотрите сокращение затрат, доступность кредитов и защиту от кредиторов. Промедление может ухудшить ликвидность.",
+  "Review contracted commitments and the capacity plan. Lower reliability or delivery may weaken renewal prospects.": "Проверьте обязательства и план мощностей. Недопоставка или низкая надёжность могут ухудшить перспективы продления.",
+  "Review infrastructure priorities. More installed equipment alone cannot remove the power constraint.": "Пересмотрите инфраструктурные приоритеты. Одно лишь расширение оборудования не устранит дефицит энергии.",
+  "Critical": "Критический",
+  "Watch": "Под наблюдением",
+  "Review recovery options": "Рассмотреть варианты оздоровления",
+  "units assigned to selected decisions": "единиц выделено на выбранные решения",
+  "Turnaround leadership": "Ресурс на оздоровление",
+});
+
+Object.assign(ru, {
+  "SUPPLY NETWORK": "СЕТЬ ПОСТАВОК",
+  "World events": "События мира",
+  "pending decisions": "решений ожидается",
+  "Equipment shipment disrupted": "Поставка оборудования нарушена",
+  "Decision due this quarter": "Решение необходимо в этом квартале",
+  "Equipment allocation": "Объём оборудования",
+  "Original arrival": "Исходный срок поставки",
+  "Arrival if waiting": "Срок при ожидании",
+  "A transport interruption threatens the shipment. Pay for alternative freight or wait one quarter. The reserved manufacturing slot remains intact.": "Сбой транспортировки угрожает поставке. Оплатите альтернативную доставку или подождите один квартал. Зарезервированное производственное окно сохранится.",
+  "Secure alternative freight": "Организовать альтернативную доставку",
+  "Selected: original delivery schedule retained when the quarter resolves.": "Выбрано: при завершении квартала исходный график поставки будет сохранён.",
+  "Not selected: shipment and equipment project will be delayed by one quarter.": "Не выбрано: поставка и проект закупки будут отложены на один квартал.",
+  "RECENT SUPPLY EVENTS": "НЕДАВНИЕ СОБЫТИЯ ПОСТАВОК",
+  "Alternative freight secured": "Альтернативная доставка обеспечена",
+  "Shipment delayed": "Поставка задержана",
+  "Actual arrival schedule": "Фактический график доставки",
+  "Awaiting delivery": "Ожидается доставка",
+  "Alternative freight": "Альтернативная доставка",
+  "Supply response is duplicated, stale or unavailable.": "Решение по поставке продублировано, устарело или недоступно.",
+  "Emergency investment is suspended during administration.": "Экстренные инвестиции приостановлены на период внешнего управления.",
+  "Equipment disruption state or response timing is invalid.": "Некорректное состояние сбоя поставки или срок решения.",
+});
+
+Object.assign(ru, {
+  "ALTERNATIVE SUPPLY": "АЛЬТЕРНАТИВНЫЕ ПОСТАВКИ",
+  "Equipment procurement market": "Рынок закупок оборудования",
+  "Choose at most one complete supplier lot. Quotes expire at quarter end; other buyers reserve part of each supplier's stock.": "Выберите не более одной целой партии поставщика. Предложения истекают в конце квартала; часть оборудования зарезервирована другими покупателями.",
+  "An alternative equipment order is already in progress.": "Заказ у альтернативного поставщика уже выполняется.",
+  "No eligible procurement quotes this quarter.": "В этом квартале доступных предложений нет.",
+  "Offer expires this quarter": "Предложение истекает в этом квартале",
+  "Available equipment": "Доступный объём оборудования",
+  "Reserved by other buyers": "Зарезервировано другими покупателями",
+  "Price per MW-eq": "Цена за МВт-экв.",
+  "Total purchase price": "Стоимость всей партии",
+  "Delivery": "Поставка",
+  "Select supplier offer": "Выбрать предложение поставщика",
+  "Paid on commitment; commissioned equipment increases only on delivery. Other capacity limits still apply.": "Оплата при подтверждении заказа. Мощность оборудования увеличится только после поставки. Другие ограничения мощностей сохраняются.",
+  "PROCUREMENT HISTORY": "ИСТОРИЯ ЗАКУПОК",
+  "Alternative procurement": "Альтернативная закупка",
+  "Alternative equipment ordered": "Оборудование заказано у альтернативного поставщика",
+  "Alternative equipment commissioned": "Оборудование альтернативного поставщика введено в эксплуатацию",
+  "Procurement quote is expired, unavailable or restricted.": "Предложение поставщика истекло, недоступно или ограничено.",
+  "Procurement order does not match its issued quote or valid lifecycle.": "Заказ не соответствует исходному предложению или допустимому состоянию.",
+  "Only one alternative procurement order may be outstanding.": "Одновременно может выполняться только один альтернативный заказ.",
+});
+
+Object.assign(ru, {
+  "TURN BRIEFING": "ПОДГОТОВКА ХОДА",
+  "Turn briefing": "Ход и итоги",
+  "Turn": "Ход",
+  "Events": "События",
+  "Review decisions": "Проверить решения",
+  "Before the world moves": "Перед следующим кварталом",
+  "Review your orders. Only confirmation advances the simulation.": "Проверьте распоряжения. Только подтверждение продвигает время.",
+  "Investment committed": "Запланированные инвестиции",
+  "Holding cash": "Средства холдинга",
+  "Leadership used": "Управленческий ресурс",
+  "Queued decisions": "Подготовленные решения",
+  "Orders for this quarter": "Распоряжения на квартал",
+  "No orders selected. The world will still advance and contracts may expire.": "Распоряжения не выбраны. Мир продолжит развиваться, а сроки договоров могут истечь.",
+  "Time-limited decisions": "Решения с ограниченным сроком",
+  "Unanswered offers may expire. Unresolved shipments follow their default delay.": "Предложения без ответа могут истечь. Необработанные поставки будут отложены.",
+  "Open world events": "Открыть события мира",
+  "Incomplete credit request": "Незавершённая кредитная заявка",
+  "Complete or clear the credit request before advancing.": "Заполните или очистите кредитную заявку перед следующим ходом.",
+  "The plan exceeds available capital or leadership.": "План превышает доступный капитал или управленческий ресурс.",
+  "Back to planning": "Вернуться к планированию",
+  "Confirm and advance": "Подтвердить и завершить ход",
+  "Financial recovery program": "Программа финансового оздоровления",
+  "Accept loan offer": "Принять кредитное предложение",
+  "Request credit": "Запросить кредит",
+  "Simulation version": "Версия симуляции",
+  "Last quarter": "Прошлый квартал",
+  "Current plan": "Текущий план",
+  "WORLD SIGNALS": "СИГНАЛЫ МИРА",
+  "Events and opportunities": "События и возможности",
+  "The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.": "Мир продолжает меняться. Реагируйте на сбои, выбирайте ограниченные предложения и отслеживайте поставки.",
+  "No time-limited world decisions": "Нет срочных мировых решений",
+  "New supplier offers and logistics incidents appear as the campaign develops.": "Новые предложения поставщиков и логистические события появятся по мере развития кампании.",
+  "TURN RESOLVED": "ХОД ЗАВЕРШЁН",
+  "The world has moved": "Мир изменился",
+  "Continue to command": "Вернуться к управлению",
+  "STRATEGIC POSITION": "СТРАТЕГИЧЕСКАЯ ПОЗИЦИЯ",
+  "Strategic command": "Стратегическое управление",
+  "Monitor the world, make decisions and advance the quarter when ready.": "Следите за миром, принимайте решения и завершайте квартал, когда будете готовы.",
+  "Utilization": "Загрузка",
+  "Signals": "Сигналы",
+});
+
+Object.assign(ru, { "Current quarter estimate": "Оценка текущего квартала" });
+
+Object.assign(ru, {
+  "Lock plan and begin": "Утвердить план и начать квартал",
+  "Review your orders. Confirmation locks the plan and starts monthly execution.": "Проверьте распоряжения. Подтверждение фиксирует план и запускает месячный цикл.",
+  "MONTHLY EXECUTION": "ИСПОЛНЕНИЕ КВАРТАЛА",
+  "Monthly execution": "Месячный цикл",
+  "Execution briefing": "Начало исполнения",
+  "Emergency window": "Экстренные решения",
+  "Quarter close": "Закрытие квартала",
+  "Orders are locked. Cash and operating results settle once at quarter close.": "Распоряжения зафиксированы. Финансовые и операционные результаты рассчитываются один раз при закрытии квартала.",
+  "Month": "Месяц",
+  "Reserved capital": "Зарезервированный капитал",
+  "Quarter status": "Ход квартала",
+  "Locked directives and project milestones": "Распоряжения и вехи проектов",
+  "Scheduled for quarter settlement": "Запланировано к расчёту при закрытии квартала",
+  "Opening schedule": "Исходный график",
+  "Other locked directives": "Прочие зафиксированные распоряжения",
+  "No discretionary orders. Routine operations continue.": "Дополнительных распоряжений нет. Обычная деятельность продолжается.",
+  "Milestones show the opening schedule, not guaranteed completion or actual monthly production.": "Вехи отражают исходный график, а не гарантированное завершение или фактическую месячную выработку.",
+  "Opening signals": "Начальные сигналы",
+  "Review the execution schedule. An emergency decision can be added next month if resources permit.": "Проверьте график исполнения. В следующем месяце можно принять экстренное решение, если хватит ресурсов.",
+  "Emergency decisions": "Экстренные решения",
+  "Emergency order locked": "Экстренное распоряжение зафиксировано",
+  "Settles at quarter close": "Расчёт при закрытии квартала",
+  "Authorize emergency order": "Утвердить экстренное распоряжение",
+  "Insufficient resources": "Недостаточно ресурсов",
+  "No emergency orders are available this month.": "В этом месяце нет доступных экстренных распоряжений.",
+  "Continue without authorizing an emergency order if you prefer to preserve resources.": "Можно продолжить без экстренного распоряжения, чтобы сохранить ресурсы.",
+  "Ready for settlement": "Готово к закрытию",
+  "Close the quarter to resolve all locked directives and autonomous actors, then review actual results.": "Закройте квартал для расчёта всех распоряжений и действий участников мира, затем изучите результаты.",
+  "Skip quiet months": "Пропустить спокойные месяцы",
+  "Close quarter": "Закрыть квартал",
+  "Next month": "Следующий месяц",
+  "Execution in progress": "Квартал исполняется",
+  "Commission emergency market study": "Заказать экстренное исследование рынка",
+  "The quarter plan is already locked.": "План квартала уже зафиксирован.",
+  "The quarter plan is malformed.": "План квартала имеет неверную структуру.",
+  "Monthly plan is malformed or belongs to another quarter.": "Месячный план имеет неверную структуру или относится к другому кварталу.",
+  "Emergency decisions are available once, during month two.": "Экстренное распоряжение доступно один раз во втором месяце.",
+  "Emergency decision is not available for this plan.": "Экстренное решение недоступно для этого плана.",
+  "This monthly action is no longer current.": "Это действие уже не соответствует текущему месяцу.",
+  "A live decision remains or this monthly action is no longer current.": "Остаётся доступное решение или это действие уже устарело.",
+  "Complete the active monthly plan before advancing another quarter.": "Завершите активный месячный цикл перед следующим кварталом.",
+  "Complete the active monthly plan before changing administration.": "Завершите активный месячный цикл перед изменением внешнего управления.",
+});
+
+Object.assign(ru, {
+  "WORLD DILEMMA": "МИРОВАЯ ДИЛЕММА",
+  "Substation interruption": "Авария подстанции",
+  "Solara reports a grid interruption. Reserve power, prioritize contracted customers, or accept the full service disruption.": "Solara сообщает о сбое сети. Арендуйте резерв, отдайте приоритет контрактным клиентам или примите последствия аварии.",
+  "Rent reserve power": "Арендовать резервную мощность",
+  "Preserve normal service capacity this quarter.": "Сохранить штатную мощность в этом квартале.",
+  "Prioritize contracted customers": "Отдать приоритет контрактным клиентам",
+  "Limit effective grid input to 14 MW this quarter; contracted workload is served first.": "Ограничить доступную сетевую мощность до 14 МВт на этот квартал; фиксированные контракты обслуживаются первыми.",
+  "Accept disruption": "Принять последствия сбоя",
+  "Grid input capped at 11 MW and reliability reduced by 1.5 percentage points; a follow-up inspection is due next quarter.": "Сетевая мощность ограничена 11 МВт, надёжность снижена на 1,5 п.п.; в следующем квартале потребуется повторная проверка.",
+  "Post-incident inspection": "Проверка после аварии",
+  "The unresolved substation incident requires a follow-up service inspection.": "Последствия аварии требуют повторной технической проверки.",
+  "Fund corrective work": "Оплатить восстановительные работы",
+  "Avoid the residual reliability penalty.": "Избежать остаточного снижения надёжности.",
+  "Defer corrective work": "Отложить восстановление",
+  "Reliability is reduced by 0.5 percentage points for this quarter only.": "Надёжность снижается на 0,5 п.п. только в этом квартале.",
+  "Asterion premium service offer": "Премиальное соглашение Asterion",
+  "Asterion proposes a higher price for a stricter reliability commitment on an existing fixed contract.": "Asterion предлагает более высокую цену в обмен на строгие требования к надёжности действующего контракта.",
+  "Accept premium terms": "Принять премиальные условия",
+  "From next quarter: price +5%, reliability requirement +1 percentage point (maximum 100%), service credit 10% on breach.": "Со следующего квартала: цена +5%, требование к надёжности +1 п.п. (не более 100%), компенсация 10% при нарушении SLA.",
+  "Keep existing terms": "Сохранить текущие условия",
+  "Current price and service obligations remain unchanged.": "Цена и обязательства по обслуживанию не меняются.",
+  "Silicon Vein equipment window": "Окно поставки Silicon Vein",
+  "A limited factory reservation is available. Commit to the existing equipment project with an urgency premium or preserve capital.": "Доступно ограниченное производственное окно. Запустите проект закупки с надбавкой за срочность или сохраните капитал.",
+  "Reserve the equipment window": "Зарезервировать окно поставки",
+  "Launch the standard 6 MW-equivalent equipment project (USD 1.2m plus USD 150k urgency premium, two-quarter delivery).": "Запустить стандартный проект на 6 МВт-экв. ($1,2 млн и $150 тыс. за срочность, поставка через два квартала).",
+  "Preserve investment capital": "Сохранить инвестиционный капитал",
+  "No additional order is placed.": "Дополнительный заказ не размещается.",
+  "Default response": "Решение по умолчанию",
+  "Response locked": "Решение зафиксировано",
+  "Choose response": "Выбрать решение",
+  "Unavailable under current plan": "Недоступно при текущем плане",
+  "If you continue without choosing, the default response is locked. Effects settle at quarter close.": "Если продолжить без выбора, будет зафиксирован вариант по умолчанию. Последствия рассчитываются при закрытии квартала.",
+  "CAMPAIGN HISTORY": "ИСТОРИЯ КАМПАНИИ",
+  "Event chronicle": "Хроника событий",
+  "No resolved events yet.": "Завершённых событий пока нет.",
+  "The dilemma is no longer open for a response.": "Срок принятия решения по дилемме истёк.",
+  "The event or response is stale or unavailable.": "Событие или вариант решения устарели либо недоступны.",
+  "The premium offer conflicts with a renewal on the same contract.": "Премиальное предложение конфликтует с продлением того же договора.",
+  "Event history is malformed.": "История событий имеет неверную структуру.",
+  "Event history contains an invalid response, chronology or cost.": "История содержит недопустимое решение, хронологию или стоимость."
+});
+
+Object.assign(ru, {
+  "PEOPLE BEHIND THE MARKET": "ЛЮДИ ЗА РЫНКОМ",
+  "Character dossiers": "Досье персонажей",
+  "Known roles, observed actions and uncertain intentions. Private traits and negotiating limits are not disclosed.": "Известные роли, наблюдаемые действия и вероятные намерения. Скрытые черты и пределы переговоров не раскрываются.",
+  "Mara Voss": "Мара Восс", "Daniel Crow": "Дэниел Кроу", "Anna Lane": "Анна Лейн",
+  "Hiroshi Tanaka": "Хироси Танака", "Inspector Ramos": "Инспектор Рамос", "Lena Orlova": "Лена Орлова",
+  "Eleanor Ward": "Элеанор Уорд", "Adrian Keller": "Адриан Келлер",
+  "Chief executive": "Генеральный директор", "Procurement director": "Директор по закупкам",
+  "Grid executive": "Руководитель энергосети", "Commercial director": "Коммерческий директор",
+  "Regional inspector": "Региональный инспектор", "Chief technology officer": "Технический директор", "Credit director": "Кредитный директор",
+  "Aggressive expansionist": "Агрессивная экспансия", "Pragmatic negotiator": "Прагматичный переговорщик",
+  "Cautious infrastructure manager": "Осторожный инфраструктурный руководитель",
+  "Margin-focused supplier": "Поставщик, ориентированный на маржу", "Rules-oriented regulator": "Регулятор, ориентированный на правила",
+  "Technical realist": "Технический реалист", "Conservative creditor": "Консервативный кредитор", "Growth-oriented creditor": "Кредитор, ориентированный на рост",
+  "Capture customers and secure scarce resources.": "Привлекать клиентов и получать дефицитные ресурсы.",
+  "Reliable compute at competitive terms.": "Надёжные вычисления на конкурентных условиях.",
+  "Protect grid stability and predictable revenue.": "Стабильность сети и предсказуемые доходы.",
+  "Protect delivery slots and commercial margins.": "Контроль окон поставок и коммерческой маржи.",
+  "Balance resilience, investment and competition.": "Баланс надёжности, инвестиций и конкуренции.",
+  "Protect operational reliability and execution.": "Поддерживать надёжность и исполнение проектов.",
+  "Protect repayment capacity and collateral.": "Защищать платёжеспособность и залог.",
+  "Finance expansion within acceptable credit risk.": "Финансировать рост в пределах допустимого кредитного риска.",
+  "Known priorities": "Известные приоритеты", "Intelligence assessment": "Оценка разведки",
+  "No reliable indication of the next move.": "Нет достоверных признаков следующего действия.",
+  "Observed interactions": "История наблюдаемых действий", "No recorded interactions yet.": "Взаимодействий пока не зафиксировано.",
+  "Contracted service delivered": "Контрактные обязательства исполнены",
+  "Contracted service fell short": "Недостаточный объём обслуживания по контракту",
+  "Service reliability obligation breached": "Нарушено требование к надёжности",
+  "Revised commercial terms": "Пересмотрены коммерческие условия",
+  "Protected pricing under capacity pressure": "Защита цены при нехватке мощности",
+  "Started capacity expansion": "Начата программа расширения мощности",
+  "Completed capacity expansion": "Завершено расширение мощности", "Expansion constrained": "Расширение ограничено ресурсами",
+  "Adjusted regional energy price": "Изменена региональная цена энергии", "Opened regulatory review": "Открыта регуляторная проверка",
+  "Accepted equipment reservation": "Подтверждено резервирование оборудования", "Shipment delayed": "Поставка отложена",
+  "Alternative freight secured": "Организована альтернативная доставка", "Issued credit offer": "Выдано кредитное предложение",
+  "Declined credit request": "Кредитная заявка отклонена", "Loan agreement accepted": "Кредитное соглашение принято",
+  "Renewal accepted": "Продление договора принято", "Renewal counteroffer issued": "Выдано встречное предложение",
+  "Renewal rejected": "Продление договора отклонено", "Project completed": "Проект завершён",
+  "May seek additional customer volume": "Возможно, намерена привлечь дополнительных клиентов",
+  "May protect margins instead of pursuing volume": "Возможно, намерена защитить маржу вместо роста объёма",
+  "May prioritize capacity growth": "Возможно, отдаст приоритет расширению мощности",
+  "May focus on resource constraints": "Возможно, сосредоточится на дефиците ресурсов",
+  "May favor continued commercial cooperation": "Возможно, предпочтёт продолжить сотрудничество",
+  "May demand stronger service assurances": "Возможно, потребует дополнительных гарантий обслуживания",
+  "Character memory is malformed.": "Память персонажей имеет неверную структуру.",
+  "Character memory contains a duplicate observation.": "Память персонажей содержит повторное наблюдение."
+});
+
+Object.assign(ru, {
+  "Quanta Forge technology offer": "Технологическое предложение Quanta Forge",
+  "A startup offers discounted accelerator equipment. A smaller pilot reduces technical risk; the full lot offers more capacity at greater risk.": "Стартап предлагает ускорители со скидкой. Пилотная партия снижает технический риск, полная партия даёт больше мощности при повышенном риске.",
+  "Fund a pilot lot": "Профинансировать пилотную партию",
+  "2 MW-equivalent, delivery in two quarters, 15% risk of a failed technical milestone.": "2 МВт-экв., поставка через два квартала, риск технического сбоя 15%.",
+  "Fund the full lot": "Профинансировать полную партию",
+  "6 MW-equivalent, delivery in two quarters, 35% risk of a failed technical milestone.": "6 МВт-экв., поставка через два квартала, риск технического сбоя 35%.",
+  "Decline the startup offer": "Отклонить предложение стартапа",
+  "No capital or leadership is committed.": "Капитал и управленческий ресурс не расходуются.",
+  "Quanta Forge technical milestone failed": "Сбой технической вехи Quanta Forge",
+  "Validation exposed a hardware issue. Fund corrective work, commission a reduced lot, or abandon the project.": "Проверка выявила проблему оборудования. Оплатите доработку, примите уменьшенную партию или откажитесь от проекта.",
+  "Fund technical rework": "Оплатить техническую доработку",
+  "Pay for corrective work; the full ordered quantity arrives one quarter later.": "Оплатить исправление: полный заказ поступит на квартал позже.",
+  "Accept partial delivery": "Принять частичную поставку",
+  "Receive half the ordered capacity on the original delivery date without additional spending.": "Получить половину заказанной мощности в первоначальный срок без дополнительных расходов.",
+  "Abandon the project": "Отказаться от проекта",
+  "No delivery or refund; preserve the remaining management resources.": "Без поставки и возврата средств; сохранить оставшийся управленческий ресурс.",
+  "Technology project portfolio": "Портфель технологических проектов",
+  "Ordered equipment": "Заказанное оборудование", "Milestone": "Контрольная веха", "Delivery": "Поставка",
+  "Quanta status: ordered": "Заказ оформлен", "Quanta status: on-track": "Проверка пройдена",
+  "Quanta status: rework": "Доработка", "Quanta status: salvage": "Частичная поставка",
+  "Quanta status: delivered": "Оборудование введено в эксплуатацию", "Quanta status: abandoned": "Проект прекращён",
+  "Quanta status: cancelled": "Заказ отменён", "Quanta project history is invalid.": "История проекта Quanta имеет неверную структуру.",
+  "Risk program state is invalid.": "Некорректное состояние программы рисков."
+});
+
+Object.assign(ru, {
+  "Asterion preferential exclusivity": "Приоритетное соглашение Asterion",
+  "Asterion offers a limited exclusive right to supply incremental demand in exchange for a fixed discounted price. Existing rival contracts are unaffected.": "Asterion предлагает ограниченное эксклюзивное право обслуживать дополнительный спрос в обмен на фиксированную цену со скидкой. Действующие договоры конкурентов сохраняются.",
+  "Accept original agreement": "Принять исходное соглашение",
+  "10% discount, four quarters, first 4 MW of incremental demand.": "Скидка 10%, четыре квартала, первые 4 МВт дополнительного спроса.",
+  "Accept balanced counteroffer": "Принять сбалансированное встречное предложение",
+  "7% discount, three quarters, first 4 MW of incremental demand.": "Скидка 7%, три квартала, первые 4 МВт дополнительного спроса.",
+  "Accept stricter counteroffer": "Принять более строгие условия",
+  "12% discount, four quarters, first 5 MW of incremental demand.": "Скидка 12%, четыре квартала, первые 5 МВт дополнительного спроса.",
+  "Accept final compromise": "Принять финальный компромисс",
+  "10% discount, two quarters, first 3 MW of incremental demand.": "Скидка 10%, два квартала, первые 3 МВт дополнительного спроса.",
+  "Request revised terms": "Запросить пересмотр условий",
+  "Spend one leadership to seek a revised binding offer next quarter; the customer may refuse.": "Потратить единицу управленческого ресурса на встречное предложение в следующем квартале; клиент может отказать.",
+  "Walk away": "Выйти из переговоров",
+  "Keep normal competitive allocation and flexible pricing.": "Сохранить конкурентное распределение спроса и гибкую цену.",
+  "Asterion binding counteroffer": "Обязывающее встречное предложение Asterion",
+  "Daniel Crow has returned binding revised terms based on the customer relationship. Accept, request a final concession, or decline.": "Дэниел Кроу предложил новые обязывающие условия с учётом отношений. Примите их, запросите последнюю уступку или откажитесь.",
+  "Asterion final negotiation round": "Финальный раунд переговоров Asterion",
+  "The final binding compromise expires at quarter close. Accept or walk away.": "Финальный компромисс истекает при закрытии квартала. Примите его или откажитесь.",
+  "Negotiation round": "Раунд переговоров",
+  "Binding price": "Согласуемая цена", "Standard price": "Стандартная цена",
+  "Priority volume": "Приоритетный объём",
+  "Active preferential agreement": "Действующее приоритетное соглашение",
+  "Pending binding counteroffer": "Ожидающее встречное предложение",
+  "Existing commitments are preserved. Incremental demand receives priority within available capacity; flexible pricing is locked until expiry.": "Действующие обязательства сохраняются. Дополнительный спрос распределяется приоритетно в пределах свободной мощности; цена зафиксирована до истечения договора.",
+  "Open the monthly dilemma to accept or revise the binding counteroffer. No agreement is effective yet.": "Откройте месячную дилемму для принятия или пересмотра предложения. Соглашение ещё не вступило в силу.",
+  "Exclusive agreement or negotiation is invalid.": "Некорректное эксклюзивное соглашение или переговоры.",
+  "The exclusive negotiation conflicts with repricing the flexible agreement.": "Эксклюзивные переговоры конфликтуют с пересмотром гибкой цены.",
+  "The active exclusive agreement or binding counteroffer locks flexible pricing.": "Действующее соглашение или обязывающее предложение фиксирует гибкую цену."
+});
+
+Object.assign(ru, {
+  "Negotiation result: accepted": "Соглашение принято",
+  "Negotiation result: counter-issued": "Встречное предложение выдано",
+  "Negotiation result: counter-refused": "Клиент отказался от новых уступок",
+  "Negotiation result: declined": "Переговоры прекращены",
+  "Preferential agreement accepted": "Приоритетное соглашение принято",
+  "Exclusive counteroffer issued": "Выдано эксклюзивное встречное предложение",
+  "Exclusive negotiations ended": "Эксклюзивные переговоры завершены"
+});
+
+Object.assign(ru, {
+  "Infrastructure milestone at risk": "Инфраструктурная веха под угрозой",
+  "A technical or permitting checkpoint has failed. Fund remediation, accept a smaller project, or delay the full benefit by a quarter.": "Техническая или разрешительная проверка не пройдена. Оплатите исправление, уменьшите масштаб проекта или отложите получение полного результата на квартал.",
+  "Fund milestone remediation": "Оплатить устранение проблемы",
+  "Pay additional capital and use one leadership to preserve the original schedule and full effect.": "Дополнительный капитал и единица управленческого ресурса сохраняют исходный срок и полный эффект.",
+  "Reduce project scope": "Сократить масштаб проекта",
+  "Complete on the original schedule with half the planned benefit; no refund.": "Завершить в исходный срок с половиной запланированного эффекта, без возврата средств.",
+  "Delay the project": "Отложить завершение проекта",
+  "Preserve the full planned benefit, but completion moves one quarter later.": "Сохранить полный запланированный эффект, но завершить на квартал позже.",
+  "Milestone failure risk": "Риск сбоя на вехе",
+  "Project risk: pending": "Ожидает проверки", "Project risk: on-track": "Проверка пройдена",
+  "Project risk: mitigated": "Проблема устранена", "Project risk: delayed": "Срок перенесён",
+  "Project risk: reduced": "Масштаб сокращён", "Project risk: cancelled": "Проект отменён",
+  "Infrastructure project risk history is invalid.": "Некорректная история рисков инфраструктурного проекта.",
+  "Asterion service contract negotiation": "Переговоры о качестве обслуживания Asterion",
+  "Daniel Crow offers alternative price and reliability packages for an existing fixed agreement. Higher prices carry more demanding service credits.": "Дэниел Кроу предлагает альтернативные пакеты цены и надёжности действующего договора. Более высокая цена сопровождается повышенными компенсациями за нарушение SLA.",
+  "Balanced service package": "Сбалансированный пакет обслуживания",
+  "Next quarter: price +3%, reliability requirement +0.5 percentage points, 7% service credit on breach.": "Со следующего квартала: цена +3%, требование надёжности +0,5 п.п., компенсация 7% при нарушении SLA.",
+  "High assurance service package": "Пакет повышенной надёжности",
+  "Next quarter: price +8%, reliability requirement +1.5 percentage points, 15% service credit on breach.": "Со следующего квартала: цена +8%, требование надёжности +1,5 п.п., компенсация 15% при нарушении SLA.",
+  "Retain existing agreement": "Сохранить действующий договор",
+  "Keep the current price, reliability requirement and service credit.": "Сохранить цену, требование надёжности и компенсацию."
+});
+
+Object.assign(ru, {
+  "Choose your corporate ambition":"Выберите корпоративную амбицию",
+  "Industrial architect":"Промышленный архитектор",
+  "Guardian of stability":"Гарант стабильности",
+  "Bottleneck strategist":"Стратег дефицита",
+  "Grow usable compute capacity without sacrificing financial stability.":"Увеличивайте доступную вычислительную мощность, сохраняя финансовую устойчивость.",
+  "Build reliable operations and avoid financial distress.":"Развивайте надёжность и избегайте финансовых трудностей.",
+  "Secure grid and equipment resources while retaining corporate control.":"Получайте энергоресурсы и оборудование, сохраняя корпоративный контроль.",
+  "Ambitions set goals, not economic bonuses. You remain free to change your strategy.":"Амбиции определяют цели, а не экономические бонусы. Вы свободны менять стратегию.",
+  "Retain voting control":"Сохранить контроль голосов",
+  "Maintain operating company status":"Сохранить деятельность без просрочек и нарушений ковенантов",
+  "Expand effective compute capacity":"Увеличить эффективную вычислительную мощность",
+  "Improve infrastructure reliability":"Повысить надёжность инфраструктуры",
+  "Maintain holding liquidity":"Сохранить ликвидность холдинга",
+  "Secure additional firm power":"Получить дополнительную гарантированную мощность",
+  "Expand commissioned equipment":"Расширить введённое оборудование",
+  "Builder":"Строитель", "Trusted partner":"Надёжный партнёр", "Crisis engineer":"Антикризисный инженер",
+  "Breaking the bottleneck":"Преодоление дефицита", "Debt discipline":"Долговая дисциплина", "Eight-quarter survivor":"Восемь кварталов выживания",
+  "Restructuring challenge":"Вызов реструктуризации", "Emerging industrial leader":"Восходящий промышленный лидер", "Unfinished transformation":"Незавершённая трансформация",
+  "CAMPAIGN IDENTITY":"ИДЕНТИЧНОСТЬ КАМПАНИИ", "Establish campaign identity":"Определить направление кампании",
+  "This older campaign has no recorded ambition. Tracking begins from the current quarter; earlier results are not reconstructed.":"В старом сохранении нет выбранной амбиции. История начнётся с текущего квартала, без вымышленных прежних результатов.",
+  "Confirm ambition":"Подтвердить амбицию", "EIGHT-QUARTER PROFILE":"ПРОФИЛЬ ВОСЬМИ КВАРТАЛОВ",
+  "Goals achieved":"целей достигнуто", "Partial historical coverage":"Частичная история",
+  "This profile is fixed at the end of quarter eight. Later sandbox decisions do not overwrite it.":"Профиль фиксируется в конце восьмого квартала и не меняется решениями в песочнице.",
+  "Achievements":"Достижения", "Achievements appear as you earn them.":"Достижения появятся по мере их получения.",
+  "Corporate chronicle":"Корпоративная хроника", "Export chronicle":"Экспорт хроники",
+  "No completed quarters recorded yet.":"Завершённые кварталы ещё не записаны.",
+  "Show recent quarters":"Показать последние кварталы", "Show full chronicle":"Показать всю хронику",
+  "Under pressure":"Под давлением", "No outstanding distress signals":"Нет непогашенных признаков кризиса",
+  "Financial health":"Финансовое состояние", "Market position":"Рыночная позиция", "Corporate control":"Корпоративный контроль",
+  "Operational resilience":"Операционная устойчивость", "Met":"Достигнуто", "Not met":"Не достигнуто",
+  "Campaign identity or chronicle is invalid.":"Некорректная амбиция или хроника кампании."
+});
+
+Object.assign(ru, {
+  "OWNERSHIP & GOVERNANCE":"СОБСТВЕННОСТЬ И УПРАВЛЕНИЕ",
+  "Shareholder register":"Реестр акционеров",
+  "Meridian retains voting control.":"Meridian сохраняет контроль голосов.",
+  "Meridian no longer has voting control.":"Meridian больше не контролирует большинство голосов.",
+  "shares":"акций", "Voting rights":"Голоса",
+  "Corporate resolutions":"Корпоративные решения",
+  "One corporate transaction per quarter, settled before operations. Review the exact cash transfers before confirming.":"Одна корпоративная сделка за квартал до операционного расчёта. Проверьте денежные переводы перед подтверждением.",
+  "Buy founder shares":"Выкупить акции основателей",
+  "Buy infrastructure fund shares":"Выкупить акции инфраструктурного фонда",
+  "Sell shares to infrastructure fund":"Продать акции инфраструктурному фонду",
+  "Subscribe to new equity":"Подписаться на новые акции",
+  "Approve dividend distribution":"Утвердить распределение дивидендов",
+  "Review transaction":"Проверить сделку",
+  "Shareholder vote":"Голосование акционеров",
+  "In favor":"За", "Against":"Против",
+  "Confirm corporate transaction":"Подтвердить корпоративную сделку",
+  "Capital transaction history":"История операций с капиталом",
+  "No corporate transactions yet.":"Корпоративных сделок пока нет.",
+  "This corporate action is stale or invalid.":"Корпоративное решение устарело или недопустимо.",
+  "Corporate actions require an operating subsidiary under voting control.":"Требуется действующая подконтрольная компания.",
+  "A corporate action has already been executed this quarter.":"Корпоративная сделка в этом квартале уже проведена.",
+  "The corporate counterparties are unavailable.":"Контрагенты недоступны.",
+  "The seller does not have enough voting shares.":"У продавца недостаточно голосующих акций.",
+  "The buyer does not have enough cash for this block.":"У покупателя недостаточно денег на пакет.",
+  "The shareholder resolution did not receive enough votes.":"Решение не набрало достаточно голосов.",
+  "Distribution requires cleared obligations and a USD 3m subsidiary cash reserve.":"Распределение требует отсутствия просроченных обязательств и резерва дочерней компании в $3 млн.",
+  "This pass does not permit voluntary loss of voting control.":"На данном этапе нельзя добровольно утратить контроль голосов.",
+  "The transfer cannot be funded by the legal entity.":"У юридического лица недостаточно средств для перевода.",
+  "Corporate transaction history is invalid.":"Некорректная история корпоративных сделок.",
+  "Complete the active monthly plan before changing corporate ownership.":"Завершите месячный план перед изменением структуры собственности."
+});
+
+Object.assign(ru, {
+  "Acquire Halden shares at premium":"Выкупить акции Halden с премией",
+  "Activist shareholder pressure":"Давление инвестора-активиста",
+  "Shareholder cooperation":"Сотрудничество акционеров",
+  "Minority position":"Миноритарная позиция",
+  "Publicly stated priority":"Заявленный приоритет",
+  "Cash distributions":"Распределение денежных средств",
+  "Conditional growth support":"Условная поддержка роста",
+  "Monitor investment":"Наблюдение за инвестициями",
+  "Halden opposes directed equity issuance without a recent distribution. You can retain capital, approve a safe dividend, or acquire its shares at a premium.":"Halden выступает против направленной эмиссии без недавних дивидендов. Можно сохранить капитал, утвердить безопасное распределение или выкупить акции фонда с премией.",
+  "Recent cash distributions may win support for equity issuance. Halden pauses further purchases while a distribution remains recent.":"Недавние дивиденды могут обеспечить поддержку эмиссии. Halden приостанавливает приобретение акций, пока распределение остаётся недавним.",
+  "Halden purchased shares":"Halden приобрёл акции",
+  "Next planning boundary":"Начало следующего периода",
+  "Activist investor history is invalid.":"Некорректная история инвестора-активиста."
+});
+
+Object.assign(ru, {'Halden holds a small position and may accumulate more shares.':'Halden владеет небольшим пакетом и может продолжить покупку акций.'});
+
+Object.assign(ru, {
+  "BOARD & EXECUTIVES":"СОВЕТ И РУКОВОДИТЕЛИ",
+  "Board of directors":"Совет директоров",
+  "Five seats follow the voting ledger. Investment plans and executive compensation require a board majority.":"Пять мест распределяются по долям голосов. Инвестиционные планы и вознаграждения требуют большинства совета.",
+  "board seats":"мест в совете","Supports growth":"Поддерживает рост","Opposes growth":"Против роста",
+  "Growth mandate":"Мандат на развитие","Technical mandate":"Технический мандат","Approved":"Одобрено","Rejected":"Отклонено",
+  "Retain Lena with cash":"Удержать Лену денежным пакетом","Retain Lena with options":"Удержать Лену опционами",
+  "Accept CTO departure":"Принять уход технического директора","Hire technical successor":"Нанять нового технического директора",
+  "CTO position vacant":"Должность технического директора вакантна","Technical successor":"Новый технический директор",
+  "Competing employment offer":"Предложение от конкурента",
+  "Lena has a competing offer from Kestrel. Decide before this quarter closes. Without a retention agreement she will leave.":"Лена получила предложение от Kestrel. Примите решение до закрытия квартала. Без соглашения об удержании она уйдёт.",
+  "Technical leadership is vacant. Reliability suffered when Lena left; a successor can recover the attributable loss.":"Техническое руководство отсутствует. Уход Лены снизил надёжность; преемник может компенсировать эту потерю.",
+  "Technical leadership is in place.":"Техническое руководство действует.",
+  "Option vesting":"Исполнение опционов","net shares":"акций после безденежного исполнения","options":"опционов",
+  "Reliability loss up to one percentage point":"Потеря надёжности до одного процентного пункта",
+  "Cashless exercise after two quarters transfers 50,000 existing Meridian shares. No new shares are issued.":"Через два квартала безденежное исполнение передаёт 50 000 существующих акций Meridian. Новая эмиссия не производится.",
+  "Confirm executive decision":"Подтвердить решение о руководстве","Management history":"История руководства",
+  "Options vested":"Опционы исполнены","CTO departed after offer expiry":"Технический директор ушёл после истечения предложения",
+  "Reliability change":"Изменение надёжности","Cash cost":"Денежные затраты",
+  "The board did not approve the proposed investment plan.":"Совет не одобрил инвестиционный план.",
+  "Executive decision is unavailable or stale.":"Решение о руководстве недоступно или устарело.",
+  "An executive decision has already been settled this quarter.":"Решение о руководстве в этом квартале уже принято.",
+  "The board rejected the executive package.":"Совет отклонил пакет вознаграждения.",
+  "The holding company cannot fund the executive package.":"У холдинга недостаточно средств для пакета вознаграждения.",
+  "The holding lacks sufficient shares to reserve the option without losing control.":"У холдинга недостаточно акций для резервирования опциона без утраты контроля.",
+  "Executive management history is invalid.":"Некорректная история руководства.",
+  "Complete the active monthly plan before changing management.":"Завершите месячный план перед изменением руководства."
+});
+
+Object.assign(ru, {
+ "MERGERS & ACQUISITIONS":"СЛИЯНИЯ И ПОГЛОЩЕНИЯ",
+ "Negotiate controlling stake":"Договориться о покупке контрольного пакета",
+ "Acquire minority block":"Приобрести миноритарный пакет",
+ "Launch premium tender":"Выкупить дополнительный пакет с премией",
+ "Dispose of share block":"Продать пакет акций",
+ "Controlled investment — integration pending":"Подконтрольная инвестиция — ожидает интеграции",
+ "Independent acquisition target":"Независимая компания для приобретения",
+ "Quarterly revenue estimate":"Прогноз квартальной выручки",
+ "Company cash":"Средства компании",
+ "Buying shares transfers cash to the selling shareholder, not to the acquired company. Its operating cash remains legally separate.":"При покупке акций деньги получает продавец, а не приобретаемая компания. Её операционные средства остаются обособленными.",
+ "Cash consideration":"Денежное вознаграждение",
+ "Controlling stake after settlement":"Контрольный пакет после расчёта",
+ "Minority position after settlement":"Миноритарная позиция после расчёта",
+ "Confirm acquisition transaction":"Подтвердить приобретение",
+ "Acquisition history":"История приобретений и продаж",
+ "New acquisition opportunity":"Новая возможность приобретения",
+ "Review acquisition market":"Открыть рынок приобретений",
+ "Acquisition opportunity is unavailable or stale.":"Возможность приобретения недоступна или устарела.",
+ "Only one acquisition transaction may close per quarter.":"За квартал можно закрыть одну сделку приобретения или продажи.",
+ "The current shareholding does not satisfy these transaction terms.":"Текущая доля не соответствует условиям сделки.",
+ "The seller does not hold the offered block.":"У продавца нет предлагаемого пакета.",
+ "The buyer cannot fund the offered consideration.":"У покупателя недостаточно средств для расчёта.",
+ "Acquisition history or ownership is invalid.":"Некорректная история приобретений или структура собственности.",
+ "Direct management of the acquisition target is not yet available.":"Прямое управление приобретаемой компанией появится после интеграции.",
+ "Complete the active monthly plan before closing acquisitions.":"Завершите месячный план до закрытия сделки."
+});
+
+Object.assign(ru,{
+ "GROUP PORTFOLIO":"ПОРТФЕЛЬ ХОЛДИНГА","Controlled companies":"Подконтрольные компании","Consolidated cash — not pooled":"Консолидированные средства — не общий счёт","Consolidated debt":"Консолидированный долг","Consolidated revenue estimate":"Прогноз выручки группы",
+ "Controlled entities are included in full; minority investments are excluded. Consolidated cash is not available holding cash.":"Подконтрольные компании включены полностью; миноритарные инвестиции исключены. Консолидированные средства не равны доступным средствам холдинга.",
+ "Controlled":"Под контролем","Independent":"Независимая","Controlled subsidiary":"Подконтрольная дочерняя компания","Management authority active":"Полномочия управления действуют","No direct management authority":"Нет полномочий прямого управления",
+ "NodeWorks uses the existing strategy, commercial and finance workspaces.":"Для NodeWorks действуют существующие разделы стратегии, контрактов и финансов.",
+ "Subsidiary decisions":"Решения дочерней компании","Non-dilutive capital support":"Взнос в капитал без эмиссии","Subsidiary dividend":"Дивиденды дочерней компании","Fund subsidiary resilience upgrade":"Финансировать повышение надёжности","Conserve workload at 1 MW":"Сократить нагрузку до 1 МВт","Restore contracted workload":"Восстановить договорную нагрузку",
+ "The contribution does not issue shares; minority owners also benefit.":"Взнос не увеличивает число акций; миноритарии также получают экономическую выгоду.",
+ "Confirm subsidiary decision":"Подтвердить решение","Subsidiary transaction history":"История операций дочерних компаний","Scheduled completion":"Плановое завершение",
+ "This subsidiary decision requires current voting control and an operating company.":"Для решения необходим контроль голосов и действующая компания.","A subsidiary decision has already been executed this quarter.":"Решение по дочерней компании в этом квартале уже принято.",
+ "Dividend requires clear obligations and a subsidiary cash reserve of USD 600k.":"Дивиденды требуют отсутствия просрочек и резерва дочерней компании $600 тыс.",
+ "Investment requires clear obligations and a subsidiary cash reserve of USD 600k.":"Инвестиция требует отсутствия просрочек и резерва $600 тыс.",
+ "The subsidiary resilience upgrade is already funded or unnecessary.":"Проект надёжности уже профинансирован или не нужен.","The legal entity cannot fund this transaction.":"У юридического лица недостаточно средств.","Subsidiary capital history is invalid.":"Некорректная история капитала дочерней компании.",
+ "Complete the active monthly plan before changing subsidiary management.":"Завершите месячный план до принятия решения дочерней компании.",
+ "NodeWorks management unavailable":"Управление NodeWorks недоступно","You can continue managing other controlled subsidiaries.":"Можно продолжить управление другими подконтрольными компаниями.",
+ "Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.":"Ликвидировать NodeWorks? Это необратимо. Остальные подконтрольные компании продолжат работу.",
+ "legal entities":"юридических лиц","operating subsidiaries":"дочерних компаний","Across controlled legal entities":"По подконтрольным юридическим лицам"
+});
+
+Object.assign(ru,{
+ "Indicative equity valuation":"Ориентировочная стоимость капитала",
+ "Eight quarterly operating contributions plus cash less debt; indicative range, not a market quote.":"Восемь квартальных операционных денежных потоков плюс денежные средства минус долг; ориентир, а не рыночная котировка.",
+ "COMPETITIVE TENDER":"КОНКУРЕНТНОЕ ПРЕДЛОЖЕНИЕ","Meridian won the tender":"Meridian выиграл сделку","Apex won the tender":"Apex выиграл сделку","Tender closed without sale":"Сделка не состоялась",
+ "Seller counteroffer":"Встречное предложение продавца","Competing offer for control":"Конкурирующее предложение о контроле",
+ "Reference valuation at opening":"Оценка на момент открытия","Offered block":"Предлагаемый пакет","Rival consideration":"Цена предложения конкурента",
+ "The founder will reject a reference bid below the competing offer. A counteroffer opens next quarter at a higher price. Withdrawal or expiry awards the block to the funded rival.":"Основатель отклонит базовую ставку ниже предложения конкурента. В следующем квартале будет встречное предложение по более высокой цене. При отказе или истечении срока пакет приобретает обеспеченный средствами конкурент.",
+ "Response deadline":"Срок ответа","Submit reference bid":"Предложить базовую цену","Submit premium bid":"Предложить цену с премией","Accept binding counteroffer":"Принять обязательное встречное предложение","Withdraw from tender":"Отказаться от участия",
+ "Reference bid is below the competing offer; no payment on rejection.":"Базовая ставка ниже предложения конкурента; при отклонении деньги не списываются.","Apex will attempt to close the competing purchase.":"Apex попытается закрыть конкурирующую сделку.","Settlement transfers the offered shares and consideration immediately.":"При расчёте акции и денежное вознаграждение передаются немедленно.",
+ "Confirm tender response":"Подтвердить ответ","No transaction":"Без сделки",
+ "The competitive tender supersedes these acquisition terms.":"Конкурентное предложение заменило прежние условия приобретения.",
+ "The tender response is stale or unavailable.":"Ответ на предложение устарел или недоступен.","Meridian cannot fund the tender consideration.":"Meridian не может оплатить предложенную цену.",
+ "Competitive tender history is invalid.":"Некорректная история конкурентного предложения.","Complete the active monthly plan before responding to a tender.":"Завершите месячный план перед ответом на предложение."
+});
+
+Object.assign(ru,{
+ "Banking market":"Банковский рынок","Expansionary lending":"Активное кредитование","Normal lending":"Обычное кредитование","Tight lending":"Ужесточённое кредитование","Restricted lending":"Ограниченное кредитование",
+ "New credit quotes respond to bank liquidity and distressed loans. Existing contracts retain their agreed terms.":"Новые кредитные предложения зависят от ликвидности банка и проблемных кредитов. Действующие договоры сохраняют согласованные условия.",
+ "Bank cash":"Денежные средства банка","Outstanding loan portfolio":"Действующий кредитный портфель","Portfolio liquidity ratio":"Доля денежных средств в портфеле","Distressed principal share":"Доля проблемных кредитов","Internal liquidity reserve":"Внутренний резерв ликвидности","Indicative new loan limit":"Ориентировочный лимит нового кредита","Base quarterly lending rate":"Базовая квартальная ставка","Minimum borrower score":"Минимальный рейтинг заёмщика",
+ "Indicative limits do not reserve funds. Actual offers depend on borrower risk and available cash at settlement.":"Ориентировочные лимиты не резервируют средства. Предложения зависят от риска заёмщика и доступных средств при расчёте.",
+ "Banking market activation is invalid.":"Некорректное состояние банковского рынка."
+});
+
+Object.assign(ru,{
+ "CAPITAL MARKET":"РЫНОК КАПИТАЛА",
+ "Quarterly secondary market quotes. Trades exchange existing voting shares with Atlas; company cash is not transferred.":"Квартальные котировки вторичного рынка. Сделки с Atlas передают существующие голосующие акции, не затрагивая средства самой компании.",
+ "Quote quarter":"Квартал котировки","Indicative market capitalization":"Ориентировочная капитализация","Reference share price":"Ориентир цены акции","Bid / ask":"Покупка / продажа","Shares held":"Акций в портфеле",
+ "Historical cost basis":"Историческая стоимость приобретения","Indicative portfolio value":"Оценочная стоимость портфеля","Realized trading gain/loss":"Реализованный результат сделок","Unrealized trading gain/loss":"Нереализованный результат",
+ "Portfolio value is not cash. Trading returns exclude dividends, taxes and operating earnings.":"Стоимость портфеля не является денежными средствами. Результат сделок не включает дивиденды, налоги и операционную прибыль.",
+ "Buy equity block":"Купить пакет акций","Sell equity block":"Продать пакет акций","Confirm equity trade":"Подтвердить сделку","Equity price history":"История котировок","Equity trade history":"История сделок",
+ "The equity quote is unavailable or stale.":"Котировка недоступна или устарела.","Only one player equity trade may close per quarter.":"За квартал можно закрыть одну рыночную сделку.",
+ "The fund cannot accept more exposure within its cash reserve and portfolio limit.":"Фонд ограничен денежным резервом и лимитом портфеля.","The buyer lacks cash or the seller lacks the offered shares.":"У покупателя недостаточно средств или у продавца нет пакета.",
+ "The secondary equity market supersedes fixed-price acquisition terms.":"Вторичный рынок заменил прежние фиксированные условия сделок.","Equity market history is invalid.":"Некорректная история рынка акций.",
+ "Complete the active monthly plan before trading shares.":"Завершите месячный план перед сделкой с акциями."
+});
+
+Object.assign(ru,{
+ "ENERGY MARKET":"ЭНЕРГЕТИЧЕСКИЙ РЫНОК","Spot energy price":"Рыночная цена энергии","Available firm power":"Доступная гарантированная мощность","Fixed-price energy supply":"Поставка энергии по фиксированной цене","Active supply agreement":"Действующий договор поставки","Fixed energy price":"Фиксированная цена энергии","Covered workload":"Покрываемая нагрузка","Expires after":"Действует по","Estimated savings versus spot":"Ожидаемая экономия относительно рынка","Savings versus spot":"Экономия относительно рынка",
+ "Fix the price of actual consumption up to 8 MW for four quarters at a 3% premium to current spot. Excess consumption remains at spot; no minimum purchase.":"Зафиксировать цену фактического потребления до 8 МВт на четыре квартала с премией 3% к текущей рыночной цене. Излишек оплачивается по рынку, минимального объёма закупки нет.",
+ "Sign fixed-price supply":"Заключить договор фиксированной цены","Sealed firm-power auction":"Закрытый аукцион гарантированной мощности",
+ "Boreal Infrastructure submits a private funded bid between USD 250k and USD 450k. Highest funded bid wins; ties favor NodeWorks. Losing bids are not charged.":"Boreal Infrastructure подаёт закрытую обеспеченную ставку от $250 до $450 тыс. Побеждает наибольшая обеспеченная ставка; при равенстве — NodeWorks. Проигравшие не платят.",
+ "Submit low sealed bid":"Низкая закрытая ставка","Submit medium sealed bid":"Средняя закрытая ставка","Submit high sealed bid":"Высокая закрытая ставка","Pass on auction":"Отказаться от аукциона","NodeWorks won power rights":"NodeWorks выиграла право на мощность","Boreal won power rights":"Boreal выиграла право на мощность","Power auction closed without sale":"Аукцион закрыт без продажи","Rival bid":"Ставка конкурента","Confirm energy decision":"Подтвердить энергетическое решение","Energy agreement history":"История договоров энергии",
+ "Energy decisions require current control of an operating NodeWorks.":"Энергетические решения требуют контроля над действующей NodeWorks.","A fixed-price agreement is already active or unavailable.":"Договор фиксированной цены уже действует или недоступен.","The firm-power auction is unavailable or stale.":"Аукцион мощности недоступен или устарел.","NodeWorks cannot fund the submitted bid.":"NodeWorks не может оплатить ставку.","Energy market history is invalid.":"Некорректная история энергетического рынка.","Complete the active monthly plan before changing energy agreements.":"Завершите месячный план перед изменением энергетических соглашений."
+});
+
+Object.assign(ru,{
+ "TECHNOLOGY & RESEARCH":"ТЕХНОЛОГИИ И ИССЛЕДОВАНИЯ","Energy-efficient compute":"Энергоэффективные вычисления",
+ "Invest in proprietary technology or buy a proven external license. Lower physical consumption reduces energy invoices, not the available grid allocation.":"Инвестируйте в собственную технологию или приобретите проверенную лицензию. Снижение потребления уменьшает счета за энергию, но не изменяет выделенную мощность.",
+ "Commission proprietary research":"Заказать собственные исследования","Deploy proprietary technology":"Внедрить собственную технологию","License external technology":"Купить внешнюю лицензию",
+ "NodeWorks energy reduction":"Снижение энергопотребления NodeWorks","Quarterly energy saving estimate":"Прогноз экономии энергии за квартал","Patent licensing receipts":"Поступления от лицензирования патента",
+ "Patent registered":"Патент зарегистрирован","Research milestone delayed":"Исследовательский этап задержан","Research in progress":"Исследования идут","Target milestone":"Плановая веха","Patent owner":"Владелец патента","Proprietary technology deployed":"Собственная технология внедрена","External technology deployed":"Внешняя технология внедрена","Nonexclusive patent license":"Неисключительная лицензия на патент",
+ "Two-quarter research target; possible one-quarter delay":"Исследования на два квартала; возможна задержка на один квартал","12% reduction in energy consumption":"Снижение энергопотребления на 12%","Immediate 8% reduction in energy consumption":"Немедленное снижение энергопотребления на 8%",
+ "The decision uses actual operating cash. Research does not reduce energy consumption before deployment.":"Решение оплачивается средствами операционной компании. До внедрения исследования не уменьшают потребление энергии.",
+ "Confirm technology decision":"Подтвердить технологическое решение","Technology transaction history":"История технологических операций","Technology energy savings":"Экономия энергии за счёт технологий",
+ "Technology decisions require current control of operating NodeWorks.":"Для решения необходим контроль действующей NodeWorks.","Only one technology decision may be made per quarter.":"За квартал можно принять одно технологическое решение.","This technology decision is unavailable.":"Технологическое решение недоступно.","The operating company cannot fund this technology decision.":"Операционная компания не может оплатить технологическое решение.","Technology research history is invalid.":"Некорректная история исследований.","Complete the active monthly plan before making technology decisions.":"Завершите месячный план перед технологическими решениями."
+});
+
+Object.assign(ru,{"Offer nonexclusive patent license":"Предложить неисключительную лицензию","Patent license offered; awaiting a funded buyer":"Лицензия предложена; ожидается платёжеспособный покупатель","Allow Vela to buy the technology for USD 100k":"Разрешить Vela приобрести технологию за $100 тыс.","No upfront payment. A funded license sale helps another operator reduce costs.":"Без предварительных затрат. Продажа лицензии позволит другому оператору снизить расходы."});
+
+Object.assign(ru,{
+ "RESOURCE ECONOMY":"РЕСУРСНАЯ ЭКОНОМИКА","Upstream supply chain":"Производственная цепочка",
+ "Material availability and regional energy prices determine new alternative equipment quotes. Existing orders keep their agreed prices and delivery dates.":"Доступность сырья и региональные цены энергии влияют на новые предложения альтернативных поставщиков. Действующие заказы сохраняют согласованные цену и срок.",
+ "Material cost index":"Индекс стоимости сырья","Equipment quote price index":"Индекс цен оборудования","Supplier stock reduction":"Сокращение доступного запаса","Reference energy input price":"Цена энергии для производства","Silicon Vein factory delivery pool":"Производственный лимит Silicon Vein","Supplier capacity expansion":"Расширение мощностей поставщика",
+ "Fund a shared factory expansion. Additional delivery slots are available to competing buyers too; no equipment is granted directly.":"Профинансируйте расширение общего производства. Дополнительные слоты доступны и конкурентам; оборудование напрямую не выдаётся.",
+ "Factory expansion under construction":"Расширение завода в процессе","Factory expansion completed":"Расширение завода завершено",
+ "The holding company pays Silicon Vein immediately. No ownership, dividend or preferential allocation rights are acquired.":"Холдинг сразу перечисляет средства Silicon Vein. Доли собственности, дивиденды и приоритетное распределение не приобретаются.",
+ "Confirm factory investment":"Подтвердить инвестицию в завод","Resource price history":"История ресурсных цен",
+ "Factory investment requires current control of operating NodeWorks.":"Для инвестиции требуется контроль действующей NodeWorks.","The supplier expansion has already been funded.":"Расширение поставщика уже профинансировано.","The holding company cannot fund this supplier expansion.":"У холдинга недостаточно средств для расширения поставщика.","Resource market history is invalid.":"Некорректная история ресурсного рынка.","Complete the active monthly plan before investing in supplier capacity.":"Завершите месячный план перед инвестициями в поставщика."
+});
+
+Object.assign(ru,{
+ "ECONOMIC INTEGRATION":"ЭКОНОМИЧЕСКАЯ ИНТЕГРАЦИЯ","Energy and technology shock":"Энергетический и технологический шок","Energy shock active":"Энергетический шок действует","Energy shock ended":"Энергетический шок завершён",
+ "Higher spot prices increase operating costs and new equipment quote prices; fixed supply agreements keep their terms.":"Рост спотовых цен повышает операционные расходы и новые цены оборудования; фиксированные договоры сохраняют условия.",
+ "Compute fleet realizable value before shift":"Реализуемая стоимость вычислительного парка до сдвига","Compute fleet realizable value after shift":"Реализуемая стоимость вычислительного парка после сдвига",
+ "Kestrel submits a private funded bid between USD 500k and USD 900k. Winning buys grid rights, not commissioned equipment. Losing bids are not charged.":"Kestrel подаёт закрытую обеспеченную ставку от $500 до $900 тыс. Победа даёт право на энергомощность, а не готовое оборудование. Проигравшие ставки не оплачиваются.",
+ "Kestrel won power rights":"Kestrel получил права на мощность","The Kestrel auction is unavailable or stale.":"Аукцион Kestrel недоступен или устарел.","NodeWorks cannot fund this power bid.":"NodeWorks не может оплатить ставку за мощность.","Economic integration history is invalid.":"Некорректная история экономических событий.","Complete the active monthly plan before bidding for power.":"Завершите месячный план перед ставкой за мощность."
+});
+
+Object.assign(ru,{"COMPETITOR WATCH":"НАБЛЮДЕНИЕ ЗА КОНКУРЕНТАМИ","Only published supplier and grid signals are available. Financial reserves and internal strategy remain confidential.":"Доступны только опубликованные сигналы поставщика и энергосети. Финансовые резервы и внутренняя стратегия остаются закрытыми.","No new verified competitor signals.":"Новых подтверждённых сигналов о конкуренте нет.","Supplier confirmed an equipment booking":"Поставщик подтвердил резервирование оборудования","Grid bulletin reported a delayed payment":"В бюллетене энергосети сообщено о задержке платежа","Autonomous corporation history is invalid.":"Некорректная история автономной корпорации."});
+
+Object.assign(ru,{"INDEPENDENT REGIONAL PRESS":"НЕЗАВИСИМАЯ РЕГИОНАЛЬНАЯ ПРЕССА","Published reports describe observed events. Silence, disclosure and independent assurance affect reputation and future customer negotiations.":"Публикации описывают наблюдаемые события. Молчание, раскрытие информации и независимая проверка влияют на репутацию и будущие переговоры с клиентами.","NodeWorks public reputation":"Публичная репутация NodeWorks","Documents confirm NodeWorks service credits":"Документы подтверждают нарушение SLA NodeWorks","Kestrel reserves another equipment lot":"Kestrel резервирует очередную партию оборудования","Grid bulletin reports Kestrel payment delay":"Энергосеть сообщает о задержке платежа Kestrel","Silicon Vein expands production capacity":"Silicon Vein расширяет производство","Response requested":"Запрошен комментарий","Publish factual disclosure":"Опубликовать фактическое разъяснение","Commission independent assurance":"Заказать независимую проверку","Decline public response":"Отказаться от публичного ответа","Acknowledge the documented breach; partly restore trust.":"Признать подтверждённое нарушение; частично восстановить доверие.","Fund an independent assurance review; stronger trust recovery.":"Оплатить независимую проверку; сильнее восстановить доверие.","No cost; additional reputational damage.":"Без затрат; дополнительный ущерб репутации.","No response reverses the original service breach or its financial consequences.":"Ответ не отменяет нарушение SLA и его финансовые последствия.","Confirm press response":"Подтвердить ответ прессе","Published stories":"Опубликованные новости","No verified stories published yet.":"Подтверждённых публикаций пока нет.","The press response is unavailable or stale.":"Ответ прессе недоступен или устарел.","NodeWorks cannot fund independent assurance.":"NodeWorks не может оплатить независимую проверку.","Press history is invalid.":"Некорректная история публикаций.","Complete the active monthly plan before responding to the press.":"Завершите месячный план перед ответом прессе."});
+
+Object.assign(ru,{"CYBERSECURITY & RESILIENCE":"КИБЕРБЕЗОПАСНОСТЬ И УСТОЙЧИВОСТЬ","Infrastructure resilience":"Устойчивость инфраструктуры","Preventive resilience and incident response reduce operational disruption. They do not increase installed equipment or grid rights.":"Предварительная защита и реагирование снижают операционный ущерб, не увеличивая оборудование или выделенную энергомощность.","Preventive protection":"Предварительная защита","Prepared":"Защита внедрена","Not prepared":"Защита не внедрена","Incident reliability multiplier":"Коэффициент надёжности при инциденте","Incident active":"Инцидент активен","Service restored":"Работа восстановлена","Fictional cyber disruption affects NodeWorks service delivery.":"Вымышленный киберинцидент нарушает предоставление услуг NodeWorks.","Invest in preventive resilience":"Инвестировать в предварительную защиту","Isolate affected infrastructure":"Изолировать затронутую инфраструктуру","Fund accelerated recovery":"Оплатить ускоренное восстановление","Reduce the severity of a future disruption.":"Снизить тяжесть будущего инцидента.","Accept deeper current disruption; avoid next-quarter disruption.":"Принять более глубокий текущий простой, исключить простой в следующем квартале.","Preserve more current service; avoid next-quarter disruption.":"Сохранить больше текущей нагрузки и исключить простой в следующем квартале.","The decision affects current service and actual company cash. Existing SLA terms remain binding.":"Решение влияет на текущие услуги и реальные средства компании. Условия SLA сохраняются.","Confirm resilience decision":"Подтвердить решение по устойчивости","The resilience decision is unavailable or stale.":"Решение по устойчивости недоступно или устарело.","NodeWorks cannot fund this resilience decision.":"NodeWorks не может оплатить решение по устойчивости.","Resilience history is invalid.":"Некорректная история киберустойчивости.","Complete the active monthly plan before making resilience decisions.":"Завершите месячный план перед решениями по устойчивости.","Pale Circuit disruption affects NodeWorks":"Инцидент Pale Circuit нарушил работу NodeWorks"});
+
+Object.assign(ru,{"RELATIONSHIPS & ALLIANCES":"ОТНОШЕНИЯ И СОЮЗЫ","A binding performance promise earns trust through delivered service, not through a payment to the customer.":"Обязательство по качеству услуг позволяет заслужить доверие фактическим исполнением, а не оплатой клиенту.","Performance deposit":"Гарантийный депозит","Agreement duration":"Срок соглашения","Minimum delivered flexible workload":"Минимальная фактическая гибкая нагрузка","Funds held in escrow":"Средства на эскроу","Strategic service agreement":"Стратегическое соглашение об услугах","Deliver the promised workload without service credits for three consecutive quarters. Success returns the deposit and improves future negotiations; failure forfeits it to Asterion.":"Предоставляйте обещанную нагрузку без компенсаций за нарушение SLA три квартала подряд. Исполнение возвращает депозит и улучшает будущие переговоры; нарушение передаёт депозит Asterion.","NodeWorks transfers the deposit into segregated escrow. Insolvency also forfeits the deposit. Existing contract terms are unchanged.":"NodeWorks перечисляет депозит на отдельный эскроу-счёт. Несостоятельность также ведёт к потере депозита. Действующие договоры не меняются.","Sign strategic agreement":"Подписать стратегическое соглашение","Promise fulfilled":"Обещание исполнено","Promise kept":"Обещание соблюдено","Promise broken":"Обещание нарушено","Agreement terminated by insolvency":"Соглашение прекращено из-за несостоятельности","Agreement active":"Соглашение действует","Deposit returned to NodeWorks":"Депозит возвращён NodeWorks","Deposit forfeited to Asterion":"Депозит передан Asterion","The strategic agreement is unavailable or stale.":"Стратегическое соглашение недоступно или устарело.","Asterion is not willing to enter this service agreement under current conditions.":"Asterion не готова заключить соглашение при текущих условиях.","NodeWorks cannot fund the performance deposit.":"NodeWorks не может внести гарантийный депозит.","Strategic alliance history is invalid.":"Некорректная история стратегического соглашения.","Complete the active monthly plan before signing an alliance.":"Завершите месячный план перед подписанием соглашения."});
+
+Object.assign(ru,{"Strategic agreement signed":"Стратегическое соглашение подписано"});
+
+Object.assign(ru,{"MARKET INTELLIGENCE":"РЫНОЧНАЯ РАЗВЕДКА","Independent analysis uses dated supplier and grid evidence, not confidential balances. A commercial proposal may fail even after payment.":"Независимый анализ использует датированные сведения поставщиков и энергосети, а не закрытую бухгалтерию. Коммерческое предложение может не принести результата даже после оплаты.","Commission market intelligence":"Заказать рыночную разведку","Fund customer continuity proposal":"Профинансировать предложение клиенту","Possible capacity expansion":"Возможное расширение мощностей","Possible financial pressure":"Возможные финансовые затруднения","Mixed expansion and financial signals":"Противоречивые сигналы расширения и финансов","Insufficient verified evidence":"Недостаточно подтверждённых сведений","Moderate confidence":"Умеренная достоверность","Limited confidence":"Ограниченная достоверность","Current report":"Актуальный отчёт","Outdated for new outreach":"Устарел для нового предложения","Proposal awaiting customer allocation":"Ожидается распределение нагрузки клиентом","Additional flexible demand allocated":"Получена дополнительная гибкая нагрузка","No incremental allocation":"Дополнительная нагрузка не получена","The fee is nonrefundable. No fixed customer contracts or capacity rights are transferred.":"Оплата не возвращается. Фиксированные клиентские договоры и права на мощности не передаются.","Confirm intelligence decision":"Подтвердить решение по разведке","Intelligence archive":"Архив разведывательных отчётов","The intelligence decision is unavailable or stale.":"Решение по разведке недоступно или устарело.","Only one intelligence report may be commissioned per quarter.":"Можно заказать один отчёт за квартал.","No current verified commercial opportunity is available.":"Нет подтверждённой актуальной коммерческой возможности.","NodeWorks cannot fund this commercial intelligence decision.":"NodeWorks не может оплатить это решение.","Market intelligence history is invalid.":"Некорректная история разведки.","Complete the active monthly plan before commissioning intelligence.":"Завершите месячный план перед заказом разведки."});
+
+Object.assign(ru,{"LIVING WORLD":"ЖИВОЙ МИР","Commercial consequences":"Коммерческие последствия","Recent observed events may affect future flexible demand. Effects fade over three quarters; orders remain competitive and capacity-limited.":"Недавние события могут повлиять на будущую гибкую нагрузку. Эффекты ослабевают за три квартала; заказы распределяются конкурентно с учётом доступных мощностей.","No recent verified consequences.":"Нет недавних подтверждённых последствий.","Unresolved coverage may weaken customer confidence":"Публикация без ответа может ослабить доверие клиента","Disclosure may soften the commercial impact of coverage":"Открытое раскрытие может смягчить коммерческие последствия публикации","Independent assurance may limit the commercial impact":"Независимый аудит может ограничить коммерческие последствия","Unanswered coverage may weaken customer confidence":"Игнорирование публикации может ослабить доверие клиента","Daniel Crow remembers reliable delivery":"Daniel Crow помнит надёжное исполнение обязательств","Daniel Crow remembers a service failure":"Daniel Crow помнит нарушение обязательств","Observed alliance performance may strengthen cooperation":"Исполнение обязательств альянса может укрепить сотрудничество","A failed alliance may weaken cooperation":"Нарушение обязательств альянса может ослабить сотрудничество","Published grid-payment delay may weaken Kestrel’s position":"Опубликованная задержка платежа энергосети может ослабить позиции Kestrel"});
+
+Object.assign(ru,{"POWER & INFLUENCE":"ВЛАСТЬ И ВЛИЯНИЕ","Regional infrastructure review":"Регуляторная проверка инфраструктуры","Regional Infrastructure Authority":"Региональное управление инфраструктуры","Institutional access":"Институциональный доступ","No active regulatory review.":"Нет активной регуляторной проверки.","Grid utilization at opening":"Загрузка энергосети на момент открытия","NodeWorks share of committed power":"Доля NodeWorks в распределённой мощности","Reliability at opening":"Надёжность на момент открытия","Submit transparent evidence":"Предоставить прозрачную отчётность","Engage independent counsel":"Привлечь независимого юриста","Defer response":"Отложить ответ","Review cleared":"Проверка завершена без ограничений","Conditions imposed":"Введены ограничения","The regulator evaluates reliability and concentration. Counsel cannot guarantee clearance.":"Регулятор оценивает надёжность и концентрацию. Юрист не гарантирует положительное решение.","New firm-power initiatives are suspended during regulatory review or conditions.":"Новые проекты получения гарантированной мощности приостановлены на время проверки или ограничений.","Counsel is paid independently of the decision. Existing power rights are preserved.":"Услуги юриста оплачиваются независимо от решения. Существующие права на мощность сохраняются.","Confirm regulatory response":"Подтвердить ответ регулятору","The regulatory response is unavailable or stale.":"Ответ регулятору недоступен или устарел.","NodeWorks cannot fund independent regulatory counsel.":"NodeWorks не может оплатить услуги независимого юриста.","Complete the active monthly plan before responding to the regulator.":"Завершите месячный план перед ответом регулятору.","Regulatory history is invalid.":"Некорректная история регуляторной проверки.","Regulatory review opened":"Открыта регуляторная проверка"});
+
+Object.assign(ru,{"PUBLIC PROCUREMENT":"ГОСУДАРСТВЕННЫЕ ЗАКУПКИ","Public compute services require reliable delivery, institutional standing and available capacity. A lower bid may improve competitiveness but reduces revenue.":"Государственные вычислительные услуги требуют надёжности, институционального доступа и свободной мощности. Низкая цена повышает конкурентоспособность, но снижает выручку.","Reserved workload":"Резервируемая нагрузка","Service term":"Срок обслуживания","Public appropriation":"Бюджет государственного заказа","Competitive public bid":"Конкурентное предложение","Standard public bid":"Стандартное предложение","Decline participation":"Отказаться от участия","Public contract awarded":"Государственный контракт получен","Public bid declined":"Предложение отклонено","Procurement participation declined":"Участие в закупке отклонено","Public service term completed":"Срок государственного контракта завершён","A successful bid reserves real capacity. Only delivered services are paid, with credits for SLA failure.":"Победа резервирует реальные мощности. Оплачиваются только оказанные услуги с вычетом компенсаций за нарушения SLA.","Confirm public bid":"Подтвердить предложение","Public service fulfilled":"Государственный заказ исполнен","Public service shortfall":"Нарушение государственного заказа","The public procurement response is unavailable or stale.":"Ответ на государственную закупку недоступен или устарел.","NodeWorks does not meet the current public procurement requirements.":"NodeWorks не соответствует текущим требованиям государственной закупки.","Public procurement history is invalid.":"Некорректная история государственных закупок.","Complete the active monthly plan before submitting a public bid.":"Завершите месячный план перед подачей государственного предложения.","Public service contracts cannot be renewed outside procurement.":"Государственные контракты нельзя продлевать вне процедуры закупок.","per quarter":"за квартал"});
+
+Object.assign(ru,{"SOVEREIGN CAPITAL":"СУВЕРЕННЫЙ КАПИТАЛ","Sovereign capital buys newly issued voting shares. The operating company receives the funds; existing owners are diluted.":"Суверенный капитал приобретает вновь выпущенные голосующие акции. Деньги получает операционная компания; доли прежних владельцев размываются.","Minority investment":"Миноритарная инвестиция","Strategic investment":"Стратегическая инвестиция","Preserve independence":"Сохранить независимость","Holding voting share":"Доля голосов холдинга","Aurelia ownership":"Доля Aurelia","Holding voting share after issue":"Доля голосов холдинга после выпуска","Required reliability":"Требуемая надёжность","The sovereign strategic agreement temporarily prohibits NodeWorks dividends.":"Стратегическое соглашение с суверенным фондом временно запрещает дивиденды NodeWorks.","Strategic conditions ended; ownership remains.":"Срок стратегических условий истёк; доля фонда сохраняется.","Equity ownership survives the end of strategic conditions. No guaranteed government orders or political favors.":"Доля сохраняется после завершения стратегических условий. Государственные заказы и политические привилегии не гарантируются.","Confirm sovereign decision":"Подтвердить решение по инвестициям","Strategic condition fulfilled":"Стратегическое условие исполнено","Strategic condition breached":"Стратегическое условие нарушено","The sovereign investment offer is unavailable or stale.":"Суверенное инвестиционное предложение недоступно или устарело.","The equity issue requires sufficient shareholder authority and preserved voting control.":"Выпуск акций требует достаточных полномочий акционера и сохранения контроля.","NodeWorks does not meet the sovereign investment requirements.":"NodeWorks не соответствует требованиям суверенного инвестора.","The sovereign subscription cannot be funded.":"Суверенный фонд не может профинансировать подписку.","Complete the active monthly plan before accepting sovereign capital.":"Завершите месячный план перед привлечением суверенного капитала.","Sovereign investment history is invalid.":"Некорректная история суверенных инвестиций.","Sovereign investment director":"Директор суверенных инвестиций","Patient strategic investor":"Долгосрочный стратегический инвестор","Protect long-term infrastructure influence and dependable service.":"Сохранять долгосрочное влияние на инфраструктуру и надёжность услуг.","Sovereign offer declined":"Суверенное предложение отклонено","Sovereign equity subscribed":"Суверенная подписка на акции"});
+
+Object.assign(ru,{"POLITICAL INFLUENCE":"ПОЛИТИЧЕСКОЕ ВЛИЯНИЕ","Regional grid policy consultation":"Региональные слушания по энергетической политике","Meridian may advocate open access to existing unoffered grid capacity. Solara prioritizes a regional reserve. The authority decides at the next quarter boundary.":"Meridian может отстаивать открытый доступ к существующим невыставленным мощностям. Solara выступает за региональный резерв. Регулятор примет решение на границе следующего квартала.","Currently unoffered power":"Мощности вне открытого доступа","Protected regional reserve":"Защищённый региональный резерв","Maximum shared release":"Максимальное открытие мощности","Submit public policy brief":"Подать публичное обоснование","Commission independent feasibility study":"Заказать независимое исследование","Abstain from consultation":"Воздержаться от участия","Open access approved":"Открытый доступ одобрен","Regional reserve retained":"Региональный резерв сохранён","No policy submission":"Предложение не подано","Awaiting policy resolution":"Ожидание решения регулятора","Shared headroom released":"Открыто общей мощности","Independent analysis is paid regardless of the result. Any released capacity is shared, not reserved for Meridian.":"Независимое исследование оплачивается независимо от результата. Открытая мощность доступна всем участникам, а не только Meridian.","Confirm policy submission":"Подтвердить предложение","The policy consultation response is unavailable or stale.":"Ответ на консультацию недоступен или устарел.","Policy representation requires a controlled operating subsidiary.":"Представительство интересов требует контроля над действующей компанией.","Meridian cannot fund the independent policy study.":"Meridian не может оплатить независимое исследование.","Complete the active monthly plan before submitting policy proposals.":"Завершите месячный план перед подачей предложений.","Public policy consultation history is invalid.":"Некорректная история публичных консультаций."});
+
+Object.assign(ru,{"STRATEGIC INTELLIGENCE":"СТРАТЕГИЧЕСКАЯ РАЗВЕДКА","Intelligence and counterintelligence":"Разведка и контрразведка","Forecasts use published evidence only and are checked against the next quarter. Confidentiality protection applies only to the current quarter.":"Прогнозы основаны только на опубликованных сведениях и проверяются в следующем квартале. Защита конфиденциальности действует один квартал.","Commercial confidentiality risk":"Риск утечки коммерческой информации","Elevated":"Повышенный","Normal":"Обычный","Confidentiality protection":"Защита конфиденциальности","Active this quarter":"Активна в этом квартале","Not active":"Не активна","Commission strategic forecast":"Заказать стратегический прогноз","Protect confidential commercial plans":"Защитить конфиденциальные коммерческие планы","Equipment booking":"Бронирование оборудования","Grid payment delay":"Задержка оплаты энергии","No new public signal":"Нет новых публичных сигналов","Payment does not guarantee a correct forecast or additional demand.":"Оплата не гарантирует точный прогноз или дополнительный спрос.","Confirm intelligence decision":"Подтвердить решение","Forecast for":"Прогноз на","Forecast matched":"Прогноз подтвердился","Forecast missed":"Прогноз не подтвердился","Awaiting observed evidence":"Ожидаются наблюдаемые сведения","Additional competitive pressure observed":"Замечено дополнительное конкурентное давление","Confidentiality safeguard active":"Защита конфиденциальности действовала","No additional pressure observed":"Дополнительное давление не замечено","The strategic intelligence decision is unavailable or stale.":"Решение по стратегической разведке недоступно или устарело.","Only one decision of each intelligence type is permitted per quarter.":"Разрешено одно решение каждого типа разведки за квартал.","NodeWorks cannot fund the strategic intelligence service.":"NodeWorks не может оплатить стратегическую разведку.","Strategic intelligence history is invalid.":"Некорректная история стратегической разведки.","Complete the active monthly plan before commissioning strategic intelligence.":"Завершите месячный план перед заказом разведки."});
+
+Object.assign(ru,{"POWER & INFLUENCE":"ВЛАСТЬ И ВЛИЯНИЕ","Institutional position":"Институциональная позиция","A single view of verified obligations, control and institutional exposure. These are existing ledgers, not a separate influence currency.":"Единый обзор подтверждённых обязательств, контроля и институциональных рисков. Данные существующих реестров, а не отдельная валюта влияния.","New firm-power commitments":"Новые обязательства по мощности","Restricted":"Ограничено","Not restricted":"Без ограничений","NodeWorks dividends":"Дивиденды NodeWorks","Public procurement receipts":"Поступления по госконтракту","Remaining public appropriation":"Остаток государственного бюджета","Public service quarters fulfilled":"Исполнено кварталов госконтракта","Sovereign conditions fulfilled":"Исполнено условий суверенного фонда","Forecasts matched / checked":"Подтвердилось / проверено прогнозов"});
+
+Object.assign(ru,{"Headquarters":"Штаб-квартира","Corporate position":"Положение корпорации","Regional command network":"Стратегическая сеть региона","Regional entities":"Объекты региона","Regional dependencies":"Региональные связи","Operating infrastructure":"Вычислительная инфраструктура","Regional power":"Энергетика региона","Equipment supply":"Поставка оборудования","Competitor watch":"Мониторинг конкурентов","Regional market":"Региональный рынок","Market intelligence":"Рыночная разведка","Effective capacity":"Эффективная мощность","Equipment delivery pool":"Резерв поставок оборудования","Contracted workload":"Контрактная нагрузка","Intelligence signals":"Разведывательные сигналы","Only observed and estimated information":"Только наблюдаемые и оценочные сведения","Reference energy price":"Базовая цена энергии","Open details":"Открыть подробности","Strategic destinations":"Стратегические разделы"});
+
+Object.assign(ru,{"Command workspace":"Стратегическое управление"});
+
+Object.assign(ru,{"Public dossier":"Публичное досье"});
+
+Object.assign(ru,{"Capital & equity":"Капитал и акции","Energy & infrastructure":"Энергетика и инфраструктура","Industry & technology":"Промышленность и технологии","Institutions & influence":"Институты и влияние","Intelligence & relationships":"Разведка и отношения","Market developments":"Рыночные события","Market terminal":"Рыночный терминал","MARKET TERMINAL":"РЫНОЧНЫЙ ТЕРМИНАЛ","REGIONAL MARKET INTELLIGENCE":"РЕГИОНАЛЬНАЯ РЫНОЧНАЯ РАЗВЕДКА","Capital, energy, technology and institutional access shape your competitive position.":"Капитал, энергия, технологии и институциональный доступ определяют вашу конкурентную позицию.","Current market indicators":"Текущие рыночные показатели","Market sections":"Разделы рынка","Vela reference share price":"Базовая цена акции Vela","Not yet available":"Пока недоступно","No active transactions in this section yet. New opportunities appear as the campaign develops.":"В этом разделе пока нет активных сделок. Новые возможности появятся по мере развития кампании.","Equity quotes, holdings and actual trades.":"Котировки, портфели и фактические сделки.","Secure supply and scarce firm power.":"Надёжное снабжение и дефицит гарантированной мощности.","Research, equipment and shared supply capacity.":"Исследования, оборудование и общие мощности поставщиков.","Regulation, public obligations and sovereign capital.":"Регулирование, государственные обязательства и суверенный капитал.","Observed signals, people and commercial safeguards.":"Наблюдаемые сигналы, персонажи и защита коммерческих интересов.","Published actions from the latest resolved quarter.":"Опубликованные действия последнего завершённого квартала.","One observed quarter; no trend yet.":"Один квартал наблюдений; тренда пока нет.","Recorded quarterly quotes · local scale":"Зафиксированные квартальные котировки · локальная шкала","Return to market sections":"Вернуться к разделам рынка"});
+
+Object.assign(ru,{"CORPORATE EMPIRE":"КОРПОРАТИВНАЯ ИМПЕРИЯ","Group structure":"Структура холдинга","Ownership & control":"Собственность и контроль","Board & executives":"Совет директоров и руководство","Operating assets":"Операционные активы","Mergers & acquisitions":"Слияния и поглощения","Treasury & credit":"Казначейство и кредиты","Direct capital, govern the group and build industrial power through controlled enterprises.":"Распределяйте капитал, управляйте группой и развивайте промышленный потенциал подконтрольных предприятий.","NodeWorks voting rights":"Права голоса в NodeWorks","Corporate control map":"Карта корпоративного контроля","No controlled operating companies":"Нет подконтрольных операционных компаний","Voting control follows the share register; cash remains legally separate.":"Контроль определяется реестром акций; денежные средства юридически обособлены.","Corporate sections":"Разделы корпорации","Return to corporate sections":"Вернуться к разделам корпорации","This opportunity is not yet available in the campaign.":"Эта возможность пока недоступна в кампании.","Legal entities, separate balances and actual management authority.":"Юридические лица, отдельные балансы и действительные полномочия управления.","Share registers, voting control and capital resolutions.":"Реестры акционеров, контроль голосов и решения по капиталу.","Board mandates, executive retention and technical leadership.":"Мандаты совета, удержание руководителей и техническое управление.","Physical capacity, equipment pipeline and operating constraints.":"Физические мощности, поставки оборудования и операционные ограничения.","Acquisition targets, tender terms and settlement history.":"Цели поглощения, условия тендеров и история расчётов.","Contracted demand, renewals and commercial commitments.":"Контрактный спрос, продление и коммерческие обязательства.","Entity-level cash, liabilities, financing and recovery.":"Средства и обязательства юридических лиц, финансирование и оздоровление.","Board seat allocation":"Распределение мест в совете","Board voting ledger":"Реестр голосов совета","Current mandate assessment; not a completed executive transaction.":"Текущая оценка мандатов, а не завершённая сделка с руководством.","Equity stake":"Доля капитала"});
+
+Object.assign(ru,{"World bulletin":"Сводка мира","Decision desk":"Центр решений","Published news":"Опубликованные новости","Supply disruptions":"Сбои поставок","Supplier offers":"Предложения поставщиков","World desk sections":"Разделы мировой сводки","PUBLIC RECORD":"ПУБЛИЧНЫЕ СВЕДЕНИЯ","Evidence quarter":"Квартал подтверждения","Reported action":"Опубликованное действие","Latest resolved-quarter actor reports and published press archive. Illustrations provide context, not additional evidence.":"Сообщения участников за последний завершённый квартал и архив опубликованной прессы. Иллюстрации передают контекст, но не являются дополнительными доказательствами.","No published reports yet.":"Опубликованных сообщений пока нет.","Chronicle filter":"Фильтр хроники","All records":"Все записи","Resolved dilemmas":"Завершённые дилеммы","Supply records":"Записи о поставках","No records match this filter.":"Нет записей по выбранному фильтру."});
+
+Object.assign(ru,{'All resources':'Все ресурсы','Fewer resources':'Свернуть ресурсы'});
+
+Object.assign(ru,{'CURRENT QUARTER ESTIMATE':'ОЦЕНКА ТЕКУЩЕГО КВАРТАЛА','Recorded NodeWorks revenue':'Фактическая выручка NodeWorks','Completed quarters · local scale':'Завершённые кварталы · локальная шкала'});
+
+Object.assign(ru,{'Show all sections':'Показать все разделы','Focus one section':'Один раздел'});
+
+Object.assign(ru,{'Loading workspace…':'Загрузка раздела…'});
+
+Object.assign(ru,{'HQ':'Штаб','EXECUTIVE PLANNING':'СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ','North Regional Compute & Power Market':'Северный региональный рынок вычислений и энергии','Quarterly revenue':'Выручка за квартал'});
+
+Object.assign(ru,{'Skip to workspace':'Перейти к рабочей области'});

@@ -1,3 +1,4 @@
+import { energyInvoice, type FixedPowerContract } from './energyMarket';
 import { addMoney, moneyFromCents, multiplyMoney } from '../domain/money';
 import type { MoneyCents, OperatingCompanyState, RegionalMarketState, ServiceContract } from '../domain/types';
 
@@ -12,11 +13,13 @@ export interface OperatingQuarterResult {
   effectiveCapacityMW: number;
   deliveredWorkloadMW: number;
   energyConsumedMWh: number;
+  technologyEnergySavingsCents?: MoneyCents;
   fulfilledContracts: FulfilledContract[];
   grossRevenueCents: MoneyCents;
   serviceCreditCents: MoneyCents;
   revenueCents: MoneyCents;
   energyCostCents: MoneyCents;
+  fixedEnergySettlement?: ReturnType<typeof energyInvoice>;
   nonEnergyOperatingCostCents: MoneyCents;
   totalOperatingCostCents: MoneyCents;
   operatingCashContributionCents: MoneyCents;
@@ -71,6 +74,8 @@ export function calculateRevenueCents(
 export function calculateOperatingQuarter(
   company: OperatingCompanyState,
   market: RegionalMarketState,
+  fixedContract?: FixedPowerContract,
+  energyMultiplier = 1,
 ): OperatingQuarterResult {
   const effectiveCapacityMW = calculateEffectiveCapacityMW(company);
   const deliveredWorkloadMW = Math.min(company.deliveredWorkloadMW, effectiveCapacityMW);
@@ -84,8 +89,11 @@ export function calculateOperatingQuarter(
   const revenueCents = moneyFromCents(
     fulfilledContracts.reduce((sum, contract) => sum + contract.revenueCents, 0),
   );
-  const energyConsumedMWh = deliveredWorkloadMW * market.quarterHours;
-  const energyCostCents = multiplyMoney(market.referenceEnergyPriceCentsPerMWh, energyConsumedMWh);
+  const baselineEnergyMWh = deliveredWorkloadMW * market.quarterHours;
+  const energyConsumedMWh = baselineEnergyMWh * energyMultiplier;
+  const fixedEnergySettlement = fixedContract ? energyInvoice(market.referenceEnergyPriceCentsPerMWh, market.quarterHours, energyConsumedMWh, fixedContract) : undefined;
+  const energyCostCents = fixedEnergySettlement ? moneyFromCents(fixedEnergySettlement.actualCostCents) : multiplyMoney(market.referenceEnergyPriceCentsPerMWh, energyConsumedMWh);
+  const technologyEnergySavingsCents = energyMultiplier === 1 ? undefined : moneyFromCents(energyInvoice(market.referenceEnergyPriceCentsPerMWh, market.quarterHours, baselineEnergyMWh, fixedContract).actualCostCents - energyCostCents);
   const nonEnergyOperatingCostCents = addMoney(
     company.cashCosts.operationsAndStaffingCents,
     company.cashCosts.maintenanceCents,
@@ -99,11 +107,13 @@ export function calculateOperatingQuarter(
     effectiveCapacityMW,
     deliveredWorkloadMW,
     energyConsumedMWh,
+    ...(technologyEnergySavingsCents !== undefined ? {technologyEnergySavingsCents} : {}),
     fulfilledContracts,
     grossRevenueCents,
     serviceCreditCents,
     revenueCents,
     energyCostCents,
+    ...(fixedEnergySettlement ? {fixedEnergySettlement} : {}),
     nonEnergyOperatingCostCents,
     totalOperatingCostCents,
     operatingCashContributionCents,

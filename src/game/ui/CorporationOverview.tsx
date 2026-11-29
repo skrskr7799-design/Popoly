@@ -1,7 +1,18 @@
+import {WorkspaceFocus} from './shell/WorkspaceFocus';
+import {EmpireHeader,EmpireSection} from './corporation/EmpireWorkspace';
+import type { TenderAction } from '../systems/competitiveTender';
+import { CorporateGroupPanel } from './CorporateGroupPanel';
+import { groupPortfolio, type GroupAction } from '../systems/corporateGroup';
+import { AcquisitionMarketPanel } from './AcquisitionMarketPanel';
+import type { AcquisitionAction } from '../systems/acquisitions';
+import { ExecutiveManagementPanel } from './ExecutiveManagementPanel';
+import type { ExecutiveAction } from '../systems/executiveManagement';
+import { CorporateOwnershipPanel } from './CorporateOwnershipPanel';
+import type { CorporateAction } from '../systems/corporateOwnership';
+import { ExclusiveAgreementPanel } from './DilemmaPanel';
 import { gameText } from '../../i18n/game';
 import {
-  Activity, Building2, Cable, CircleDot, Cpu, Factory, Gauge, HardDrive, Network,
-  ShieldCheck, Zap,
+  Activity, Building2, Cable, Cpu, Factory, Gauge, HardDrive, Zap,
 } from 'lucide-react';
 import type { GameState, TurnaroundActionId } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
@@ -10,7 +21,7 @@ import type { AdministrationTrigger } from '../systems/administration';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
 import { ContractPortfolioPanel } from './ContractPortfolioPanel';
 import { FinancePanel } from './FinancePanel';
-import { formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMoney, formatPercent } from './format';
 
 type CreditRequest = {
   borrowerId: string;
@@ -20,6 +31,11 @@ type CreditRequest = {
 };
 
 type Props = {
+  onTender: (quarter:number,action:TenderAction)=>void;
+  onExecuteGroup: (quarter:number, companyId:string, action:GroupAction)=>void;
+  onExecuteAcquisition: (quarter: number, action: AcquisitionAction) => void;
+  onExecuteExecutive: (quarter: number, action: ExecutiveAction) => void;
+  onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
   renewalDrafts: Record<string, ContractRenewalDraft>;
@@ -51,10 +67,11 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange,
+  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
+  const portfolio = groupPortfolio(state,report);
   const holdingId = state.holding.organizationId;
   const operating = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   const operatingId = operating?.organizationId ?? 'nodeworks';
@@ -84,37 +101,22 @@ export function CorporationOverview({
   const bottleneck = capacityRows.reduce((lowest, item) => item.value < lowest.value ? item : lowest, capacityRows[0]);
   const reservedOrders = state.equipmentOrders.filter((item) => item.buyerId === operatingId && item.status === 'reserved');
   const deliveredOrders = state.equipmentOrders.filter((item) => item.buyerId === operatingId && item.status === 'delivered');
-  const reservedMW = reservedOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0);
+  const alternativeOrders = (state.procurementOrders ?? []).filter((item) => item.buyerId === operatingId && item.status === 'ordered');
+  const alternativeDelivered = (state.procurementOrders ?? []).filter((item) => item.buyerId === operatingId && item.status === 'delivered');
+  const reservedMW = reservedOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0) + alternativeOrders.reduce((sum, item) => sum + item.quantityMWEquivalent, 0);
   const activeContracts = operating?.contracts ?? [];
   const contractedMW = activeContracts.filter((item) => item.flexibility === 'contracted')
     .reduce((sum, item) => sum + item.workloadMW, 0);
   const flexibleMW = activeContracts.filter((item) => item.flexibility === 'flexible')
     .reduce((sum, item) => sum + item.workloadMW, 0);
 
-  return <div className="pop-corporation">
-    <section className="pop-corp-intro">
-      <div className="pop-corp-intro-copy">
-        <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> CORPORATE STRUCTURE · {formatQuarter(state.quarter)}</span>
-        <h2>{gameText("One group.")}<br /><em>{gameText("Distinct engines.")}</em></h2>
-        <p>{gameText("Meridian sets direction and allocates strategic capital. NodeWorks converts infrastructure, power and equipment into contracted compute services.")}</p>
-        <div className="pop-corp-intro-tags">
-          <span><CircleDot size={13} /> 2 legal entities</span>
-          <span><Network size={13} /> 1 operating subsidiary</span>
-          <span><ShieldCheck size={13} /> {gameText("Separate balance sheets")}</span>
-        </div>
-      </div>
-      <div className="pop-corp-intro-visual" aria-label={gameText("Meridian Group owns and directs NodeWorks")}>
-        <div className="pop-corp-orbit orbit-one" /><div className="pop-corp-orbit orbit-two" />
-        <div className="pop-corp-orbit-core"><span>{gameText("MG")}</span><small>{gameText("GROUP")}</small></div>
-        <div className="pop-corp-orbit-node"><Factory size={18} /><small>{gameText("NODEWORKS")}</small></div>
-        <svg viewBox="0 0 340 210" aria-hidden="true"><path d="M170 82 C170 112 170 120 170 143" /><path d="M164 136 L170 145 L176 136" /></svg>
-      </div>
-    </section>
-
-    <section className="pop-corp-section">
+  return <WorkspaceFocus initial="empire-structure" navId="empire-navigation"><div className="pop-corporation pop-empire-workspace">
+    <EmpireHeader state={state} report={report}/>
+    <EmpireSection id="empire-structure" description="Legal entities, separate balances and actual management authority.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("GROUP ARCHITECTURE")}</span><h2>{gameText("Holding & subsidiary")}</h2></div>
-        <span className="pop-pill pop-pill-green">{gameText("Structure active")}</span>
+        <span className="pop-pill pop-pill-green">{gameText(votingPercent>50?"Controlled":"Independent")}</span>
       </div>
       <div className="pop-corp-hierarchy">
         <article className="pop-corp-entity-card is-parent">
@@ -125,7 +127,7 @@ export function CorporationOverview({
             <div><span>{gameText("Strategic bandwidth")}</span><strong>{state.holding.leadershipCapacityPerQuarter} <small>{gameText("units / quarter")}</small></strong></div>
           </div>
         </article>
-        <div className="pop-corp-ownership-link"><i /><span><strong>{ownershipPercent.toFixed(0)}%</strong> equity stake · <strong>{votingPercent.toFixed(0)}%</strong> {gameText("voting rights")}</span><i /></div>
+        <div className="pop-corp-ownership-link"><i /><span><strong>{ownershipPercent.toFixed(0)}%</strong> {gameText("Equity stake")} · <strong>{votingPercent.toFixed(0)}%</strong> {gameText("voting rights")}</span><i /></div>
         <article className="pop-corp-entity-card is-child">
           <div className="pop-corp-entity-head"><EntityMark /><div><span>{gameText("OPERATING SUBSIDIARY")}</span><h3>{subsidiary?.name ?? 'NodeWorks'}</h3><small>{gameText("Compute infrastructure · Customer delivery · Operations")}</small></div><span className="pop-corp-entity-code">NW / 01</span></div>
           <div className="pop-corp-entity-finance">
@@ -137,8 +139,16 @@ export function CorporationOverview({
       </div>
       <p className="pop-corp-footnote">{gameText("Cash and liabilities remain attached to their legal borrower. Group ownership does not automatically pool subsidiary liquidity.")}</p>
     </section>
-
-    <section className="pop-corp-section">
+      <CorporateGroupPanel state={state} report={report} onExecute={onExecuteGroup}/>
+    </EmpireSection>
+    <EmpireSection id="empire-ownership" description="Share registers, voting control and capital resolutions.">
+      <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
+    </EmpireSection>
+    <EmpireSection id="empire-board" description="Board mandates, executive retention and technical leadership." empty={!state.executiveManagement}>
+      <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>
+    </EmpireSection>
+    <EmpireSection id="empire-assets" description="Physical capacity, equipment pipeline and operating constraints.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("OPERATING ASSETS")}</span><h2>{gameText("Infrastructure & capacity")}</h2></div>
         <span className="pop-pill">{capacity ? formatPercent(capacity.reliability, 1) + ' ' + gameText('reliability') : gameText('No capacity data')}</span>
@@ -167,12 +177,16 @@ export function CorporationOverview({
         })}
       </div>
       <div className="pop-corp-asset-footer">
-        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} MW-eq {gameText('reserved')}</strong><small>{reservedOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length} {gameText('delivered')}</small></div>
+        <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} MW-eq {gameText('reserved')}</strong><small>{reservedOrders.length + alternativeOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length + alternativeDelivered.length} {gameText('delivered')}</small></div>
         <div><Cable size={16} /><span>{gameText("Regional power access")}</span><strong>{state.regionalMarkets[0]?.name ?? 'North Region'}</strong><small>{state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW.toFixed(1) ?? '—'} {gameText('MW firm headroom')}</small></div>
       </div>
     </section>
-
-    <section className="pop-corp-section">
+    </EmpireSection>
+    <EmpireSection id="empire-acquisitions" description="Acquisition targets, tender terms and settlement history." empty={!state.acquisitionMarket}>
+      <AcquisitionMarketPanel state={state} report={report} onExecute={onExecuteAcquisition} onTender={onTender}/>
+    </EmpireSection>
+    <EmpireSection id="empire-commercial" description="Contracted demand, renewals and commercial commitments.">
+      <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("COMMERCIAL ENGINE")}</span><h2>{gameText("Customer exposure")}</h2></div>
         <span className="pop-pill">{activeContracts.length} {gameText('active agreements')}</span>
@@ -180,23 +194,24 @@ export function CorporationOverview({
       <div className="pop-corp-commercial">
         <Metric label={gameText("Contracted workload")} value={contractedMW.toFixed(1) + ' MW'} detail={gameText('Firm customer commitments')} tone="good" />
         <Metric label={gameText("Flexible workload")} value={flexibleMW.toFixed(1) + ' MW'} detail={gameText('Demand with flexible terms')} />
-        <Metric label={gameText("Quarter revenue")} value={formatMoney(operations?.revenueCents ?? 0, true)} detail={gameText('Latest resolved quarter')} tone="good" />
+        <Metric label={gameText("Quarter revenue")} value={formatMoney(operations?.revenueCents ?? 0, true)} detail={gameText('Current quarter estimate')} tone="good" />
         <Metric label={gameText("Operating contribution")} value={formatMoney(operations?.operatingCashContributionCents ?? 0, true)} detail={gameText('After operating expenses')} tone={(operations?.operatingCashContributionCents ?? 0) >= 0 ? 'good' : 'warn'} />
       </div>
     </section>
-
-    <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
+      <ExclusiveAgreementPanel state={state}/>
+      <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
       drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
-
-    <section className="pop-corp-section pop-corp-finance">
+    </EmpireSection>
+    <EmpireSection id="empire-treasury" description="Entity-level cash, liabilities, financing and recovery.">
+      <section className="pop-corp-section pop-corp-finance">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("GROUP TREASURY")}</span><h2>{gameText("Financial position")}</h2></div>
         <span className="pop-pill">{gameText("Entity-level accounting")}</span>
       </div>
       <div className="pop-corp-finance-summary">
-        <Metric label={gameText("Group cash")} value={formatMoney((holding?.cashCents ?? 0) + (subsidiary?.cashCents ?? 0), true)} detail={gameText('Combined view · not pooled')} />
-        <Metric label={gameText("Group debt")} value={formatMoney(debtTotal([...holdingDebt, ...subsidiaryDebt]), true)} detail={gameText('Across both legal entities')} tone="warn" />
-        <Metric label={gameText("Quarter interest")} value={formatMoney(report.totalInterestExpenseCents, true)} detail={gameText('Latest resolved quarter')} />
+        <Metric label={gameText("Group cash")} value={formatMoney(state.groupManagementEnabled ? portfolio.consolidatedCashCents : (holding?.cashCents ?? 0) + (subsidiary?.cashCents ?? 0), true)} detail={gameText('Combined view · not pooled')} />
+        <Metric label={gameText("Group debt")} value={formatMoney(state.groupManagementEnabled ? portfolio.consolidatedDebtCents : debtTotal([...holdingDebt, ...subsidiaryDebt]), true)} detail={gameText('Across controlled legal entities')} tone="warn" />
+        <Metric label={gameText("Quarter interest")} value={formatMoney(report.totalInterestExpenseCents, true)} detail={gameText('Current quarter estimate')} />
       </div>
       <FinancePanel state={state} report={report} selectedOfferIds={selectedLoanOffers}
         onToggleOffer={onToggleLoanOffer} creditRequest={creditRequest}
@@ -208,5 +223,6 @@ export function CorporationOverview({
         onLiquidateAdministration={onLiquidateAdministration}
         onProposeWorkout={onProposeWorkout} />
     </section>
-  </div>;
+    </EmpireSection>
+  </div></WorkspaceFocus>;
 }

@@ -1,16 +1,17 @@
 import { gameText } from '../../i18n/game';
 import type { RegionalMarketState, OperatingCompanyState } from '../domain/types';
 
-type Props = { market?: RegionalMarketState; company?: OperatingCompanyState };
+type Node = 'nodeworks' | 'grid' | 'equipment' | 'asterion' | 'kestrel' | 'demand';
+type Props = { market?: RegionalMarketState; company?: OperatingCompanyState; selectedNode?: Node; onSelect?: (node: Node) => void };
 
-export function RegionalCommandMap({ market, company }: Props) {
+export function RegionalCommandMap({ market, company, selectedNode, onSelect }: Props) {
   const power = market?.availablePowerMW ?? 0;
   const load = market?.committedPowerMW ?? 0;
   const utilization = power > 0 ? Math.min(100, load / power * 100) : 0;
   const capacity = company?.capacity.operationalLimitMW ?? 0;
   const reliability = company?.capacity.reliability ?? 0;
 
-  return <svg className="pop-region-map" viewBox="0 0 620 330" role="img" aria-label={gameText("Schematic of the North Region compute, energy, equipment and customer network")}>
+  return <svg className="pop-region-map" data-selected-node={selectedNode} viewBox="0 0 620 330" role="img" aria-label={gameText("Schematic of the North Region compute, energy, equipment and customer network")}>
     <defs>
       <linearGradient id="regionGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#68e4ce" stopOpacity=".2"/><stop offset="1" stopColor="#5c8eff" stopOpacity=".02"/></linearGradient>
       <linearGradient id="networkLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#4a9e9c" stopOpacity=".1"/><stop offset=".5" stopColor="#75e6d0" stopOpacity=".95"/><stop offset="1" stopColor="#70a6ff" stopOpacity=".25"/></linearGradient>
@@ -30,22 +31,22 @@ export function RegionalCommandMap({ market, company }: Props) {
       <path d="M95 205Q160 110 220 192T330 151T455 190"/>
       <path d="M330 151Q390 235 455 190T555 255"/>
     </g>
-    <g className="pop-map-node pop-map-energy" transform="translate(95 205)">
+    <g className="pop-map-node pop-map-energy" data-node="grid" data-selected={selectedNode==='grid'} onClick={onSelect?()=>onSelect('grid'):undefined} transform="translate(95 205)">
       <circle r="25" fill="#122e36" stroke="#5ac9bb" strokeOpacity=".7"/><circle r="16" fill="none" stroke="#5ac9bb" strokeOpacity=".35"/><path d="m2-13-9 15h8l-2 12 11-17H2Z" fill="#8cebd8"/><text y="43">{gameText("SOLARA GRID")}</text>
     </g>
-    <g className="pop-map-node pop-map-equipment" transform="translate(220 192)">
+    <g className="pop-map-node pop-map-equipment" data-node="equipment" data-selected={selectedNode==='equipment'} onClick={onSelect?()=>onSelect('equipment'):undefined} transform="translate(220 192)">
       <circle r="20" fill="#202b3d" stroke="#7da7e9" strokeOpacity=".8"/><path d="M-10-7h20v14h-20zM-5-12v5m10-5v5M-5 7v5m10-5v5" fill="none" stroke="#a9c8ff" strokeWidth="1.6"/><text y="39">{gameText("EQUIPMENT")}</text>
     </g>
-    <g className="pop-map-node pop-map-player" transform="translate(330 151)" filter="url(#nodeGlow)">
+    <g className="pop-map-node pop-map-player" data-node="nodeworks" data-selected={selectedNode==='nodeworks'} onClick={onSelect?()=>onSelect('nodeworks'):undefined} transform="translate(330 151)" filter="url(#nodeGlow)">
       <circle r="31" fill="#153c3a" stroke="#77e5cb" strokeWidth="1.5"/><circle r="23" fill="none" stroke="#77e5cb" strokeOpacity=".5" strokeDasharray="3 4"/><path d="M-12 10V-9L0-16 12-9V10H4V-2H-4V10Z" fill="#b7ffe9"/><text y="52">{gameText("NODEWORKS")}</text>
     </g>
-    <g className="pop-map-node pop-map-client" transform="translate(455 190)">
+    <g className="pop-map-node pop-map-client" data-node="asterion" data-selected={selectedNode==='asterion'} onClick={onSelect?()=>onSelect('asterion'):undefined} transform="translate(455 190)">
       <circle r="23" fill="#2a2638" stroke="#b39af0" strokeOpacity=".8"/><path d="M-11 8V-8h7v16m2 0V-13h7V8" fill="none" stroke="#d0bdff" strokeWidth="2"/><text y="42">{gameText("ASTERION AI")}</text>
     </g>
-    <g className="pop-map-node pop-map-rival" transform="translate(530 115)">
+    <g className="pop-map-node pop-map-rival" data-node="kestrel" data-selected={selectedNode==='kestrel'} onClick={onSelect?()=>onSelect('kestrel'):undefined} transform="translate(530 115)">
       <circle r="20" fill="#382a25" stroke="#d69b6c" strokeOpacity=".8"/><path d="M-9 9V-8h18V9M-5-8v-5h10v5" fill="none" stroke="#f3bd8c" strokeWidth="1.8"/><text y="38">{gameText("KESTREL")}</text>
     </g>
-    <g className="pop-map-node pop-map-market" transform="translate(555 255)">
+    <g className="pop-map-node pop-map-market" data-node="demand" data-selected={selectedNode==='demand'} onClick={onSelect?()=>onSelect('demand'):undefined} transform="translate(555 255)">
       <circle r="15" fill="#1d2b3b" stroke="#8ca8c8" strokeOpacity=".7"/><path d="M-7 5V-1m7 6v-11m7 11V-5" stroke="#b5c9e7" strokeWidth="2"/><text y="31">{gameText("DEMAND")}</text>
     </g>
     <g className="pop-map-readout" transform="translate(18 18)">

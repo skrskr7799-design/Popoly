@@ -1,13 +1,45 @@
+import {WorkspaceFocus} from './shell/WorkspaceFocus';
+import {MarketTerminalHeader,MarketSection} from './markets/MarketTerminal';
+import { PowerPositionPanel } from './PowerPositionPanel';
+import { StrategicIntelligencePanel } from './StrategicIntelligencePanel';
+import type { StrategicIntelAction } from '../systems/strategicIntelligence';
+import { PoliticalInfluencePanel } from './PoliticalInfluencePanel';
+import type { PolicyAction } from '../systems/politicalInfluence';
+import { SovereignCapitalPanel } from './SovereignCapitalPanel';
+import type { SovereignAction } from '../systems/sovereignCapital';
+import { StateProcurementPanel } from './StateProcurementPanel';
+import type { StateBid } from '../systems/stateContracts';
+import { RegulatoryPanel } from './RegulatoryPanel';
+import type { RegulatoryAction } from '../systems/regulatoryInfluence';
+import { LivingWorldPanel } from './LivingWorldPanel';
+import { MarketIntelligencePanel } from './MarketIntelligencePanel';
+import type { IntelligenceAction } from '../systems/marketIntelligence';
+import { StrategicAlliancePanel } from './StrategicAlliancePanel';
+import { CyberResiliencePanel } from './CyberResiliencePanel';
+import type { CyberAction } from '../systems/cyberResilience';
+import { PressReputationPanel } from './PressReputationPanel';
+import type { PressAction } from '../systems/pressReputation';
+import { rivalPublicSignals } from '../systems/rivalEconomy';
+import { EconomicIntegrationPanel } from './EconomicIntegrationPanel';
+import type { IntegrationAction } from '../systems/economicIntegration';
+import { ResourceEconomyPanel } from './ResourceEconomyPanel';
+import { TechnologyResearchPanel } from './TechnologyResearchPanel';
+import type { ResearchAction } from '../systems/technologyResearch';
+import { EnergyMarketPanel } from './EnergyMarketPanel';
+import type { EnergyAction } from '../systems/energyMarket';
+import { CapitalMarketPanel } from './CapitalMarketPanel';
+import type { MarketAction } from '../systems/capitalMarket';
+import { CharacterDossiers } from './CharacterDossiers';
 import { gameText } from '../../i18n/game';
 import {
   Activity, Clock3, Cpu, Factory,
-  Gauge, Globe2, Network, RadioTower, ShieldCheck, Signal, Zap,
+  Gauge, RadioTower, ShieldCheck, Zap,
 } from 'lucide-react';
 import type { GameState, IntelligenceEstimate, KnowledgeClass } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
 import { formatMoney, formatPercent, formatQuarter } from './format';
 
-type Props = { state: GameState; report: QuarterReport; activityReport?: QuarterReport };
+type Props = { onStrategicIntel:(q:number,a:StrategicIntelAction)=>void; onPolicy:(q:number,a:PolicyAction)=>void; onSovereign:(q:number,a:SovereignAction)=>void; onStateBid:(q:number,bid:StateBid)=>void; onRegulatory:(q:number,a:RegulatoryAction)=>void; state: GameState; report: QuarterReport; activityReport?: QuarterReport; onTrade:(q:number,a:MarketAction)=>void; onEnergy:(q:number,a:EnergyAction)=>void; onResearch:(q:number,a:ResearchAction)=>void; onInvestFactory:(q:number)=>void; onIntegration:(q:number,a:IntegrationAction)=>void; onPress:(q:number,a:PressAction)=>void; onCyber:(q:number,a:CyberAction)=>void; onSignAlliance:(q:number)=>void; onIntelligence:(q:number,a:IntelligenceAction)=>void };
 
 const SUBJECTS: Record<string, { role: string; description: string; mark: string }> = {
   'asterion-ai': { role: 'ANCHOR CUSTOMER', description: 'AI compute demand and supplier strategy', mark: 'AA' },
@@ -88,7 +120,7 @@ function ActorCard({ subjectId, estimates, quarter, organizations }: {
   </article>;
 }
 
-export function MarketsOverview({ state, report, activityReport }: Props) {
+export function MarketsOverview({ state, report, activityReport, onTrade, onEnergy, onResearch, onInvestFactory, onIntegration, onPress, onCyber, onSignAlliance, onIntelligence, onRegulatory, onStateBid, onSovereign, onPolicy, onStrategicIntel }: Props) {
   const market = state.regionalMarkets[0];
   const powerUtilization = market && market.availablePowerMW > 0
     ? market.committedPowerMW / market.availablePowerMW : 0;
@@ -111,33 +143,8 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
   const staleSignals = state.playerIntelligence.filter((item) => state.quarter - item.observedQuarter > 1).length;
   const estimatedSignals = state.playerIntelligence.filter((item) => item.knowledge === 'estimated').length;
 
-  return <div className="pop-markets">
-    <section className="pop-markets-hero">
-      <div className="pop-markets-hero-copy">
-        <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> REGIONAL MARKET INTELLIGENCE · {formatQuarter(state.quarter)}</span>
-        <h2>{gameText("Power is scarce.")}<br /><em>{gameText("Position is everything.")}</em></h2>
-        <p>{gameText("The North Region’s compute economy is shaped by constrained energy, finite equipment throughput and a small number of consequential buyers and operators. Read the market as a network of dependencies—not a price ticker.")}</p>
-        <div className="pop-markets-hero-tags">
-          <span><Globe2 size={13} /> {gameText("NORTH REGION")}</span>
-          <span><Network size={13} /> {gameText("INTERDEPENDENT SUPPLY")}</span>
-          <span><Signal size={13} /> {state.playerIntelligence.length} {gameText('INTELLIGENCE SIGNALS')}</span>
-        </div>
-      </div>
-      <div className="pop-markets-hero-visual" aria-label={gameText("Regional compute market supply network")}>
-        <div className="pop-market-network-ring ring-a" /><div className="pop-market-network-ring ring-b" />
-        <svg viewBox="0 0 360 230" aria-hidden="true">
-          <path d="M180 44 L180 104 M180 104 L72 164 M180 104 L180 164 M180 104 L288 164" />
-          <path d="M72 164 L180 164 L288 164" />
-          <circle cx="180" cy="104" r="5" /><circle cx="72" cy="164" r="4" /><circle cx="180" cy="164" r="4" /><circle cx="288" cy="164" r="4" />
-        </svg>
-        <div className="pop-market-network-core"><Zap size={19} /><strong>{gameText("NORTH")}</strong><small>{gameText("POWER GRID")}</small></div>
-        <div className="pop-market-network-node node-a"><Factory size={17} /><span>{gameText("NODEWORKS")}</span></div>
-        <div className="pop-market-network-node node-b"><Cpu size={17} /><span>{gameText("KESTREL")}</span></div>
-        <div className="pop-market-network-node node-c"><RadioTower size={17} /><span>{gameText("ASTERION")}</span></div>
-        <span className="pop-market-network-caption">{gameText("SCHEMATIC · NOT TO SCALE")}</span>
-      </div>
-    </section>
-
+  return <WorkspaceFocus initial="market-capital" navId="market-section-navigation"><div className="pop-markets pop-market-terminal">
+    <MarketTerminalHeader state={state}/>
     <section className="pop-market-condition">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("REGIONAL CONDITIONS")}</span><h2>{gameText("Infrastructure pressure")}</h2></div>
@@ -176,8 +183,34 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
             : 'The current firm-power buffer leaves room for carefully staged expansion, subject to equipment and operational constraints.')}</p></div>
       </div>
     </section>
-
-    <section className="pop-market-actors">
+    <MarketSection id="market-capital" description="Equity quotes, holdings and actual trades." empty={!state.capitalMarket}>
+      <CapitalMarketPanel state={state} onTrade={onTrade}/>
+    </MarketSection>
+    <MarketSection id="market-energy" description="Secure supply and scarce firm power." empty={!state.energyMarket&&!state.economicIntegration}>
+      <EnergyMarketPanel state={state} report={report} onAction={onEnergy}/>
+      <EconomicIntegrationPanel state={state} onAction={onIntegration}/>
+    </MarketSection>
+    <MarketSection id="market-industry" description="Research, equipment and shared supply capacity." empty={!state.technologyResearch&&!state.resourceEconomy}>
+      <TechnologyResearchPanel state={state} report={report} onAction={onResearch}/>
+      <ResourceEconomyPanel state={state} onInvest={onInvestFactory}/>
+    </MarketSection>
+    <MarketSection id="market-institutions" description="Regulation, public obligations and sovereign capital." empty={!state.regulatoryInfluence&&!state.stateProcurement&&!state.sovereignCapital&&!state.politicalInfluence}>
+      <PowerPositionPanel state={state}/>
+      <RegulatoryPanel state={state} onAction={onRegulatory}/>
+      <StateProcurementPanel state={state} onBid={onStateBid}/>
+      <SovereignCapitalPanel state={state} onAction={onSovereign}/>
+      <PoliticalInfluencePanel state={state} onAction={onPolicy}/>
+    </MarketSection>
+    <MarketSection id="market-intelligence" description="Observed signals, people and commercial safeguards.">
+      <CharacterDossiers state={state}/>
+      <MarketIntelligencePanel state={state} onAction={onIntelligence}/>
+      <StrategicIntelligencePanel state={state} onAction={onStrategicIntel}/>
+      <StrategicAlliancePanel state={state} onSign={onSignAlliance}/>
+      <PressReputationPanel state={state} onAction={onPress}/>
+      <CyberResiliencePanel state={state} onAction={onCyber}/>
+      <LivingWorldPanel state={state}/>
+      {state.rivalEconomy&&<section className="pop-panel pop-identity" data-testid="rival-economy-signals"><span className="pop-eyebrow">{gameText('COMPETITOR WATCH')}</span><h3>Kestrel Compute</h3><p>{gameText('Only published supplier and grid signals are available. Financial reserves and internal strategy remain confidential.')}</p>{rivalPublicSignals(state).length===0?<p>{gameText('No new verified competitor signals.')}</p>:rivalPublicSignals(state).map(signal=><article className="pop-identity-quarter" key={signal.quarter+':'+signal.kind}><strong>{gameText(signal.kind==='equipment-booked'?'Supplier confirmed an equipment booking':'Grid bulletin reported a delayed payment')}</strong><small>{formatQuarter(signal.quarter)} · {gameText('Reported')}</small></article>)}</section>}
+      <section className="pop-market-actors">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("MARKET PARTICIPANTS")}</span><h2>{gameText("Who shapes the region")}</h2></div>
         <span className="pop-pill">{actorOrder.length} {gameText('tracked entities')}</span>
@@ -187,8 +220,7 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
           quarter={state.quarter} organizations={state.organizations} />)}
       </div>
     </section>
-
-    <section className="pop-market-intelligence">
+      <section className="pop-market-intelligence">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("INFORMATION QUALITY")}</span><h2>{gameText("Intelligence desk")}</h2></div>
         <span className="pop-pill">{staleSignals} {gameText('stale signals')}</span>
@@ -206,8 +238,9 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
       </div>
       <p className="pop-market-intel-disclaimer"><ShieldCheck size={14} /> {gameText("External intelligence is deliberately incomplete. Ranges, confidence and observation age are part of the information—not decorative metadata.")}</p>
     </section>
-
-    <section className="pop-market-activity">
+    </MarketSection>
+    <MarketSection id="market-developments" description="Published actions from the latest resolved quarter.">
+      <section className="pop-market-activity">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("WORLD ACTIVITY")}</span><h2>{gameText("Recent market developments")}</h2></div>
         <span className="pop-pill">{actorActions.length} {gameText('reported actions')}</span>
@@ -221,5 +254,6 @@ export function MarketsOverview({ state, report, activityReport }: Props) {
         </article>;
       })}</div> : <div className="pop-market-empty"><RadioTower size={19} /><div><strong>{gameText("No new developments recorded")}</strong><p>{gameText("Market actors have not produced a reportable action in the latest resolved quarter. Existing constraints and estimates remain in effect.")}</p></div></div>}
     </section>
-  </div>;
+    </MarketSection>
+  </div></WorkspaceFocus>;
 }

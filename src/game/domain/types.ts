@@ -52,6 +52,14 @@ export interface DebtInstrument {
   overdueQuarters?: number;
   paymentStatus?: 'current' | 'overdue' | 'defaulted' | 'settled';
 }
+/** A customer-issued, binding renewal offer valid in the next quarter only. */
+export interface RenewalCounteroffer {
+  priceCentsPerMWQuarter: MoneyCents;
+  workloadMW: number;
+  termQuarters: number;
+  issuedQuarter: number;
+  expiresQuarter: number;
+}
 export interface ServiceContract {
   id: EntityId; customerId: EntityId; providerId: EntityId; workloadMW: number;
   priceCentsPerMWQuarter: MoneyCents; flexibility: 'contracted' | 'flexible';
@@ -63,6 +71,7 @@ export interface ServiceContract {
   slaTargetReliability?: number;
   /** Share of this contract's quarterly revenue credited when the SLA is breached, in basis points. */
   slaServiceCreditBps?: number;
+  renewalCounteroffer?: RenewalCounteroffer;
 }
 export interface InfrastructureCapacity {
   installedITMW: number; gridAllocationMW: number; commissionedEquipmentMW: number;
@@ -124,6 +133,11 @@ export interface IntelligenceEstimate {
   subjectId: EntityId; metric: string; min: number; max: number; knowledge: KnowledgeClass;
   confidence: number; observedQuarter: number; source: string;
 }
+export interface EquipmentDisruption {
+  announcedQuarter: number;
+  response: 'pending' | 'expedited' | 'delayed';
+  arrivalQuarter: number;
+}
 export interface EquipmentOrderState {
   id: string;
   buyerId: EntityId;
@@ -131,6 +145,8 @@ export interface EquipmentOrderState {
   placedQuarter: number;
   deliveryQuarter: number;
   status: 'reserved' | 'delivered' | 'cancelled';
+  /** Delivery slot remains reserved in the original quarter; transit may arrive later. */
+  disruption?: EquipmentDisruption;
 }
 export interface LenderState {
   organizationId: EntityId;
@@ -158,6 +174,7 @@ export interface LoanOfferState {
   status: 'available' | 'accepted' | 'expired' | 'withdrawn';
 }
 export interface StrategicProjectState {
+  risk?: import('../systems/projectRisk').ProjectRisk;
   id: string;
   initiativeId: string;
   startedQuarter: number;
@@ -240,7 +257,51 @@ export interface CreditorWorkout {
   resolutionNote?: string;
 }
 
+/** Contracted spot-market equipment purchase; independent of Silicon Vein's factory pool. */
+export interface ProcurementOrder {
+  id: string;
+  supplierId: 'helix-systems' | 'orion-fabrication';
+  buyerId: EntityId;
+  quantityMWEquivalent: number;
+  costCents: MoneyCents;
+  acceptedQuarter: number;
+  deliveryQuarter: number;
+  status: 'ordered' | 'delivered' | 'cancelled';
+}
 export interface GameState {
+  strategicIntelligence?: import('../systems/strategicIntelligence').StrategicIntelligence;
+  politicalInfluence?: import('../systems/politicalInfluence').PoliticalInfluence;
+  sovereignCapital?: import('../systems/sovereignCapital').SovereignCapital;
+  stateProcurement?: import('../systems/stateContracts').StateProcurement;
+  regulatoryInfluence?: import('../systems/regulatoryInfluence').RegulatoryInfluence;
+  marketIntelligence?: import('../systems/marketIntelligence').MarketIntelligence;
+  strategicAlliance?: import('../systems/strategicAlliance').StrategicAlliance;
+  cyberResilience?: import('../systems/cyberResilience').CyberResilience;
+  pressReputation?: import('../systems/pressReputation').PressReputation;
+  rivalEconomy?: import('../systems/rivalEconomy').RivalEconomy;
+  economicIntegration?: import('../systems/economicIntegration').EconomicIntegration;
+  resourceEconomy?: import('../systems/resourceEconomy').ResourceEconomy;
+  technologyResearch?: import('../systems/technologyResearch').TechnologyResearch;
+  energyMarket?: import('../systems/energyMarket').EnergyMarket;
+  capitalMarket?: import('../systems/capitalMarket').CapitalMarket;
+  bankingMarketEnabled?: true;
+  competitiveTender?: import('../systems/competitiveTender').CompetitiveTender;
+  groupManagementEnabled?: true;
+  groupHistory?: import('../systems/corporateGroup').GroupRecord[];
+  acquisitionMarket?: import('../systems/acquisitions').AcquisitionMarket;
+  executiveManagement?: import('../systems/executiveManagement').ExecutiveState;
+  activistHistory?: import('../systems/activistInvestors').ActivistPurchase[];
+  corporateHistory?: import('../systems/corporateOwnership').CorporateRecord[];
+  campaignIdentity?: import('../campaign/identity').CampaignIdentity;
+  extendedRiskEnabled?: true;
+  negotiationProgramEnabled?: true;
+  exclusiveOffer?: import('../systems/exclusiveNegotiation').ExclusiveOffer;
+  exclusiveAgreement?: import('../systems/exclusiveNegotiation').ExclusiveAgreement;
+  riskProgramEnabled?: true;
+  quantaProjects?: import('../systems/quantaForge').QuantaProject[];
+  characterMemory?: import('../systems/characters').CharacterMemory[];
+  dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
+  procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
   organizations: Organization[]; ownership: OwnershipStake[]; debts: DebtInstrument[];
   holding: HoldingState; operatingCompanies: OperatingCompanyState[];

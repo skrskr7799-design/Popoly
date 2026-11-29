@@ -1,3 +1,7 @@
+import { STATE_CONTRACT, debitStateCustomer } from './stateContracts';
+import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
+import { energyEfficiency } from './technologyResearch';
+import { fixedPowerContract } from './energyMarket';
 import type { GameState, MoneyCents, OperatingPayable } from '../domain/types';
 import { calculateOperatingQuarter, type OperatingQuarterResult } from './economy';
 import { calculateScenarioDebtService, calculateEntityCashBridge, type EntityCashBridge } from './finance';
@@ -127,6 +131,20 @@ export interface DebtArrearsReportLine {
 }
 
 export interface QuarterReport {
+  cyberDisruption?: {incidentQuarter:number; multiplier:number};
+  economicShock?: import('./economicIntegration').EconomicIntegration;
+  integratedAuctionOutcome?: import('./economicIntegration').IntegratedAuction;
+  resourceQuote?: import('./resourceEconomy').ResourceQuote;
+  factoryExpansion?: import('./resourceEconomy').FactoryInvestment;
+  powerAuctionOutcome?: import('./energyMarket').PowerAuction;
+  bankingPolicies?: import('./bankingMarket').BankPolicy[];
+  executiveOutcomes?: import('./executiveManagement').ExecutiveRecord[];
+  activistPurchase?: import('./activistInvestors').ActivistPurchase;
+  projectRiskOutcomes?: import('./projectRisk').ProjectRiskOutcome[];
+  quantaOutcomes?: import('./quantaForge').QuantaOutcome[];
+  dilemmaOutcome?: import('./dilemmas').DilemmaRecord;
+  procurementOutcomes?: import('./procurementMarket').ProcurementOutcome[];
+  supplyEventOutcomes?: import('./worldEvents').SupplyEventOutcome[];
   quarter: number;
   companies: CompanyQuarterReport[];
   entityCashBridges: EntityCashBridge[];
@@ -166,7 +184,7 @@ export function buildQuarterReport(state: GameState): QuarterReport {
     const market = state.regionalMarkets[0];
     if (!market) throw new Error('Scenario has no regional market for operating company.');
     const pressureResult = applyOperatingCreditorPressure(company, state.operatingPayables ?? [], state.quarter);
-    const operations = calculateOperatingQuarter(pressureResult.company, market);
+    const operations = calculateOperatingQuarter(applyCyberPressure(state,pressureResult.company), market, fixedPowerContract(state,company.organizationId), energyEfficiency(state,company.organizationId));
     const organization = state.organizations.find((item) => item.id === company.organizationId);
     if (!organization) throw new Error(`Missing organization: ${company.organizationId}`);
     return {
@@ -213,10 +231,12 @@ export function buildQuarterReport(state: GameState): QuarterReport {
   );
 
   const contractsInRenewalWindow = state.operatingCompanies.flatMap((company) => company.contracts
-    .filter((contract) => contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined &&
+    .filter((contract) => contract.id !== STATE_CONTRACT && contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined &&
       contract.termEndQuarter - state.quarter <= (contract.renewalNoticeQuarters ?? 0))
     .map((contract) => contract.id));
   const operatingPayables = (state.operatingPayables ?? []).map((payable) => ({ ...payable }));
   const operatingPayablesOutstandingCents = moneyFromCents(operatingPayables.reduce((sum, payable) => sum + payable.outstandingAmountCents, 0));
-  return { quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
+  const report:QuarterReport = { ...(state.cyberResilience?.incident && cyberMultiplier(state)<1 && state.operatingCompanies.some(c=>c.organizationId==='nodeworks'&&(c.status??'operating')==='operating')?{cyberDisruption:{incidentQuarter:state.cyberResilience.incident.quarter,multiplier:cyberMultiplier(state)}}:{}), quarter: state.quarter, companies, entityCashBridges, totalInterestExpenseCents, contractsInRenewalWindow, operatingPayables, operatingPayablesOutstandingCents };
+  debitStateCustomer(report);
+  return report;
 }

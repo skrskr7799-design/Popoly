@@ -1,5 +1,7 @@
 # Migration Rehearsal — Game Foundation to Main
 
+> **Historical record — superseded on 2026-11-14.** [PR #1](https://github.com/skrskr7799-design/Popoly/pull/1) was squash-merged into `main` as `9c6c1721fbc3b5498045adaf0c76ed15d1c1ff44`. The foundation is already in main; the old branch must not be merged again. The original rehearsal below describes the pre-cutover state, not the current repository. Full per-device browser checklist evidence and current deployment verification remain outstanding. See [ROADMAP.md](ROADMAP.md) for current work.
+
 **Status:** Draft migration PR opened; candidate is CI-green; no changes have been made to `main`.
 **Source branch:** `docs/game-foundation`
 **Target branch:** `main`
