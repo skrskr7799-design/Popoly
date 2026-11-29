@@ -5,7 +5,7 @@ import {SceneArt} from '../../art/SceneArt';
 import type {ArtId} from '../../art/assets';
 import type {GameState} from '../../domain/types';
 import type {QuarterReport} from '../../systems/quarterReport';
-import {groupPortfolio,controlsCompany} from '../../systems/corporateGroup';
+import {groupPortfolio} from '../../systems/corporateGroup';
 import {formatMillions,formatPercent,formatQuarter} from '../format';
 import './empire-workspace.css';
 
@@ -36,7 +36,7 @@ export function EmpireHeader({state,report}:{state:GameState;report:QuarterRepor
  </div></section>
  <section className="pop-empire-control" data-testid="empire-control-map" aria-label={gameText('Corporate control map')}>
   <div className="pop-empire-parent"><Building2 size={22}/><div><small>{gameText('HOLDING COMPANY')}</small><strong>{holding?.name??'Meridian Group'}</strong></div></div>
-  <div className="pop-empire-branches">{portfolio.companies.map(c=><button type="button" key={c.id} data-testid={'empire-link-'+c.id} data-controlled={c.controlled} onClick={()=>jump(c.id==='nodeworks'?'empire-ownership':'empire-acquisitions')}><span>{c.name}</span><strong>{formatPercent(c.votingShare,2)}</strong><small>{gameText(controlsCompany(state,c.id)?'Controlled':'Independent')} · {gameText('Voting rights')}</small></button>)}</div>
+  <div className="pop-empire-branches">{portfolio.companies.map(c=><button type="button" key={c.id} data-testid={'empire-link-'+c.id} data-controlled={c.controlled} onClick={()=>jump(c.id==='nodeworks'?'empire-ownership':'empire-acquisitions')}><span>{c.name}</span><strong>{formatPercent(c.votingShare,2)}</strong><small>{gameText(c.controlled?'Controlled':'Independent')} · {gameText('Voting rights')}</small></button>)}</div>
   {!controlled.length&&<p>{gameText('No controlled operating companies')}</p>}
   <small>{gameText('Voting control follows the share register; cash remains legally separate.')}</small>
  </section>
