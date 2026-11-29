@@ -10,6 +10,8 @@ import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {createCampaignSave} from '../persistence/save';
 import {advancePress,executePress,pendingPress,validatePress,AUDIT_COST,AUDITOR_ID,type PressAction} from '../systems/pressReputation';
+import {projectNews} from '../news/projectNews';
+import {editorialImageName} from '../art/editorialArt';
 import type {GameState} from '../domain/types';
 const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
 const customer=(s:GameState)=>s.actors.find(a=>a.organizationId==='asterion-ai')!;
@@ -32,6 +34,17 @@ function act(s:GameState,action:PressAction){
  expect(validateGameState(r.state)).toEqual([]);expect(total(r.state)).toBe(total(s));return r.state;
 }
 describe('Regional Herald',()=>{
+ it('projects verified press records without exposing private response metrics or duplicating stories',()=>{
+  const state=fixture(),before=structuredClone(state),news=projectNews(state),story=news.find(n=>n.templateId==='press.service-leak')!;
+  expect(story).toBeDefined();
+  expect(story).toMatchObject({sourceId:'regional-herald',status:'confirmed',publishedQuarter:16,evidenceQuarter:15,subjectId:'nodeworks'});
+  expect(Object.keys(story).sort()).toEqual(['art','category','evidenceQuarter','id','layout','publishedQuarter','sourceId','status','subjectId','templateId'].sort());
+  expect(state).toEqual(before);
+  const after=projectNews(act(state,'disclose')).find(n=>n.id===story.id)!;
+  expect(after).toEqual(story);
+  expect(editorialImageName(after.templateId,after.id)).toBe(editorialImageName(story.templateId,story.id));
+  expect(new Set(news.map(n=>n.id)).size).toBe(news.length);
+ });
  it('publishes only observed service breaches and applies a bounded reputation penalty once',()=>{
   const s=fixture(),row=pendingPress(s)!;
   expect(row).toMatchObject({quarter:16,evidenceQuarter:15,subjectId:'nodeworks',kind:'service-leak'});
