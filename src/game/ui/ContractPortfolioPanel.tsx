@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './characters/negotiation-scene.css';
 import { gameText } from '../../i18n/game';
 import type { OperatingCompanyState, Organization } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
@@ -83,6 +85,7 @@ export function ContractPortfolioPanel({
             const draft = drafts[contract.id] ?? createRenewalDraft(contract);
             const counter = contract.renewalCounteroffer;
             return <div className="pop-renewal-editor">
+              {contract.customerId==='asterion-ai'&&<div className="pop-negotiation-brief"><div className="pop-negotiation-portrait"><SceneArt id="daniel-crow"/></div><div><strong>{gameText("Daniel Crow")}</strong><small>Asterion AI · {gameText("Procurement director")}</small><p>{gameText("Reliable compute at competitive terms.")}</p><small>{gameText("The customer may accept, counter, or reject the offer. A competing provider may win the renewal.")}</small></div></div>}
               {counter && counter.expiresQuarter === report.quarter && <div className="pop-contract">
                 <strong>{gameText("Binding customer counteroffer")}</strong>
                 <div className="pop-contract-metrics"><span><small>{gameText("Customer counterprice")}</small><strong>{formatMoney(counter.priceCentsPerMWQuarter)}</strong></span><span><small>{gameText("Workload")}</small><strong>{counter.workloadMW.toFixed(1)} MW</strong></span><span><small>{gameText("New term")}</small><strong>{counter.termQuarters} {gameText("quarters")}</strong></span><span><small>{gameText("Expires after")}</small><strong>{formatQuarter(counter.expiresQuarter)}</strong></span></div>

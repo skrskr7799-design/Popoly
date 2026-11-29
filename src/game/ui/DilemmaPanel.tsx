@@ -1,3 +1,5 @@
+import {NegotiationScene} from './characters/NegotiationScene';
+import {dilemmaArt} from './characters/characterArt';
 import { EXCLUSIVE_PACKAGES, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS } from '../systems/quantaForge';
@@ -18,9 +20,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
   const round = exclusiveRound(event.family);
   const offer = round ? exclusiveOfferFor(state, round) : undefined;
   return <section className="pop-panel pop-dilemma" data-testid="monthly-dilemma" data-family={event.family}>
-    <span className="pop-eyebrow">{gameText('WORLD DILEMMA')}</span>
-    <h3>{gameText(event.title)}</h3>
-    <p>{gameText(event.description)}</p>
+    <NegotiationScene art={dilemmaArt[event.family]} kicker={gameText('WORLD DILEMMA')} title={gameText(event.title)} description={gameText(event.description)} context={formatQuarter(state.quarter)}/>
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
     {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {EXCLUSIVE_PACKAGES[offer.packageId].priorityMW} MW · {gameText('New term')}: {EXCLUSIVE_PACKAGES[offer.packageId].term} {gameText('quarters')} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
@@ -85,8 +85,7 @@ export function ExclusiveAgreementPanel({ state }: { state: GameState }) {
   if (!agreement && !offer) return null;
   const terms = EXCLUSIVE_PACKAGES[(agreement ?? offer)!.packageId];
   return <section className="pop-panel pop-dilemma" data-testid="exclusive-commercial-status" id="exclusive-commercial-status">
-    <span className="pop-eyebrow">ASTERION AI</span>
-    <h3>{gameText(agreement ? 'Active preferential agreement' : 'Pending binding counteroffer')}</h3>
+    <NegotiationScene art="negotiations" kicker="ASTERION AI" title={gameText(agreement ? 'Active preferential agreement' : 'Pending binding counteroffer')}/>
     <div className="pop-contract-metrics">
       <span><small>{gameText('Binding price')}</small><strong>{formatMoney((agreement ?? offer)!.priceCents)}</strong></span>
       <span><small>{gameText('Standard price')}</small><strong>{formatMoney((agreement ?? offer)!.basePriceCents)}</strong></span>

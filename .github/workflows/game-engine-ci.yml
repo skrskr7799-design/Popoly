@@ -44,6 +44,7 @@ jobs:
           path: |
             test-results/**/f7a-*.png
             test-results/**/f7b-*.png
+            test-results/**/f7c-*.png
           if-no-files-found: warn
       - name: Upload browser diagnostics
         if: failure()

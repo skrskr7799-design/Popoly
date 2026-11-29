@@ -45,7 +45,7 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
   {art:'global-markets',label:'Markets & intel',view:'markets'},
   {art:'research-lab',label:'Quarter strategy',view:'strategy'},
   {art:'negotiations',label:'Customer contracts',view:'corporation',target:'commercial-portfolio'},
-  {art:'intelligence-center',label:'Open intelligence',view:'markets'},
+  {art:'intelligence-center',label:'Character dossiers',view:'markets',target:'character-dossiers'},
   {art:'financial-center',label:'Financial position',view:'corporation',target:'finance'},
  ];
  return <div className="pop-hq-workspace" data-testid="headquarters-workspace" data-mode={mode}>

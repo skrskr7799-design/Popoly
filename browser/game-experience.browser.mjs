@@ -84,7 +84,7 @@ test('mobile: Russian navigation, turn review, no accidental advance and usable 
 });
 
 
-test('monthly world dilemma: selected response survives reload and appears in chronicle', async ({ page }) => {
+test('monthly world dilemma: selected response survives reload and appears in chronicle', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await start(page);
   let observed = false;
@@ -96,6 +96,10 @@ test('monthly world dilemma: selected response survives reload and appears in ch
     const event = page.getByTestId('monthly-dilemma');
     if (await event.count()) {
       const title = await event.locator('h3').innerText();
+      const scene=event.getByTestId('negotiation-scene');
+      await scene.scrollIntoViewIfNeeded();
+      await expect.poll(()=>scene.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
+      await scene.screenshot({path:info.outputPath('f7c-dilemma.png'),animations:'disabled'});
       const selected = event.getByRole('button', { name: 'Choose response', exact: true }).first();
       await selected.click();
       await expect(event.getByText('Response locked', { exact: true })).toBeVisible();
@@ -636,6 +640,7 @@ test('living world: market intelligence workspace and evidence archive survive r
  await expect(aurelia).toContainText('Holding voting share');
  await page.getByTestId('character-aurelia-director').click();
  await expect(page.getByTestId('character-detail')).toContainText('Selene Ardent');
+ await expect(page.getByTestId('character-detail').locator('[data-art="selene-ardent"]')).toHaveAttribute('data-art-status','available');
  await page.getByTestId('nav-command').click();
  await page.getByTestId('review-turn').click();
  await page.getByTestId('confirm-turn').click();
