@@ -50,6 +50,9 @@ for(const width of [320,390,768,1440,1920]){
   await page.getByTestId('jump-market-energy').click();
   await expect(page.locator('#market-energy')).toBeFocused();
   await expect(page.locator('#market-intelligence')).toBeHidden();
+  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('popoly:reveal-workspace',{detail:'character-dossiers'})));
+  await expect(page.getByTestId('character-dossiers')).toBeVisible();
+  await expect(page.locator('#market-energy')).toBeHidden();
   await page.getByTestId('focus-toggle-market-section-navigation').click();
   await expect(page.locator('.pop-terminal-section:visible')).toHaveCount(6);
   await overflow();
