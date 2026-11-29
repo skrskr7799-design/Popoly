@@ -130,7 +130,7 @@ export function FinancePanel({
         <div><span>{gameText("Overdue trade payables")}</span><strong>{formatMoney(operatingHealth.overdueOperatingPayablesCents, true)}</strong></div>
       </div>
       {(creditorPressure?.affectedClasses.length ?? 0) > 0 && <p className="pop-finance-alert">
-        Supplier restrictions active: {creditorPressure!.affectedClasses.map((item) => item.replaceAll('-', ' ')).join(', ')}
+        {gameText('Supplier restrictions active:')} {creditorPressure!.affectedClasses.map((item) => gameText(item.replaceAll('-', ' '))).join(', ')}
         {creditorPressure!.gridAllocationReductionMW > 0 ? ` · grid allocation −${creditorPressure!.gridAllocationReductionMW.toFixed(1)} MW` : ''}
         {creditorPressure!.reliabilityPenalty > 0 ? ` · service reliability −${(creditorPressure!.reliabilityPenalty * 100).toFixed(1)}%` : ''}
       </p>}
