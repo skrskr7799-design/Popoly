@@ -113,7 +113,7 @@ describe('living world integration',()=>{
   expect((await repo.commit(save.value)).ok).toBe(true);
   const loaded=await CampaignSession.restore('world',repo);if(!loaded.ok)throw Error(loaded.error.message);
   expect(loaded.value.session.simulationVersion).toBe(CAMPAIGN_SIMULATION_VERSION);
-  expect(CAMPAIGN_SIMULATION_VERSION).toBe('0.35.0');
+  expect(CAMPAIGN_SIMULATION_VERSION).toBe('0.36.0');
   expect(livingWorldSignals(loaded.value.session.state)).toEqual(livingWorldSignals(s));
   expect((await loaded.value.session.save()).ok).toBe(true);
  });
