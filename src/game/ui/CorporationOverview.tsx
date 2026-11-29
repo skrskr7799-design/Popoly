@@ -20,7 +20,7 @@ import type { AdministrationTrigger } from '../systems/administration';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
 import { ContractPortfolioPanel } from './ContractPortfolioPanel';
 import { FinancePanel } from './FinancePanel';
-import { formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMoney, formatPercent } from './format';
 
 type CreditRequest = {
   borrowerId: string;
