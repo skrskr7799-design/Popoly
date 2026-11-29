@@ -16,9 +16,10 @@ function Masthead({source}:{source:NewsSource}){
 function Publication({item,subject,onBack}:{item:NewsItem;subject:string;onBack:()=>void}){
  const locale=useGameLocale();
  const heading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{heading.current?.focus();},[]);
+ const reader=useRef<HTMLDivElement>(null);
+ useEffect(()=>{heading.current?.focus({preventScroll:true});reader.current?.scrollIntoView({block:'start',behavior:'instant'});},[]);
  const facts=[[copy.subject[locale],subject],[copy.published[locale],editorialQuarter(item.publishedQuarter,locale)],[copy.evidence[locale],editorialQuarter(item.evidenceQuarter,locale)],[copy.status[locale],copy[item.status][locale]]];
- return <div className="news-reader" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();onBack();}}}>
+ return <div ref={reader} className="news-reader" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();onBack();}}}>
   <button type="button" className="pop-secondary-button news-back" data-testid="news-back" onClick={onBack}><ArrowLeft size={16}/>{copy.back[locale]}</button>
   <article className="news-publication" data-outlet={item.sourceId} data-layout={item.layout} data-testid="news-publication" data-news-id={item.id}>
    <Masthead source={item.sourceId}/>

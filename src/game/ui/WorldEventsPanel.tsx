@@ -3,7 +3,7 @@ import './world/world-desk.css';
 import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatUnit } from './format';
 
 export function WorldEventsPanel({ state, selected, remainingCash, remainingLeadership, onToggle }: {
   state: GameState;
@@ -24,7 +24,7 @@ export function WorldEventsPanel({ state, selected, remainingCash, remainingLead
       return <article className="pop-contract" key={order.id}>
         <div className="pop-world-incident-art"><SceneArt id="event-equipment-shortage"/></div>
         <div className="pop-contract-heading"><div><strong>{gameText("Equipment shipment disrupted")}</strong><small>Silicon Vein · NodeWorks</small></div><span className="pop-pill pop-pill-warn">{gameText("Decision due this quarter")}</span></div>
-        <div className="pop-contract-metrics"><span><small>{gameText("Equipment allocation")}</small><strong>{order.quantityMWEquivalent} MW-eq</strong></span><span><small>{gameText("Original arrival")}</small><strong>{formatQuarter(order.deliveryQuarter)}</strong></span><span><small>{gameText("Arrival if waiting")}</small><strong>{formatQuarter(order.deliveryQuarter + 1)}</strong></span></div>
+        <div className="pop-contract-metrics"><span><small>{gameText("Equipment allocation")}</small><strong>{order.quantityMWEquivalent} {formatUnit('MW-eq')}</strong></span><span><small>{gameText("Original arrival")}</small><strong>{formatQuarter(order.deliveryQuarter)}</strong></span><span><small>{gameText("Arrival if waiting")}</small><strong>{formatQuarter(order.deliveryQuarter + 1)}</strong></span></div>
         <p>{gameText("A transport interruption threatens the shipment. Pay for alternative freight or wait one quarter. The reserved manufacturing slot remains intact.")}</p>
         <label className="pop-renewal-enable"><input type="checkbox" checked={checked} disabled={!checked && (restricted || remainingCash < EXPEDITE_COST_CENTS || remainingLeadership < EXPEDITE_LEADERSHIP)} onChange={() => onToggle(order.id)} />{gameText("Secure alternative freight")} · {formatMoney(EXPEDITE_COST_CENTS)} · {EXPEDITE_LEADERSHIP} {gameText("leadership")}</label>
         <p className="pop-muted">{gameText(checked ? "Selected: original delivery schedule retained when the quarter resolves." : "Not selected: shipment and equipment project will be delayed by one quarter.")}</p>

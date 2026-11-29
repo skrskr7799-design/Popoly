@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import { AMBITIONS, AMBITION_COPY, campaignAchievements, campaignGoals, exportCampaignChronicle, measureCampaign, openingProfile, type Ambition, type CampaignGoal, type CampaignMetrics } from '../campaign/identity';
 import { gameText } from '../../i18n/game';
-import { formatMillions, formatPercent, formatQuarter } from './format';
+import { formatMillions, formatPercent, formatQuarter, formatMW } from './format';
 import { Check, Download, Flag, Trophy } from 'lucide-react';
 import { dilemmaDescription } from '../systems/dilemmas';
 import { getInitiativeDefinition } from '../scenario/initiatives';
@@ -29,7 +29,7 @@ function Goals({ goals }: { goals: CampaignGoal[] }) {
 function ProfileMetrics({ metrics }: { metrics: CampaignMetrics }) {
   return <div className="pop-identity-metrics">
     <div><small>{gameText('Financial health')}</small><strong>{gameText(metrics.status !== 'operating' || metrics.arrearsCents || metrics.payablesCents || metrics.covenantBreaches ? 'Under pressure' : 'No outstanding distress signals')}</strong><span>{gameText('Debt')}: {formatMillions(metrics.debtCents)}</span></div>
-    <div><small>{gameText('Market position')}</small><strong>{metrics.effectiveMW.toFixed(2)} MW</strong><span>{gameText('Effective capacity')}</span></div>
+    <div><small>{gameText('Market position')}</small><strong>{formatMW(metrics.effectiveMW,2)}</strong><span>{gameText('Effective capacity')}</span></div>
     <div><small>{gameText('Reputation')}</small><strong>{metrics.reputation.toFixed(0)} / 100</strong></div>
     <div><small>{gameText('Corporate control')}</small><strong>{formatPercent(metrics.votingShare,1)}</strong></div>
     <div><small>{gameText('Operational resilience')}</small><strong>{formatPercent(metrics.reliability,2)}</strong></div>
@@ -76,7 +76,7 @@ export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { sta
         const copy = event ? dilemmaDescription(event) : undefined;
         return <article key={row.quarter} className="pop-identity-quarter" data-testid={'chronicle-quarter-' + row.quarter}>
           <strong>{formatQuarter(row.quarter)}</strong>
-          <div className="pop-identity-metrics"><div><small>{gameText('Revenue')}</small><strong>{formatMillions(row.revenueCents)}</strong></div><div><small>{gameText('Operating cash contribution')}</small><strong>{formatMillions(row.operatingContributionCents)}</strong></div><div><small>{gameText('Effective capacity')}</small><strong>{row.effectiveMW.toFixed(2)} MW</strong></div></div>
+          <div className="pop-identity-metrics"><div><small>{gameText('Revenue')}</small><strong>{formatMillions(row.revenueCents)}</strong></div><div><small>{gameText('Operating cash contribution')}</small><strong>{formatMillions(row.operatingContributionCents)}</strong></div><div><small>{gameText('Effective capacity')}</small><strong>{formatMW(row.effectiveMW,2)}</strong></div></div>
           {copy && <p>{gameText(copy.title)} · {gameText(copy.label)}</p>}
           {row.riskOutcomes.map((entry) => <p key={entry}>{gameText('Milestone')}: {entry}</p>)}
           {row.projectsCompleted.map((id) => <p key={id}>{gameText('Project completed')}: {gameText(getInitiativeDefinition(id)?.name ?? id)}</p>)}

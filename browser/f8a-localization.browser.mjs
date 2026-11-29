@@ -38,6 +38,20 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
  await feed.getByTestId('news-status').selectOption('confirmed');
  await expect(articles).toHaveCount(0);
  await feed.getByTestId('news-status').selectOption('all');
+ for(const outlet of ['regional-herald','grid-bulletin','market-wire','regulatory-dispatch','industrial-ledger','insider-brief']){
+  await expect(feed.getByTestId('news-filter-'+outlet)).toBeVisible();
+ }
+ await feed.getByTestId('news-filter-grid-bulletin').click();
+ await expect(articles.first()).toBeVisible();
+ await articles.first().getByTestId('news-open').click();
+ const gridPublication=feed.getByTestId('news-publication');
+ await expect(gridPublication).toHaveAttribute('data-outlet','grid-bulletin');
+ await expect(gridPublication).toHaveAttribute('data-layout','official-bulletin');
+ await gridPublication.locator('[data-editorial-art]').scrollIntoViewIfNeeded();
+ await expect.poll(()=>gridPublication.locator('[data-editorial-art] img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+ await page.screenshot({path:test.info().outputPath('f8a-news-grid-desktop.png'),fullPage:true});
+ await feed.getByTestId('news-back').click();
+ await feed.getByTestId('news-filter-all').click();
  const openedId=await articles.first().getAttribute('data-news-id');
  const feedArt=articles.first().locator('[data-editorial-art]');
  await feedArt.scrollIntoViewIfNeeded();
@@ -52,16 +66,20 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
  await readerArt.scrollIntoViewIfNeeded();
  await expect.poll(()=>readerArt.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await publication.screenshot({path:test.info().outputPath('f8a-news-desktop.png')});
+ await page.screenshot({path:test.info().outputPath('f8a-news-desktop.png'),fullPage:true});
  await expect(publication.locator('.news-prose p')).toContainText(/[А-Яа-яЁё]/);
  await page.getByRole('button',{name:'Сменить язык'}).click();
  await expect(publication).toHaveAttribute('data-news-id',openedId);
  await expect(publication.locator('.news-prose p')).not.toContainText(/[А-Яа-яЁё]/);
  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
  await page.getByRole('button',{name:'Change language'}).click();
+ for(const width of [1920,768,390,320]){
+  await page.setViewportSize({width,height:900});
+  await expect(publication).toBeVisible();
+  expect(await publication.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(readerArt).toHaveAttribute('data-editorial-art',cover);
+ }
  await page.setViewportSize({width:390,height:844});
- await expect(publication).toBeVisible();
- expect(await publication.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.screenshot({path:test.info().outputPath('f8a-news-mobile.png'),fullPage:true});
  await feed.getByTestId('news-back').click();
  await expect(articles.first().getByTestId('news-open')).toBeFocused();

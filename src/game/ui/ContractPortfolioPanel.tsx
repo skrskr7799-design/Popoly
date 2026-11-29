@@ -3,7 +3,7 @@ import './characters/negotiation-scene.css';
 import { gameText } from '../../i18n/game';
 import type { OperatingCompanyState, Organization } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatUnit } from './format';
 
 export interface ContractRenewalDraft {
   enabled: boolean;
@@ -52,9 +52,9 @@ export function ContractPortfolioPanel({
       {gameText("Contracted demand is fulfilled before flexible workload when capacity is scarce. Renewal windows are calculated from each agreement's notice period.")}
     </p>
     <div className="pop-contract-summary">
-      <div><span>{gameText("Contracted demand")}</span><strong>{contractedMW.toFixed(1)} MW</strong></div>
-      <div><span>{gameText("Flexible workload")}</span><strong>{flexibleMW.toFixed(1)} MW</strong></div>
-      <div><span>{gameText("Delivered this quarter")}</span><strong>{report.companies.find((item) => item.companyId === company.organizationId)?.operations.deliveredWorkloadMW.toFixed(1) ?? '0.0'} MW</strong></div>
+      <div><span>{gameText("Contracted demand")}</span><strong>{contractedMW.toFixed(1)} {formatUnit('MW')}</strong></div>
+      <div><span>{gameText("Flexible workload")}</span><strong>{flexibleMW.toFixed(1)} {formatUnit('MW')}</strong></div>
+      <div><span>{gameText("Delivered this quarter")}</span><strong>{report.companies.find((item) => item.companyId === company.organizationId)?.operations.deliveredWorkloadMW.toFixed(1) ?? '0.0'} {formatUnit('MW')}</strong></div>
     </div>
     <div className="pop-contract-list">
       {company.contracts.map((contract) => {
@@ -74,8 +74,8 @@ export function ContractPortfolioPanel({
             </div>
           </div>
           <div className="pop-contract-metrics">
-            <span><small>{gameText("Workload")}</small><strong>{contract.workloadMW.toFixed(1)} MW</strong></span>
-            <span><small>{gameText("Delivered")}</small><strong>{deliveredMW.toFixed(1)} MW</strong></span>
+            <span><small>{gameText("Workload")}</small><strong>{contract.workloadMW.toFixed(1)} {formatUnit('MW')}</strong></span>
+            <span><small>{gameText("Delivered")}</small><strong>{deliveredMW.toFixed(1)} {formatUnit('MW')}</strong></span>
             <span><small>{gameText("Price / MW-quarter")}</small><strong>{formatMoney(contract.priceCentsPerMWQuarter)}</strong></span>
             <span><small>{gameText("Term end")}</small><strong>{contract.termEndQuarter === undefined ? gameText('Rolling') : formatQuarter(contract.termEndQuarter)}</strong></span>
           </div>
@@ -88,7 +88,7 @@ export function ContractPortfolioPanel({
               {contract.customerId==='asterion-ai'&&<div className="pop-negotiation-brief"><div className="pop-negotiation-portrait"><SceneArt id="daniel-crow"/></div><div><strong>{gameText("Daniel Crow")}</strong><small>Asterion AI · {gameText("Procurement director")}</small><p>{gameText("Reliable compute at competitive terms.")}</p><small>{gameText("The customer may accept, counter, or reject the offer. A competing provider may win the renewal.")}</small></div></div>}
               {counter && counter.expiresQuarter === report.quarter && <div className="pop-contract">
                 <strong>{gameText("Binding customer counteroffer")}</strong>
-                <div className="pop-contract-metrics"><span><small>{gameText("Customer counterprice")}</small><strong>{formatMoney(counter.priceCentsPerMWQuarter)}</strong></span><span><small>{gameText("Workload")}</small><strong>{counter.workloadMW.toFixed(1)} MW</strong></span><span><small>{gameText("New term")}</small><strong>{counter.termQuarters} {gameText("quarters")}</strong></span><span><small>{gameText("Expires after")}</small><strong>{formatQuarter(counter.expiresQuarter)}</strong></span></div>
+                <div className="pop-contract-metrics"><span><small>{gameText("Customer counterprice")}</small><strong>{formatMoney(counter.priceCentsPerMWQuarter)}</strong></span><span><small>{gameText("Workload")}</small><strong>{counter.workloadMW.toFixed(1)} {formatUnit('MW')}</strong></span><span><small>{gameText("New term")}</small><strong>{counter.termQuarters} {gameText("quarters")}</strong></span><span><small>{gameText("Expires after")}</small><strong>{formatQuarter(counter.expiresQuarter)}</strong></span></div>
                 <p className="pop-muted">{gameText("Accept exact terms this quarter or negotiate a new proposal. An unused offer expires.")}</p>
                 <button type="button" className="pop-secondary-button" onClick={() => onDraftChange(contract.id, { enabled: true, acceptCounteroffer: true, priceDollars: String(counter.priceCentsPerMWQuarter / 100), workloadMW: String(counter.workloadMW), termQuarters: String(counter.termQuarters) })}>{gameText(draft.acceptCounteroffer ? "Counteroffer selected" : "Accept counteroffer")}</button>
                 {draft.acceptCounteroffer && <button type="button" className="pop-quiet-button" onClick={() => onDraftChange(contract.id, { ...draft, acceptCounteroffer: false })}>{gameText("Negotiate different terms")}</button>}

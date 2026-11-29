@@ -4,7 +4,7 @@ import type { GameState } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
 import { acquisitionOptions, velaControl, VELA_ID, type AcquisitionAction } from '../systems/acquisitions';
 import { gameText } from '../../i18n/game';
-import { formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMoney, formatPercent, formatQuarter, formatUnit } from './format';
 const labels:Record<AcquisitionAction,string>={'friendly-control':'Negotiate controlling stake','minority-block':'Acquire minority block','contested-tender':'Launch premium tender','dispose-block':'Dispose of share block'};
 const tenderLabels:Record<TenderAction,string>={'base-bid':'Submit reference bid','premium-bid':'Submit premium bid','accept-counter':'Accept binding counteroffer','withdraw':'Withdraw from tender'};
 export function AcquisitionMarketPanel({state,report,onExecute,onTender}:{state:GameState;report:QuarterReport;onExecute:(q:number,a:AcquisitionAction)=>void;onTender:(q:number,a:TenderAction)=>void}){
@@ -29,7 +29,7 @@ export function AcquisitionMarketPanel({state,report,onExecute,onTender}:{state:
       <div><small>{gameText('Company cash')}</small><strong>{formatMoney(org.cashCents)}</strong></div>
       <div><small>{gameText('Quarterly revenue estimate')}</small><strong>{formatMoney(operations?.revenueCents??0)}</strong></div>
       <div><small>{gameText('Operating cash contribution')}</small><strong>{formatMoney(operations?.operatingCashContributionCents??0)}</strong></div>
-      <div><small>{gameText('Grid allocation')}</small><strong>{company.capacity.gridAllocationMW} MW</strong></div>
+      <div><small>{gameText('Grid allocation')}</small><strong>{company.capacity.gridAllocationMW} {formatUnit('MW')}</strong></div>
     </div>
     <p>{gameText('Buying shares transfers cash to the selling shareholder, not to the acquired company. Its operating cash remains legally separate.')}</p>
     <div className="pop-identity-goal"><small>{gameText('Indicative equity valuation')}</small><strong>{formatMoney(valuation(state))}</strong><small>{gameText('Eight quarterly operating contributions plus cash less debt; indicative range, not a market quote.')}</small></div>

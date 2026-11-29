@@ -12,7 +12,7 @@ import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quar
 import { validateCommands } from '../engine/advanceQuarter';
 import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
-import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm } from './format';
+import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm, formatUnit } from './format';
 
 export function DilemmaPanel({ state, pulse, onChoose }: {
   state: GameState; pulse: QuarterPulse; onChoose: (eventId: string, choiceId: string) => void;
@@ -26,7 +26,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     <NegotiationScene art={dilemmaArt[event.family]} kicker={gameText('WORLD DILEMMA')} title={gameText(event.title)} description={gameText(event.description)} context={formatQuarter(state.quarter)}/>
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
-    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(EXCLUSIVE_PACKAGES[offer.packageId].priorityMW)} · {gameText('New term')}: {formatTerm(EXCLUSIVE_PACKAGES[offer.packageId].term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
+    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(EXCLUSIVE_PACKAGES[offer.packageId].priorityMW)} · {gameText('New term')}: {formatTerm(EXCLUSIVE_PACKAGES[offer.packageId].term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
     <div className="pop-dilemma-choices">
       {event.choices.map((choice) => {
         const response = { eventId: event.id, choiceId: choice.id };
@@ -49,7 +49,7 @@ export function EventChronicle({ state }: { state: GameState }) {
   const entries = [
     ...(state.dilemmaHistory ?? []).map((entry) => {
       const copy = dilemmaDescription(entry);
-      return { category: 'dilemma' as const, art:dilemmaArt[entry.family], id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / MW-quarter' : ''), cost: entry.costCents };
+      return { category: 'dilemma' as const, art:dilemmaArt[entry.family], id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / ' + formatUnit('MW-quarter') : ''), cost: entry.costCents };
     }),
     ...state.equipmentOrders.filter((order) => order.disruption && order.disruption.response !== 'pending').map((order) => ({
       category:'supply' as const, art:'event-equipment-shortage' as const, id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,

@@ -15,6 +15,11 @@ describe('F8A dynamic localization',()=>{
   expect(quantity(6,'MW-eq','ru')).toBe('6 МВт-экв.');
   expect(quantity(0.5,'pp','ru',2)).toBe('0,50 п.п.');
   expect(quantity(4,'MWh','ru')).toBe('4 МВт·ч');
+  expect(quantity(1,'MW-quarter','ru')).toBe('1 МВт·квартал');
+  expect(quantity(25,'bps','ru')).toBe('25 б.п.');
+  expect(quantity(2,'qtr','ru')).toBe('2 кв.');
+  expect(quantity(25,'bps','en')).toBe('25 bps');
+  expect(quantity(2,'qtr','en')).toBe('2 qtr');
  });
  it('interpolates localized values and maintains Russian plural forms',()=>{
   expect(formatGameTemplate('project.capacity','ru',{installed:quantity(2,'MW','ru'),operational:quantity(1.5,'MW','ru')})).toBe('+2 МВт установленной мощности · +1,5 МВт операционного предела');

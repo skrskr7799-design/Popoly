@@ -7,7 +7,7 @@ import type { GameState } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatUnit } from './format';
 
 const OPENING_QUARTERS = 8;
 
@@ -120,7 +120,7 @@ export function CommandCenterBriefing({
               <span className="pop-pill pop-pill-warn">{gameText(opportunity.quartersUntilExpiry === 0 ? 'Last quarter to negotiate' : 'Renewal window')}</span></div>
             <div className="pop-contract-metrics">
               <span><small>{gameText('Term end')}</small><strong>{formatQuarter(opportunity.expiresQuarter)}</strong></span>
-              <span><small>{gameText('Workload')}</small><strong>{opportunity.workloadMW.toFixed(1)} MW</strong></span>
+              <span><small>{gameText('Workload')}</small><strong>{opportunity.workloadMW.toFixed(1)} {formatUnit('MW')}</strong></span>
               <span><small>{gameText('Nominal quarterly contract value')}</small><strong>{formatMoney(opportunity.nominalQuarterlyRevenueCents)}</strong></span>
             </div>
             <p className="pop-muted">{gameText('At full delivery before service credits; not a revenue forecast.')}</p>
