@@ -35,7 +35,7 @@ function policyOutcome(p:PolicySubmission,e:PolicyEvidence){
 export function executePolicy(s:GameState,q:number,action:PolicyAction):PolicyResult{
  const t=s.politicalInfluence,payer=org(s,s.holding.organizationId),provider=org(s,POLICY_PROVIDER);
  if(!t||t.submission||t.resolution||q!==s.quarter||q!==t.openedQuarter||!payer||!provider||!['public-brief','independent-study','abstain'].includes(action))return fail('policy.unavailable','The policy consultation response is unavailable or stale.');
- if(action!=='abstain'&&(!hasVotingControl(s)||(node(s)?.status??'liquidated')==='liquidated'))return fail('policy.authority','Policy representation requires a controlled operating subsidiary.');
+ if(action!=='abstain'&&(!hasVotingControl(s)||!node(s)||(node(s)?.status??'operating')!=='operating'))return fail('policy.authority','Policy representation requires a controlled operating subsidiary.');
  const p=submission(s,action);
  if(payer.cashCents<p.costCents||!Number.isSafeInteger(provider.cashCents+p.costCents))return fail('policy.cash','Meridian cannot fund the independent policy study.');
  const next=structuredClone(s);
