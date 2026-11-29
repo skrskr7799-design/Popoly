@@ -60,7 +60,7 @@ export function EventChronicle({ state }: { state: GameState }) {
   const entries = [
     ...(state.dilemmaHistory ?? []).map((entry) => {
       const copy = dilemmaDescription(entry);
-      return { category: 'dilemma' as const, art:dilemmaArt[entry.family], id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.outage ? ' · ' + gameText('Actual repair duration') + ': ' + entry.outage.weeks + ' ' + gameText('weeks') : '') + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / ' + formatUnit('MW-quarter') : ''), cost: entry.costCents };
+      return { category: 'dilemma' as const, art:dilemmaArt[entry.family], id: entry.eventId, quarter: entry.quarter, title: copy.title, detail: gameText(copy.label) + ' · ' + gameText(copy.detail) + (entry.outage ? ' · ' + gameText('Actual repair duration') + ': ' + entry.outage.weeks + ' ' + gameText('weeks') : '') + (entry.exclusiveDecision ? ' · ' + gameText('Negotiation result: ' + entry.exclusiveDecision.outcome) + ' · ' + formatMoney(entry.exclusiveDecision.priceCents) + ' / ' + formatUnit('MW-quarter') : '') + (entry.exclusiveDecision?.redirectedMW!==undefined ? ' · ' + gameText('Flexible workload transferred to Kestrel') + ': ' + formatMW(entry.exclusiveDecision.redirectedMW,2) : ''), cost: entry.costCents };
     }),
     ...state.equipmentOrders.filter((order) => order.disruption && order.disruption.response !== 'pending').map((order) => ({
       category:'supply' as const, art:'event-equipment-shortage' as const, id: 'supply:' + order.id, quarter: order.disruption!.announcedQuarter,
