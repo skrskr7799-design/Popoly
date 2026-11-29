@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import type { CreditorWorkoutProposal } from '../systems/creditorWorkout';
 import type { AdministrationTrigger } from '../systems/administration';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatUnit } from './format';
 
 export function CreditorWorkoutPanel({ state, onPropose, onFileAdministration }: {
   state: GameState;
@@ -45,10 +45,10 @@ export function CreditorWorkoutPanel({ state, onPropose, onFileAdministration }:
         <span className="pop-pill">{formatMoney(workout.acceptedClaimsCents, true)} / {formatMoney(workout.totalClaimsCents, true)} {gameText('accepted')}</span>
       </div>
       <div className="pop-debt-metrics">
-        <span><small>{gameText("Standstill")}</small><strong>{workout.terms.standstillQuarters} qtr</strong></span>
-        <span><small>{gameText("Rate reduction")}</small><strong>{workout.terms.interestReductionBps} bps</strong></span>
-        <span><small>{gameText("Debt haircut")}</small><strong>{workout.terms.principalWriteDownBps} bps</strong></span>
-        <span><small>{gameText("Debt → equity")}</small><strong>{workout.terms.debtToEquityConversionBps} bps</strong></span>
+        <span><small>{gameText("Standstill")}</small><strong>{workout.terms.standstillQuarters} {formatUnit('qtr')}</strong></span>
+        <span><small>{gameText("Rate reduction")}</small><strong>{workout.terms.interestReductionBps} {formatUnit('bps')}</strong></span>
+        <span><small>{gameText("Debt haircut")}</small><strong>{workout.terms.principalWriteDownBps} {formatUnit('bps')}</strong></span>
+        <span><small>{gameText("Debt → equity")}</small><strong>{workout.terms.debtToEquityConversionBps} {formatUnit('bps')}</strong></span>
         <span><small>{gameText("Review deadline")}</small><strong>{formatQuarter(Math.max(...workout.milestones.map((item) => item.dueQuarter)))}</strong></span>
       </div>
       {workout.debtConvertedCents !== undefined && <p className="pop-muted">{formatMoney(workout.debtConvertedCents, true)} {gameText('converted into')} {workout.newSharesIssued?.toLocaleString()} {gameText('new voting shares at a pre-money valuation of')} {formatMoney(workout.terms.equityPreMoneyValuationCents ?? 0, true)}.</p>}
@@ -56,7 +56,7 @@ export function CreditorWorkoutPanel({ state, onPropose, onFileAdministration }:
         <span>{vote.creditorId.replace('trade:', '').replaceAll('-', ' ')} · {formatMoney(vote.claimCents, true)}</span>
         <strong>{gameText(vote.vote)}</strong><small>{gameText(vote.reason)}</small>
         {vote.counterTerms && <>
-          <small>{gameText('Counter')}: {vote.counterTerms.principalWriteDownBps} bps {gameText('unsecured haircut')} · {vote.counterTerms.tradePayableWriteDownBps ?? 0} bps {gameText('trade write-down')} · {vote.counterTerms.debtToEquityConversionBps ?? 0} bps {gameText('conversion')} · {vote.counterTerms.standstillQuarters} {gameText('quarter standstill')}</small>
+          <small>{gameText('Counter')}: {vote.counterTerms.principalWriteDownBps} {formatUnit('bps')} {gameText('unsecured haircut')} · {vote.counterTerms.tradePayableWriteDownBps ?? 0} {formatUnit('bps')} {gameText('trade write-down')} · {vote.counterTerms.debtToEquityConversionBps ?? 0} {formatUnit('bps')} {gameText('conversion')} · {vote.counterTerms.standstillQuarters} {gameText('quarter standstill')}</small>
           <button type="button" className="pop-secondary-button" onClick={() => setDraft((current) => ({
             ...current,
             standstill: String(vote.counterTerms!.standstillQuarters),
