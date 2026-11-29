@@ -83,3 +83,15 @@ jobs:
           test -s /tmp/popoly.html
           grep -q '<div id="root"></div>' /tmp/popoly.html
           grep -q '/assets/.*\.js' /tmp/popoly.html
+
+      - name: Audit locked npm dependencies
+        run: |
+          mkdir -p audit-results
+          npm audit --audit-level=high --json > audit-results/npm-audit.json
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: audit-results/npm-audit.json
+          if-no-files-found: ignore
