@@ -57,7 +57,7 @@ export function RegionalCommandMap({ market, company, selectedNode, onSelect }: 
     <g className="pop-map-readout" transform="translate(450 18)">
       <rect width="150" height="49" rx="7" fill="#0a1720" fillOpacity=".88" stroke="#527e7e" strokeOpacity=".35"/>
       <text x="12" y="17">{gameText("NODEWORKS LIMIT")}</text><text className="pop-map-number" x="12" y="37">{capacity.toFixed(0)} MW</text>
-      <text x="88" y="36" className="pop-map-subnumber">{Math.round(reliability*100)}% REL.</text>
+      <text x="88" y="36" className="pop-map-subnumber">{Math.round(reliability*100)}{gameText("% REL.")}</text>
     </g>
   </svg>;
 }
