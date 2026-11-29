@@ -28,6 +28,8 @@ jobs:
         run: git diff --exit-code -- package.json package-lock.json
       - name: Verify Popoly art pack
         run: node scripts/verify-popoly-art.mjs --require-pack
+      - name: Verify editorial art pack
+        run: node scripts/verify-editorial-art.mjs
       - name: Lint
         run: npm run lint
       - name: TypeScript and production build
@@ -52,7 +54,7 @@ jobs:
       - name: Install WebKit
         run: npx playwright install --with-deps webkit
       - name: WebKit responsive acceptance
-        run: POPOLY_BROWSER=webkit npx playwright test browser/f7-polish.browser.mjs --config=playwright.config.mjs --output=test-results-webkit
+        run: POPOLY_BROWSER=webkit npx playwright test browser/f7-polish.browser.mjs browser/f8a-localization.browser.mjs --config=playwright.config.mjs --output=test-results-webkit
       - name: Upload F7 visual acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,6 +69,15 @@ jobs:
             test-results/**/f7f-*.png
             test-results/**/f7g-*.png
             test-results-webkit/**/f7g-*.png
+          if-no-files-found: warn
+      - name: Upload editorial visual acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f8a-editorial-acceptance
+          path: |
+            test-results/**/f8a-news-*.png
+            test-results-webkit/**/f8a-news-*.png
           if-no-files-found: warn
       - name: Upload browser diagnostics
         if: failure()

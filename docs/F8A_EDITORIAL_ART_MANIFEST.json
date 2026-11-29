@@ -1,0 +1,656 @@
+{
+  "version": 1,
+  "source": "Four approved concept sheets; native resolution crops, not full-size masters",
+  "count": 72,
+  "totalBytes": 1446646,
+  "images": [
+    {
+      "file": "news-substation-a.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 22380,
+      "sha256": "ac8402ea502a126b03986723bf1f6d1251067419baa1d73648418dab85c8ba5d",
+      "subject": "substation",
+      "variant": "a"
+    },
+    {
+      "file": "news-substation-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 28774,
+      "sha256": "748f866505ee3164548acab61ed6fd948b64566042579340c33840cd14aa6b8b",
+      "subject": "substation",
+      "variant": "b"
+    },
+    {
+      "file": "news-substation-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 27224,
+      "sha256": "3ced92f0f41df5f75c59fbd8d4177e8adfa5ef81d5a40889c67a3ed493348cfb",
+      "subject": "substation",
+      "variant": "c"
+    },
+    {
+      "file": "news-substation-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 17282,
+      "sha256": "f971e525689377857af19f870ea20f495420bf1859354b0f7a0edfac1a438e2d",
+      "subject": "substation",
+      "variant": "d"
+    },
+    {
+      "file": "news-grid-operations-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 19432,
+      "sha256": "7251ccd520d00fb5e20b99926c34aa4f5917eeefa918f68d02b8aa3c21d9455e",
+      "subject": "grid-operations",
+      "variant": "a"
+    },
+    {
+      "file": "news-grid-operations-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 23178,
+      "sha256": "9302bf4a84b96530db35ea093505cbf2743ee29156f7ae7276a65b28a79a9e8a",
+      "subject": "grid-operations",
+      "variant": "b"
+    },
+    {
+      "file": "news-grid-operations-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 20978,
+      "sha256": "16912bb7c7a4579e4fa2e1ce89da6ae69a42883265f83425f9447a145035e17a",
+      "subject": "grid-operations",
+      "variant": "c"
+    },
+    {
+      "file": "news-grid-operations-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 15284,
+      "sha256": "cfdce07a5e79e64427d5223572490fe7b7c6062f98011d08fd636901b4e5d59c",
+      "subject": "grid-operations",
+      "variant": "d"
+    },
+    {
+      "file": "news-energy-pricing-a.webp",
+      "width": 384,
+      "height": 216,
+      "bytes": 21174,
+      "sha256": "dee6ad259b1859afc2d6934fc3c668bfcfc9b18703a097ab808a490ec2c047eb",
+      "subject": "energy-pricing",
+      "variant": "a"
+    },
+    {
+      "file": "news-energy-pricing-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 25470,
+      "sha256": "9f437cbcefffdbda1863004f824f38abc8a5620f708e20a2314af683c106e54d",
+      "subject": "energy-pricing",
+      "variant": "b"
+    },
+    {
+      "file": "news-energy-pricing-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 22446,
+      "sha256": "e519501d198a81e295dd8144b8a8b128155c14225fad479f5a558ded01c44d5e",
+      "subject": "energy-pricing",
+      "variant": "c"
+    },
+    {
+      "file": "news-energy-pricing-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 14616,
+      "sha256": "684a6963cb9a6c86694009d36ec89a4614efd451e1beb9036994d431aad7832e",
+      "subject": "energy-pricing",
+      "variant": "d"
+    },
+    {
+      "file": "news-logistics-delay-a.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 22104,
+      "sha256": "7a282cf96d260c5864713183969cf82a5ba493566e4140713d2d9e5881effb8a",
+      "subject": "logistics-delay",
+      "variant": "a"
+    },
+    {
+      "file": "news-logistics-delay-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 24556,
+      "sha256": "c4f23b9c8a90a60095fbade1d125febf2334fc37b69ad1331a63e6409b864b65",
+      "subject": "logistics-delay",
+      "variant": "b"
+    },
+    {
+      "file": "news-logistics-delay-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 20262,
+      "sha256": "8aac78dfab64672187fc7a5599a7749502cf86dbbee2ff157f1a4a0ecab33769",
+      "subject": "logistics-delay",
+      "variant": "c"
+    },
+    {
+      "file": "news-logistics-delay-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 20096,
+      "sha256": "969c87aa0ac5718de50b8e506d89862153a46e68c5b07c00b59b8ea0454d59f3",
+      "subject": "logistics-delay",
+      "variant": "d"
+    },
+    {
+      "file": "news-silicon-vein-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 17342,
+      "sha256": "6df86a6c6467774fd425139de9ef9ff34e54ecfdd139270b7f5413a02788aa70",
+      "subject": "silicon-vein",
+      "variant": "a"
+    },
+    {
+      "file": "news-silicon-vein-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 18740,
+      "sha256": "01bdfe6e7611be118f60ed6b7d05fedb2e3ae421cefd0334b4f7171f0bfe7c29",
+      "subject": "silicon-vein",
+      "variant": "b"
+    },
+    {
+      "file": "news-silicon-vein-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 15898,
+      "sha256": "1578acd5472b1a1ad1e1a02898178bacf658dac10079c7954f6864abc4f4b460",
+      "subject": "silicon-vein",
+      "variant": "c"
+    },
+    {
+      "file": "news-silicon-vein-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 14052,
+      "sha256": "cdd409d345ea527a30ab919d8d7e200dada5c5f4c1aa2d0dc003fe104c337e34",
+      "subject": "silicon-vein",
+      "variant": "d"
+    },
+    {
+      "file": "news-factory-expansion-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 26560,
+      "sha256": "6c08e629cfa0230f518c22afbfa422278b62752d70d26709451ceaa91af89ec4",
+      "subject": "factory-expansion",
+      "variant": "a"
+    },
+    {
+      "file": "news-factory-expansion-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 29280,
+      "sha256": "e21c2c69433597149e81ce61899398d2055a860810a51948c7416e2f83d0eaf6",
+      "subject": "factory-expansion",
+      "variant": "b"
+    },
+    {
+      "file": "news-factory-expansion-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 28620,
+      "sha256": "0fbf061cb77d83e94ab7ec98e268dc095bcaf104bb7d87da546bb027f1e21fc9",
+      "subject": "factory-expansion",
+      "variant": "c"
+    },
+    {
+      "file": "news-factory-expansion-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 25014,
+      "sha256": "c8a99deaf6e0eb9e68668feaa04d742b23e0564bf8afd57c6012161bb9af5d31",
+      "subject": "factory-expansion",
+      "variant": "d"
+    },
+    {
+      "file": "news-kestrel-construction-a.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 22814,
+      "sha256": "203521f786f3721207752f394987d64e81e34ad2817de3004aaa382b7628c3e0",
+      "subject": "kestrel-construction",
+      "variant": "a"
+    },
+    {
+      "file": "news-kestrel-construction-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 25312,
+      "sha256": "7142b096a8cc6c7f141f342a5068f18c2efc64fbb08b577fdb546ee9ddad9ae4",
+      "subject": "kestrel-construction",
+      "variant": "b"
+    },
+    {
+      "file": "news-kestrel-construction-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 24480,
+      "sha256": "dc7bea57d142814dd4489c1674f9085ac2ef498a0b6751cc9d90657791ccd9c1",
+      "subject": "kestrel-construction",
+      "variant": "c"
+    },
+    {
+      "file": "news-kestrel-construction-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 19876,
+      "sha256": "49defca27c443a98e7c62409946db3fed6d839c7817b9426686c8b59409f58f1",
+      "subject": "kestrel-construction",
+      "variant": "d"
+    },
+    {
+      "file": "news-kestrel-capacity-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 20892,
+      "sha256": "f0eff9ab843c9e8d2a17977c796a31ef22324dd4ab03c012429da601a7f4b9be",
+      "subject": "kestrel-capacity",
+      "variant": "a"
+    },
+    {
+      "file": "news-kestrel-capacity-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 25524,
+      "sha256": "98ca674255505e33f20da9928b03b432ec2445b97a33d5eeb7c88f4d8ff4410f",
+      "subject": "kestrel-capacity",
+      "variant": "b"
+    },
+    {
+      "file": "news-kestrel-capacity-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 19418,
+      "sha256": "bcc3cad314b781f7b1da2885c43ba3ec04db3fc240b02ac50ed9e6db6dacd023",
+      "subject": "kestrel-capacity",
+      "variant": "c"
+    },
+    {
+      "file": "news-kestrel-capacity-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 16890,
+      "sha256": "d55b6631a8cdda62d8322ad570ef4a7e74d668907b27a2d33ee0cc4355addbd9",
+      "subject": "kestrel-capacity",
+      "variant": "d"
+    },
+    {
+      "file": "news-asterion-demand-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 27502,
+      "sha256": "51a52a694916bc6450d6898a78adfe0f83e3665b900fb910b639edc33a1dfc72",
+      "subject": "asterion-demand",
+      "variant": "a"
+    },
+    {
+      "file": "news-asterion-demand-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 28208,
+      "sha256": "e353b33f4b66096f811215921c6f343cd140256e9499554893e84e66b313acde",
+      "subject": "asterion-demand",
+      "variant": "b"
+    },
+    {
+      "file": "news-asterion-demand-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 25216,
+      "sha256": "1d927fc76c79c926e6002b82d7b3f0ed8bbb29ecb86c7f751e7d869014d589e3",
+      "subject": "asterion-demand",
+      "variant": "c"
+    },
+    {
+      "file": "news-asterion-demand-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 23198,
+      "sha256": "bcd8defae589dcf50bb761997f1408231ecc2c7973fac8e43b9633b89cc0f758",
+      "subject": "asterion-demand",
+      "variant": "d"
+    },
+    {
+      "file": "news-commercial-terms-a.webp",
+      "width": 320,
+      "height": 180,
+      "bytes": 11988,
+      "sha256": "5b92c0c97292e9c1f9abe8eb5bef41d45d942abf71343190f5e14954e4ccc79c",
+      "subject": "commercial-terms",
+      "variant": "a"
+    },
+    {
+      "file": "news-commercial-terms-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 15328,
+      "sha256": "f6e6bf64dc99e12046368466761647b1826adcfa02e1bed341066ff88a29d302",
+      "subject": "commercial-terms",
+      "variant": "b"
+    },
+    {
+      "file": "news-commercial-terms-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 12824,
+      "sha256": "de73142822d10e84ba64d8be707615843691f5558e6d308830d18ccac4b87503",
+      "subject": "commercial-terms",
+      "variant": "c"
+    },
+    {
+      "file": "news-commercial-terms-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 9624,
+      "sha256": "eb26e382e8d2d1b8e33be2ad491e746e6536018d87713a7fe1fc854ef60f5800",
+      "subject": "commercial-terms",
+      "variant": "d"
+    },
+    {
+      "file": "news-contract-allocation-a.webp",
+      "width": 320,
+      "height": 180,
+      "bytes": 15088,
+      "sha256": "ce3a9f1cfe1e6715a0b21ca778e8608afe3a3312594a9efad8f8c739a43e74e2",
+      "subject": "contract-allocation",
+      "variant": "a"
+    },
+    {
+      "file": "news-contract-allocation-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 25254,
+      "sha256": "fd53d6ca60f7e6bb97617ed8ac5242c2a8a5da9f2fc5f8b22a7b5505a0c6fdd6",
+      "subject": "contract-allocation",
+      "variant": "b"
+    },
+    {
+      "file": "news-contract-allocation-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 19224,
+      "sha256": "5c5b4f5a9abf1e28d4e6787c34b769f1d0fba1341b28c49ed70d144df8528f7b",
+      "subject": "contract-allocation",
+      "variant": "c"
+    },
+    {
+      "file": "news-contract-allocation-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 14594,
+      "sha256": "a8fa01caadfdcbad8cdf9c560e96c5e022f1d280369e81d35a840d90c1a95a12",
+      "subject": "contract-allocation",
+      "variant": "d"
+    },
+    {
+      "file": "news-infrastructure-authority-a.webp",
+      "width": 320,
+      "height": 180,
+      "bytes": 19242,
+      "sha256": "255dcd60810b1d57468bd8be04ceb3364d6d0417a28faff29d9e116290e68bcf",
+      "subject": "infrastructure-authority",
+      "variant": "a"
+    },
+    {
+      "file": "news-infrastructure-authority-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 27690,
+      "sha256": "57d4bb0f378ad71cd36f7dd1753d32b93954d400e57768ac77951dca361dff8f",
+      "subject": "infrastructure-authority",
+      "variant": "b"
+    },
+    {
+      "file": "news-infrastructure-authority-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 26544,
+      "sha256": "9ff8cc9928775199969ea1944d0d9de04f7be065dca9141daac49010b49579ad",
+      "subject": "infrastructure-authority",
+      "variant": "c"
+    },
+    {
+      "file": "news-infrastructure-authority-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 22908,
+      "sha256": "8aa2de3d5c64e4f6e3768f3f58b6bc0dc800be19ee986c7c8f6a2d8404c28e7d",
+      "subject": "infrastructure-authority",
+      "variant": "d"
+    },
+    {
+      "file": "news-assurance-review-a.webp",
+      "width": 304,
+      "height": 171,
+      "bytes": 8304,
+      "sha256": "5f01f476085d32915532816bd45a4c690ce5c793301a43aa8ae06ba124b07b73",
+      "subject": "assurance-review",
+      "variant": "a"
+    },
+    {
+      "file": "news-assurance-review-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 14600,
+      "sha256": "39872b37611a0113ff4f79c7b00f5f7c2ce6f64664b48528cfdae399d6b21b74",
+      "subject": "assurance-review",
+      "variant": "b"
+    },
+    {
+      "file": "news-assurance-review-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 12852,
+      "sha256": "a8ba0fe3e57eba0826fda8f02c1a39ca9b8e09a5273e3667d1cb5a16b8850162",
+      "subject": "assurance-review",
+      "variant": "c"
+    },
+    {
+      "file": "news-assurance-review-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 8342,
+      "sha256": "f1e84a0086c3358880cfeb38ebe3eb5295f265acf7ff17ccf52ff34c9b3067e7",
+      "subject": "assurance-review",
+      "variant": "d"
+    },
+    {
+      "file": "news-service-credits-a.webp",
+      "width": 304,
+      "height": 171,
+      "bytes": 14060,
+      "sha256": "b00c4696b93ce8a1884a8d30c32fdf6354ae3c8c519bf06ece1c345dffcc5f22",
+      "subject": "service-credits",
+      "variant": "a"
+    },
+    {
+      "file": "news-service-credits-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 22132,
+      "sha256": "19bbe3cc7bec5d95b27778e323d31035baff66fd7f42afb76a73be794c849541",
+      "subject": "service-credits",
+      "variant": "b"
+    },
+    {
+      "file": "news-service-credits-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 21252,
+      "sha256": "750ae8a9bac4478c129d6733cd505c6eceafad28df73de48861a11de4f0c85ef",
+      "subject": "service-credits",
+      "variant": "c"
+    },
+    {
+      "file": "news-service-credits-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 18828,
+      "sha256": "314a46031bfa7afcd63c815cdadcd15342427bbd852c77c132f8cf86b88d29cc",
+      "subject": "service-credits",
+      "variant": "d"
+    },
+    {
+      "file": "news-cyber-disruption-a.webp",
+      "width": 304,
+      "height": 171,
+      "bytes": 11724,
+      "sha256": "6b76292ce7d4529cddd5e0b3f1df858a70fc396df7e7184a6f90ec5dc3425f07",
+      "subject": "cyber-disruption",
+      "variant": "a"
+    },
+    {
+      "file": "news-cyber-disruption-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 20098,
+      "sha256": "c283cfd3863492fa53cda5ca160e95ce954fa48768196cae925b0ea0192021fb",
+      "subject": "cyber-disruption",
+      "variant": "b"
+    },
+    {
+      "file": "news-cyber-disruption-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 19672,
+      "sha256": "85d180bfe8a3b0de477b9f5985cef8704fb4199fc58a4d23245f79ebd277a6a9",
+      "subject": "cyber-disruption",
+      "variant": "c"
+    },
+    {
+      "file": "news-cyber-disruption-d.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 12024,
+      "sha256": "00e43a83bb6ec3b694fbcd445adec8793f04f51b2244742ac2f9e57715455491",
+      "subject": "cyber-disruption",
+      "variant": "d"
+    },
+    {
+      "file": "news-financial-district-a.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 28180,
+      "sha256": "d94e11efb4cb5713d021b52ac7827866341c8fae38dd53c9536d6f994c190de3",
+      "subject": "financial-district",
+      "variant": "a"
+    },
+    {
+      "file": "news-financial-district-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 27612,
+      "sha256": "4669f678b54b46da472ae02c14c3209357ba6a0caa026a89f52ef0d9cc55606d",
+      "subject": "financial-district",
+      "variant": "b"
+    },
+    {
+      "file": "news-financial-district-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 28216,
+      "sha256": "f78fd147f4bb074800c49cc095d21c07dd4f8b9188203f2842857ac986775c86",
+      "subject": "financial-district",
+      "variant": "c"
+    },
+    {
+      "file": "news-financial-district-d.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 26754,
+      "sha256": "087e21e65c533803af7d2e2e1354657bdaad678bb19077f52a108466317ba6d1",
+      "subject": "financial-district",
+      "variant": "d"
+    },
+    {
+      "file": "news-quanta-pilot-a.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 15120,
+      "sha256": "8693abddb3e812e648281867015af68233612ecb6f2a7349048d5763682a7d42",
+      "subject": "quanta-pilot",
+      "variant": "a"
+    },
+    {
+      "file": "news-quanta-pilot-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 19850,
+      "sha256": "c75851ad9b35022016b8764af3b29803a610bba9d7f24621fe28d30fda9312ef",
+      "subject": "quanta-pilot",
+      "variant": "b"
+    },
+    {
+      "file": "news-quanta-pilot-c.webp",
+      "width": 352,
+      "height": 198,
+      "bytes": 14182,
+      "sha256": "d97abc494a1053b7fab020ea2ee92c14e1f1fc79ee8d79353d4cab0cd9414be1",
+      "subject": "quanta-pilot",
+      "variant": "c"
+    },
+    {
+      "file": "news-quanta-pilot-d.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 13854,
+      "sha256": "6ef761f48606c068afb482574efb4f6a8a1fa9f5e73e2348fb0f99f5654d9a82",
+      "subject": "quanta-pilot",
+      "variant": "d"
+    },
+    {
+      "file": "news-sovereign-meeting-a.webp",
+      "width": 400,
+      "height": 225,
+      "bytes": 18590,
+      "sha256": "6d961e599934008afe1d91d68dc62046cf6ef8c2d2e25f2fd37baf0cd8286a23",
+      "subject": "sovereign-meeting",
+      "variant": "a"
+    },
+    {
+      "file": "news-sovereign-meeting-b.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 17684,
+      "sha256": "6f687d927b3a8ef318d43fec3fb7b41dbc983fed8d379ad71a5697fa06cc8740",
+      "subject": "sovereign-meeting",
+      "variant": "b"
+    },
+    {
+      "file": "news-sovereign-meeting-c.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 17616,
+      "sha256": "71336d0fce377a43ee64c57629c46d7a7a1413b530a8a88913817a19554c7ca1",
+      "subject": "sovereign-meeting",
+      "variant": "c"
+    },
+    {
+      "file": "news-sovereign-meeting-d.webp",
+      "width": 368,
+      "height": 207,
+      "bytes": 14700,
+      "sha256": "d38af3767eb74e158c0deff0439b057555b490dec7abf755cde33869c4bf3afc",
+      "subject": "sovereign-meeting",
+      "variant": "d"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import {ArrowLeft,ArrowUpRight} from 'lucide-react';
 import {gameText,useGameLocale} from '../../../i18n/game';
 import {formatGameMessage} from '../../../i18n/gameMessages';
 import type {GameState} from '../../domain/types';
-import {SceneArt} from '../../art/SceneArt';
+import {EditorialArt} from '../../art/EditorialArt';
 import {projectNews,newsSources,type NewsItem,type NewsSource,type NewsCategory} from '../../news/projectNews';
 import {editorialIdentity,editorialTopics,editorialLayouts,editorialCopy as copy,editorialHeadlines,editorialQuarter} from '../../news/editorial';
 import './newsroom.css';
@@ -26,7 +26,7 @@ function Publication({item,subject,onBack}:{item:NewsItem;subject:string;onBack:
     <div className="news-kicker">{editorialTopics[item.category][locale]} <span>·</span> {editorialLayouts[item.layout][locale]}</div>
     <h2 ref={heading} tabIndex={-1}>{editorialHeadlines[item.templateId][locale]}</h2>
     <div className="news-byline">{editorialQuarter(item.publishedQuarter,locale)} <span>·</span> {copy[item.status][locale]}</div>
-    <figure><div className="news-cover"><SceneArt id={item.art} sizes="(max-width: 820px) 100vw, 960px"/></div><figcaption>{copy.context[locale]}</figcaption></figure>
+    <figure><div className="news-cover"><EditorialArt item={item} sizes="(max-width: 820px) 100vw, 960px"/></div><figcaption>{copy.context[locale]}</figcaption></figure>
     <div className="news-body"><div className="news-prose"><h3>{copy.body[locale]}</h3><p>{formatGameMessage(item.templateId,locale)}</p></div><aside className="news-facts"><h3>{copy.facts[locale]}</h3><dl>{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></aside></div>
    </div>
   </article>
@@ -64,7 +64,7 @@ export function Newsroom({state}:{state:GameState}){
    </div>
    <div className="news-result-count" aria-live="polite">{copy.count[locale]}: {news.length}</div>
    {news.length?<div className="pop-world-news-grid news-feed">{news.slice(0,limit).map(n=><article key={n.id} data-testid="world-news-entry" data-news-id={n.id} data-news-source={n.sourceId} data-outlet={n.sourceId}>
-    <Masthead source={n.sourceId}/><div className="pop-world-news-art"><SceneArt id={n.art} sizes="(max-width: 820px) 100vw, 600px"/></div>
+    <Masthead source={n.sourceId}/><div className="pop-world-news-art"><EditorialArt item={n} sizes="(max-width: 820px) 100vw, 600px"/></div>
     <div className="pop-world-news-copy"><small>{editorialTopics[n.category][locale]} · {editorialQuarter(n.publishedQuarter,locale)}</small><h3>{editorialHeadlines[n.templateId][locale]}</h3><p>{subject(n)} · {copy[itemStatus(n)][locale]}</p><button type="button" className="news-open" data-news-open={n.id} data-testid="news-open" onClick={()=>{returnFocus.current=n.id;setSelected(n.id);}}>{copy.read[locale]}<ArrowUpRight size={15}/></button></div>
    </article>)}</div>:<p role="status">{all.length?copy.empty[locale]:gameText('No published reports yet.')}</p>}
    {limit<news.length&&<button type="button" className="pop-secondary-button news-more" data-testid="news-load-more" onClick={()=>setLimit(v=>v+12)}>{gameText('Load more publications')}</button>}
