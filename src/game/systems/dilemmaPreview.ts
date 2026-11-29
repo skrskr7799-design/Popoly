@@ -1,0 +1,58 @@
+import type {GameState} from '../domain/types';
+import {buildQuarterReport} from './quarterReport';
+import {dilemmaOperatingState, premiumTerms, type Dilemma} from './dilemmas';
+import {allocateContractWorkload} from './economy';
+import {QUANTA_TERMS} from './quantaForge';
+import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
+
+export type DecisionPreview =
+ | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
+ | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number}
+ | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number}
+ | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number}
+ | {kind:'recovery'; quantity:number; deliveryQuarter:number}
+ | {kind:'equipment'; quantity:number; deliveryQuarter:number};
+
+export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):DecisionPreview|undefined{
+ const choice=event.choices.find(c=>c.id===choiceId);
+ const company=state.operatingCompanies.find(c=>c.organizationId==='nodeworks');
+ if(!choice||!company)return undefined;
+ if(event.family==='substation-outage'||event.family==='grid-inspection'){
+  const baseline=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations;
+  const projected=buildQuarterReport(dilemmaOperatingState(state,state,{eventId:event.id,choiceId})).companies.find(c=>c.companyId==='nodeworks')?.operations;
+  if(!baseline||!projected)return undefined;
+  const shortfall=company.contracts.filter(c=>c.flexibility==='contracted').reduce((sum,c)=>sum+Math.max(0,c.workloadMW-(projected.fulfilledContracts.find(f=>f.contractId===c.id)?.deliveredMW??0)),0);
+  return {kind:'operations',deliveredMW:projected.deliveredWorkloadMW,contributionDeltaCents:projected.operatingCashContributionCents-baseline.operatingCashContributionCents-choice.costCents,creditsCents:projected.serviceCreditCents,contractedShortfallMW:shortfall};
+ }
+ if(event.family==='sla-premium'||event.family==='sla-bargain'){
+  const contract=company.contracts.find(c=>c.id===event.targetId);
+  const report=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations;
+  if(!contract||!report)return undefined;
+  const deliveredMW=report.fulfilledContracts.find(c=>c.contractId===contract.id)?.deliveredMW??0;
+  // Show a static contractual sensitivity at current physical reliability, not a future forecast.
+  const reliability=company.capacity.reliability;
+  const proposed=choiceId==='decline'?contract:premiumTerms(contract,choice.effect);
+  const current=allocateContractWorkload([contract],deliveredMW,reliability)[0]!;
+  const next=allocateContractWorkload([proposed],deliveredMW,reliability)[0]!;
+  return {kind:'sla',deliveredMW,reliability,target:proposed.slaTargetReliability??0,grossCents:next.revenueCents+next.serviceCreditCents,creditsCents:next.serviceCreditCents,netDeltaCents:next.revenueCents-current.revenueCents};
+ }
+ const round=exclusiveRound(event.family);
+ if(round&&choiceId.startsWith('accept-')){
+  const offer=exclusiveOfferFor(state,round);
+  if(!offer)return undefined;
+  const terms=EXCLUSIVE_PACKAGES[offer.packageId];
+  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term};
+ }
+ if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
+  const terms=QUANTA_TERMS[choiceId];
+  return {kind:'technology',quantity:terms.quantity,riskPercent:terms.riskPercent,salvageQuantity:terms.quantity/2,recoveryCostCents:terms.recoveryCostCents,deliveryQuarter:event.quarter+2};
+ }
+ if(event.family==='quanta-recovery'){
+  const project=state.quantaProjects?.find(p=>p.id===event.targetId);
+  if(!project)return undefined;
+  const terms=QUANTA_TERMS[project.mode];
+  return {kind:'recovery',quantity:choiceId==='abandon'?0:choiceId==='salvage'?terms.quantity/2:terms.quantity,deliveryQuarter:project.deliveryQuarter+(choiceId==='rework'?1:0)};
+ }
+ if(event.family==='equipment-window'&&choiceId==='reserve')return {kind:'equipment',quantity:6,deliveryQuarter:event.quarter+2};
+ return undefined;
+}

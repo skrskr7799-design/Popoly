@@ -46,3 +46,13 @@
 @media(max-width:520px){.pop-cyber-feature .pop-world-incident-art{aspect-ratio:16/9}}
 
 .pop-world-news>.pop-world-filters{margin-top:12px}.pop-world-news>[data-testid=news-load-more]{margin-top:12px;min-height:40px}
+
+/* Decision evidence remains readable without replacing the F7 card design. */
+.pop-decision-preview{display:grid;gap:8px;margin:12px 0;padding:12px;background:#101820;border:1px solid var(--pop-steel);border-radius:4px;min-width:0}
+.pop-decision-preview>strong{font-size:12px;color:var(--pop-gold-light)}
+.pop-decision-preview dl{margin:0;display:grid;gap:6px}
+.pop-decision-preview dl>div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:1px solid #34485b80;padding-bottom:5px}
+.pop-decision-preview dt{font-size:11px;color:var(--pop-color-text-soft);min-width:0;overflow-wrap:anywhere}
+.pop-decision-preview dd{margin:0;text-align:right;color:var(--pop-platinum);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pop-decision-preview>small{font-size:10px;line-height:1.5;color:var(--pop-color-text-soft)}
+@media(max-width:380px){.pop-decision-preview dl>div{display:grid;gap:3px}.pop-decision-preview dd{text-align:left}}
