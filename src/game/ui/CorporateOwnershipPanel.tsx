@@ -1,3 +1,4 @@
+import './corporation/ownership-register.css';
 import { activistPosition, HALDEN_ID } from '../systems/activistInvestors';
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
@@ -22,14 +23,14 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
   const selected=options.find(o=>o.action===choice);
   const owners=state.ownership.filter(s=>s.companyId===own.organizationId&&s.shares>0);
   const name=(id:string)=>state.organizations.find(o=>o.id===id)?.name??id;
-  return <section className="pop-panel pop-identity" id="corporate-ownership" data-testid="corporate-ownership">
+  return <section className="pop-panel pop-identity pop-ownership-register" id="corporate-ownership" data-testid="corporate-ownership">
     <span className="pop-eyebrow">{gameText('OWNERSHIP & GOVERNANCE')}</span>
     <h3>{gameText('Shareholder register')}</h3>
     <p>{gameText(hasVotingControl(state)?'Meridian retains voting control.':'Meridian no longer has voting control.')}</p>
-    <div className="pop-ownership-bar" aria-label={gameText('Shareholder register')}>
-      {owners.map((s,i)=><div key={s.ownerId} style={{width:s.shares/own.issuedShares*100+'%',background:['#79b7a7','#657fac','#a99570','#8f7baa'][i%4]}}/>)}
+    <div className="pop-ownership-bar" role="img" aria-label={gameText('Shareholder register')+': '+owners.map(s=>name(s.ownerId)+' '+formatPercent(s.shares/own.issuedShares,2)).join('; ')}>
+      {owners.map((s,i)=><div key={s.ownerId} style={{width:s.shares/own.issuedShares*100+'%',background:s.ownerId===state.holding.organizationId?'#C5A36B':['#49B9AA','#657fac','#8f7baa','#9aa6b4'][i%4]}}/>)}
     </div>
-    {owners.map(s=><article className="pop-pulse-row" key={s.ownerId}><div><strong>{name(s.ownerId)}</strong><small>{s.shares.toLocaleString()} {gameText('shares')} · {gameText('Voting rights')} {formatPercent(s.votingShares/own.issuedShares,2)}</small></div><strong>{formatPercent(s.shares/own.issuedShares,2)}</strong></article>)}
+    {owners.map((s,i)=><article className="pop-pulse-row pop-owner-row" key={s.ownerId}><div><strong><i style={{background:s.ownerId===state.holding.organizationId?'#C5A36B':['#49B9AA','#657fac','#8f7baa','#9aa6b4'][i%4]}}/>{name(s.ownerId)}</strong><small>{s.shares.toLocaleString()} {gameText('shares')}</small></div><div><small>{gameText('Equity stake')}</small><strong>{formatPercent(s.shares/own.issuedShares,2)}</strong></div><div><small>{gameText('Voting rights')}</small><strong>{formatPercent(s.votingShares/own.issuedShares,2)}</strong></div></article>)}
     {state.organizations.some(o=>o.id===HALDEN_ID)&&<article className="pop-identity-profile" data-testid="activist-pressure">
       <span className="pop-eyebrow">HALDEN CAPITAL</span>
       <h3>{gameText(position.active&&!position.satisfied?'Activist shareholder pressure':position.satisfied?'Shareholder cooperation':'Minority position')}</h3>

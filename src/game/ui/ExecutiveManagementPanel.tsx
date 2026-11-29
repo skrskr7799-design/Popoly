@@ -1,8 +1,9 @@
+import {BoardChamber} from './corporation/BoardChamber';
 import {NegotiationScene} from './characters/NegotiationScene';
 import {SceneArt} from '../art/SceneArt';
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
-import { boardBallot, boardApproved, executiveOptions, OPTION_UNITS, OPTION_NET_SHARES, OPTION_STRIKE_CENTS, OPTION_REFERENCE_CENTS, RETENTION_CENTS, REPLACEMENT_CENTS, type ExecutiveAction } from '../systems/executiveManagement';
+import { executiveOptions, OPTION_UNITS, OPTION_NET_SHARES, OPTION_STRIKE_CENTS, OPTION_REFERENCE_CENTS, RETENTION_CENTS, REPLACEMENT_CENTS, type ExecutiveAction } from '../systems/executiveManagement';
 import { gameText } from '../../i18n/game';
 import { formatMoney, formatQuarter } from './format';
 const labels:Record<ExecutiveAction,string>={'retain-cash':'Retain Lena with cash','retain-options':'Retain Lena with options','release-cto':'Accept CTO departure','hire-successor':'Hire technical successor'};
@@ -11,14 +12,12 @@ export function ExecutiveManagementPanel({state,onExecute}:{state:GameState;onEx
   const m=state.executiveManagement;
   if(!m)return null;
   const name=(id:string)=>state.organizations.find(o=>o.id===id)?.name??id;
-  const growth=boardBallot(state,'growth'), technical=boardBallot(state,'technical');
   const options=executiveOptions(state), selected=options.find(o=>o.action===choice);
   const pending=m.cto==='lena'&&state.quarter===m.offerQuarter&&!m.history.some(r=>['retain-cash','retain-options','release-cto','offer-expired'].includes(r.action));
   return <section className="pop-panel pop-identity" id="executive-management" data-testid="executive-management">
     <NegotiationScene art="boardroom" kicker={gameText('BOARD & EXECUTIVES')} title={gameText('Board of directors')}/>
     <p>{gameText('Five seats follow the voting ledger. Investment plans and executive compensation require a board majority.')}</p>
-    {growth.map(v=><div className="pop-pulse-row" key={v.ownerId}><div><strong>{name(v.ownerId)}</strong><small>{v.seats} {gameText('board seats')}</small></div><span>{gameText(v.support?'Supports growth':'Opposes growth')}</span></div>)}
-    <div className="pop-identity-metrics"><div><small>{gameText('Growth mandate')}</small><strong>{gameText(boardApproved(growth)?'Approved':'Rejected')}</strong></div><div><small>{gameText('Technical mandate')}</small><strong>{gameText(boardApproved(technical)?'Approved':'Rejected')}</strong></div></div>
+    <BoardChamber state={state}/>
     <article className="pop-identity-profile" data-testid="cto-status">
       {m.cto==='lena'&&pending?<NegotiationScene art="event-executive-poaching" kicker={gameText('Chief technology officer')} title={gameText('Lena Orlova')}/>:<div className={m.cto==='lena'?'pop-negotiation-brief':undefined}>{m.cto==='lena'&&<div className="pop-negotiation-portrait"><SceneArt id="lena-orlova"/></div>}<div><span className="pop-eyebrow">{gameText('Chief technology officer')}</span><h3>{gameText(m.cto==='lena'?'Lena Orlova':m.cto==='vacant'?'CTO position vacant':'Technical successor')}</h3></div></div>}
       {pending?<><strong>{gameText('Competing employment offer')}</strong><p>{gameText('Lena has a competing offer from Kestrel. Decide before this quarter closes. Without a retention agreement she will leave.')}</p></>:m.cto==='vacant'?<p>{gameText('Technical leadership is vacant. Reliability suffered when Lena left; a successor can recover the attributable loss.')}</p>:<p>{gameText('Technical leadership is in place.')}</p>}
