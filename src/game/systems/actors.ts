@@ -89,10 +89,10 @@ function updateRenewalRiskIntelligence(state: GameState, actors: ActorState[]): 
   // Renewal risk should reflect capacity available after Kestrel rebalances
   // flexible customer demand, just like its actual renewal-bid calculation.
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
-  const activeContractIds = new Set(nodeworks.contracts.filter((item) => item.flexibility === 'contracted').map((item) => item.id));
+  const activeContractIds = new Set(nodeworks.contracts.filter((item) => item.flexibility === 'contracted' && item.customerId === 'asterion-ai').map((item) => item.id));
   const updated = state.playerIntelligence.filter((item) =>
     !item.metric.startsWith('contractRenewalRisk:') || activeContractIds.has(item.metric.slice('contractRenewalRisk:'.length)));
-  for (const contract of nodeworks.contracts.filter((item) => item.flexibility === 'contracted')) {
+  for (const contract of nodeworks.contracts.filter((item) => item.flexibility === 'contracted' && item.customerId === 'asterion-ai')) {
     const competitorCanServe = capacity - fixedWorkload + 1e-9 >= contract.workloadMW;
     const risk = Math.max(0, Math.min(100,
       50 - (relationship - 60) * 1.1 +
