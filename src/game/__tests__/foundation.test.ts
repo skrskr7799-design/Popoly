@@ -449,7 +449,7 @@ describe('explicit debt principal repayments', () => {
     if (!first.ok) return;
     const firstDebt = first.state.debts.find((item) => item.id === 'nodeworks-infrastructure-debt')!;
     const firstInterest = first.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
-    if (!$2) throw new Error('Missing expected debt interest service line');
+    if (!firstInterest) throw new Error('Missing expected debt interest service line');
     expect(firstInterest.lenderId).toBe('frontier-development-bank');
     expect(firstInterest.accruedInterestCents).toBe(31_500_000);
     expect(firstInterest.interestPaidCents).toBe(10_000_000);
@@ -474,7 +474,7 @@ describe('explicit debt principal repayments', () => {
     if (cured.ok) {
       const curedDebt = cured.state.debts.find((item) => item.id === firstDebt.id)!;
       const cureLine = cured.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
-    if (!$2) throw new Error('Missing expected debt interest service line');
+      if (!cureLine) throw new Error('Missing expected debt interest service line');
       expect(cureLine.openingInterestArrearsCents).toBe(21_500_000);
       expect(cureLine.interestPaidCents).toBe(53_000_000);
       expect(curedDebt.arrearsInterestCents).toBe(0);
@@ -486,7 +486,7 @@ describe('explicit debt principal repayments', () => {
     expect(second.ok).toBe(true);
     if (!second.ok) return;
     const secondInterest = second.report.debtInterestService?.find((item) => item.debtId === firstDebt.id);
-    if (!$2) throw new Error('Missing expected debt interest service line');
+    if (!secondInterest) throw new Error('Missing expected debt interest service line');
     expect(secondInterest.openingInterestArrearsCents).toBe(21_500_000);
     expect(secondInterest.accruedInterestCents).toBe(31_500_000);
     expect(secondInterest.interestPaidCents).toBe(0);
@@ -524,7 +524,7 @@ describe('explicit debt principal repayments', () => {
     if (!result.ok) return;
     const debt = result.state.debts.find((item) => item.id === 'nodeworks-infrastructure-debt')!;
     const interest = result.report.debtInterestService?.find((item) => item.debtId === debt.id);
-    if (!$2) throw new Error('Missing expected debt interest service line');
+    if (!interest) throw new Error('Missing expected debt interest service line');
     expect(interest.interestPaidCents).toBe(31_500_000);
     expect(interest.closingInterestArrearsCents).toBe(0);
     expect(debt.principalCents).toBe(1_400_000_000);
@@ -537,7 +537,7 @@ describe('explicit debt principal repayments', () => {
     expect(bridge.closingCashCents).toBe(8_500_000);
     const secondaryDebt = result.state.debts.find((item) => item.id === 'nodeworks-secondary-interest-debt')!;
     const secondaryInterest = result.report.debtInterestService?.find((item) => item.debtId === secondaryDebt.id);
-    if (!$2) throw new Error('Missing expected debt interest service line');
+    if (!secondaryInterest) throw new Error('Missing expected debt interest service line');
     expect(secondaryInterest.interestPaidCents).toBe(0);
     expect(secondaryInterest.closingInterestArrearsCents).toBe(2_000_000);
     expect(secondaryDebt.arrearsInterestCents).toBe(2_000_000);
