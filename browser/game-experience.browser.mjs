@@ -7,7 +7,7 @@ async function captureLatePanel(page,info,panel,name){
     await expect.poll(()=>img.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
   }
   await page.evaluate(()=>document.fonts.ready);
-  await panel.screenshot({path:info.outputPath('f7g-late-'+name+'.png'),animations:'disabled'});
+  await panel.screenshot({path:info.outputPath('f7g-late-'+name+'.png'),animations:'disabled',style:'.pop-turn-bar{position:static!important}.pop-mobile-nav{visibility:hidden!important}'});
 }
 async function start(page, locale = 'en') {
   await page.addInitScript((lang) => localStorage.setItem('popoly-tech-dominion-locale', lang), locale);
