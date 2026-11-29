@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {AUCTION_MW,SHOCK_BPS,integrationBid,executeIntegrationAuction,type IntegrationAction} from '../systems/economicIntegration';
@@ -10,7 +12,7 @@ export function EconomicIntegrationPanel({state,onAction}:{state:GameState;onAct
  const a=t.auction,selected=choice!==null?executeIntegrationAuction(state,state.quarter,choice):null;
  return <section className="pop-panel pop-identity" data-testid="economic-integration">
  <span className="pop-eyebrow">{gameText('ECONOMIC INTEGRATION')}</span><h3>{gameText('Energy and technology shock')}</h3>
- <article className="pop-identity-profile"><strong>{gameText(t.shock.restoredQuarter===undefined?'Energy shock active':'Energy shock ended')}</strong>
+ <article className="pop-identity-profile"><div className="pop-world-incident-art"><SceneArt id={t.shock.restoredQuarter===undefined?'event-energy-shock':'energy-infrastructure'}/></div><strong>{gameText(t.shock.restoredQuarter===undefined?'Energy shock active':'Energy shock ended')}</strong>
  <p>+{(SHOCK_BPS-10000)/100}% · {formatQuarter(t.shock.startQuarter)} – {formatQuarter(t.shock.endQuarter)}</p>
  <p>{gameText('Higher spot prices increase operating costs and new equipment quote prices; fixed supply agreements keep their terms.')}</p>
  {t.obsolescence&&<div className="pop-identity-metrics"><div><small>{gameText('Compute fleet realizable value before shift')}</small><strong>{formatMoney(t.obsolescence.beforeCents)}</strong></div><div><small>{gameText('Compute fleet realizable value after shift')}</small><strong>{formatMoney(t.obsolescence.afterCents)}</strong></div></div>}
