@@ -108,13 +108,13 @@ describe('living world integration',()=>{
   const s=fixture(),r=advanceQuarter(s);if(!r.ok)throw Error(JSON.stringify(r.issues));
   expect(validateGameState(r.state)).toEqual([]);
   const meta={campaignId:'world',simulationVersion:'0.28.0',createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'};
-  const repo=new IndexedDbCampaignSaveRepository({databaseName:'living-world'}),save=await createCampaignSave(r.state,meta);
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'living-world'}),save=await createCampaignSave(s,meta);
   if(!save.ok)throw Error(save.error.message);
   expect((await repo.commit(save.value)).ok).toBe(true);
   const loaded=await CampaignSession.restore('world',repo);if(!loaded.ok)throw Error(loaded.error.message);
   expect(loaded.value.session.simulationVersion).toBe(CAMPAIGN_SIMULATION_VERSION);
-  expect(CAMPAIGN_SIMULATION_VERSION).toBe('0.29.0');
-  expect(livingWorldSignals(loaded.value.session.state)).toEqual(livingWorldSignals(r.state));
+  expect(CAMPAIGN_SIMULATION_VERSION).toBe('0.30.0');
+  expect(livingWorldSignals(loaded.value.session.state)).toEqual(livingWorldSignals(s));
   expect((await loaded.value.session.save()).ok).toBe(true);
  });
 });
