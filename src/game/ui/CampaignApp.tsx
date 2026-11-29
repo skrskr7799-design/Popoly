@@ -1,3 +1,5 @@
+import {GameSidebar,GameNavigation,PopolyMark} from './shell/GameNavigation';
+import {GameHeader,ResourceRibbon} from './shell/GameHeader';
 import { canContinueGroup, canManageCompany } from '../systems/corporateGroup';
 import { CampaignIdentityPanel, AmbitionSelector } from './CampaignIdentityPanel';
 import type { Ambition } from '../campaign/identity';
@@ -8,7 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, Banknote, Building2, Check, FolderOpen,
   ChevronRight, CircleAlert, Cpu, Gauge, Globe2, Landmark,
-  Radar, RadioTower, ListChecks, ShieldCheck, Sparkles,
+  Radar, RadioTower, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { CampaignSession, GUIDED_CAMPAIGN_QUARTERS } from '../campaign/session';
 import { COMPUTE_BOTTLENECK_INITIATIVES, type StrategicInitiativeDefinition } from '../scenario/initiatives';
@@ -80,7 +82,7 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
 function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition) => void; onOpenArchive: () => void }) {
   const [ambition, setAmbition] = useState<Ambition>('scale');
   return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
-    <div className="pop-opening-mark"><Building2 size={28} /></div>
+    <div className="pop-opening-mark"><PopolyMark/></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
     <h1>{gameText("The Compute")}<br /><em>{gameText("Bottleneck")}</em></h1>
     <p>{gameText("Lead Meridian Group through eight decisive quarters. Control the dependencies that shape the future of regional compute infrastructure.")}</p>
@@ -555,38 +557,15 @@ export default function CampaignApp() {
   const lockedCommands = pulse ? pulseCommands(pulse, state) : null;
   const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
   const visibleView = pulse ? 'review' : activeView;
-  const nav: { id: ExecutiveView; title: string; short: string; icon: typeof Activity; count?: number }[] = [
-    { id: 'command', title: 'Command center', short: 'Command', icon: Activity },
-    { id: 'corporation', title: 'Corporation', short: 'Group', icon: Building2 },
-    { id: 'markets', title: 'Markets & intel', short: 'Markets', icon: Globe2 },
-    { id: 'events', title: 'World events', short: 'Events', icon: RadioTower, count: eventCount },
-    { id: 'strategy', title: 'Quarter strategy', short: 'Strategy', icon: Radar },
-    { id: 'review', title: 'Turn briefing', short: 'Turn', icon: ListChecks, count: lockedCount ?? planEntries.length },
-  ];
-  const navItems = (mobile = false) => nav.map(({ id, title, short, icon: Icon, count }) =>
-    <button type="button" key={id} className={`${mobile ? 'pop-mobile-item' : 'pop-nav-item'} ${visibleView === id ? 'active' : ''}`} aria-current={visibleView === id ? 'page' : undefined} data-testid={`${mobile ? 'mobile-' : ''}nav-${id}`} disabled={Boolean(pulse && id !== 'review')} onClick={() => navigate(id)}><Icon size={17}/><span>{gameText(mobile ? short : title)}</span>{count !== undefined && count > 0 && <b className="pop-nav-count">{count}</b>}</button>);
   const openCorporation = (target: string) => navigate('corporation', target);
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
   return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={visibleView}>
-    <aside className="pop-sidebar">
-      <div className="pop-brand"><div className="pop-brand-mark">P</div><div><strong>POPOLY</strong><small>TECH DOMINION</small></div></div>
-      <div className="pop-campaign-tag"><span className="pop-live-dot"/> {gameText(closed ? 'CAMPAIGN CONCLUDED' : 'LIVE CAMPAIGN')}</div>
-      <nav className="pop-side-nav" aria-label={gameText("Game navigation")}><span className="pop-nav-label">{gameText("STRATEGIC OFFICE")}</span>{navItems()}</nav>
-      <div className="pop-sidebar-bottom"><span>{gameText("THE COMPUTE BOTTLENECK")}</span><small>{gameText('Simulation version')} {CAMPAIGN_SIMULATION_VERSION}</small><button type="button" className="pop-quiet-button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></div>
-    </aside>
+    <GameSidebar view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate} closed={closed} version={CAMPAIGN_SIMULATION_VERSION} onRestart={restartCampaign}/>
     <main className="pop-main">
-      <header className="pop-topbar"><div><span className="pop-eyebrow">{gameText("MERIDIAN GROUP / EXECUTIVE OFFICE")}</span><h1 id="campaign-view-title" tabIndex={-1}>{gameText(nav.find((item) => item.id === visibleView)!.title)}</h1></div>
-        <div className="pop-topbar-right"><span className="pop-quarter-chip" data-testid="current-quarter">{formatQuarter(state.quarter)}</span><button type="button" className="pop-quiet-button" onClick={() => setLocale(locale === 'ru' ? 'en' : 'ru')} aria-label={gameText("Change language")}>{locale === 'ru' ? 'EN' : 'RU'}</button><button type="button" className="pop-secondary-button" data-testid="campaign-save" onClick={() => void saveCurrentCampaign()} disabled={storageBusy}><Banknote size={14}/>{gameText("Save")}</button><button type="button" className="pop-quiet-button" data-testid="campaign-archive" aria-expanded={showStorage} onClick={() => showStorage ? setShowStorage(false) : openArchive()}><FolderOpen size={14}/>{gameText("Archive")}</button></div>
-      </header>
-      <nav className="pop-mobile-nav" aria-label={gameText("Game navigation")}>{navItems(true)}</nav>
-      <div className="pop-turn-bar">
-        <div className="pop-turn-stat"><small>{gameText('Holding cash')}</small><strong>{money(holdingCash)}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Investment committed')}</small><strong>{money(lockedBudget?.capital ?? cashSelected)}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Leadership used')}</small><strong>{lockedBudget?.leadership ?? (leadershipSelected + selectedTurnaroundActions.length)}/{leadershipAvailable}</strong></div>
-        <div className="pop-turn-stat"><small>{gameText('Queued decisions')}</small><strong>{lockedCount ?? planEntries.length}</strong></div>
-        <div className="pop-turn-actions">{report && !pulse && <button type="button" className="pop-quiet-button" onClick={showOutcome}>{gameText('Last quarter')}</button>}<button type="button" className="pop-primary" data-testid="review-turn" disabled={closed || Boolean(pulse)} onClick={() => navigate('review')}>{gameText(pulse ? 'Execution in progress' : 'Review decisions')} <ArrowUpRight size={16}/></button></div>
-      </div>
+      <GameHeader view={visibleView} quarter={state.quarter} locale={locale} busy={storageBusy} archiveOpen={showStorage} onLocale={()=>setLocale(locale==='ru'?'en':'ru')} onSave={()=>void saveCurrentCampaign()} onArchive={()=>showStorage?setShowStorage(false):openArchive()}/>
+      <GameNavigation mobile view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate}/>
+      <ResourceRibbon cash={holdingCash} committed={lockedBudget?.capital??cashSelected} leadership={lockedBudget?.leadership??leadershipSelected+selectedTurnaroundActions.length} leadershipLimit={leadershipAvailable} orders={lockedCount??planEntries.length} access={state.holding.institutionalAccess} reputation={state.organizations.find(o=>o.id==='nodeworks')?.reputation} hasReport={Boolean(report)} locked={Boolean(pulse)} closed={closed} onOutcome={showOutcome} onReview={()=>navigate('review')}/>
       {storageMessage && <div role="status" className="pop-storage-message">{gameText(storageMessage)}<button onClick={() => setStorageMessage(null)}>{gameText("Dismiss")}</button></div>}
       {showStorage && storagePanel}
       {issues.length > 0 && visibleView !== 'review' && <div role="alert" className="pop-issues"><strong>{gameText('Engine validation')}</strong>{issues.map((item, index) => <p key={index}>{item.code} — {gameText(item.message)}</p>)}</div>}
