@@ -17,7 +17,8 @@ for(const width of [390,1440]){
   for(const id of ['market-capital','market-energy','market-industry','market-institutions','market-intelligence','market-developments']){
    const jump=page.getByTestId('jump-'+id);
    await jump.focus();await page.keyboard.press('Enter');
-   const section=page.getByTestId(id);
+   const section=page.getByTestId('terminal-section-'+id);
+   await expect(section).toHaveCount(1);
    await expect(section).toBeFocused();
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(2);
    await section.getByRole('button',{name:'Return to market sections',exact:true}).click();
