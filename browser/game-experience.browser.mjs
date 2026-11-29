@@ -641,6 +641,18 @@ test('living world: market intelligence workspace and evidence archive survive r
  await page.getByTestId('confirm-turn').click();
  for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
  await page.getByTestId('nav-markets').click();
+ const policy=page.getByTestId('political-influence');
+ await expect(policy).toContainText('Regional grid policy consultation');
+ await expect(policy).toContainText('Protected regional reserve');
+ await policy.getByTestId('policy-action-abstain').click();
+ await policy.getByRole('button',{name:'Confirm policy submission'}).click();
+ await expect(policy).toContainText('Awaiting policy resolution');
+
+ await page.getByTestId('nav-command').click();
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('political-influence')).toContainText('Regional grid policy consultation');
  await expect(page.getByTestId('political-influence')).toContainText('Protected regional reserve');
 
