@@ -76,7 +76,7 @@ export function validateIntelligence(s:GameState):ValidationIssue[]{
  let last=0;
  for(const d of t.dossiers){
   const evidence=intelligenceEvidence(s,d.quarter),expected=classify(evidence);
-  if(d.quarter<=last||d.quarter<t.activatedQuarter||d.quarter>s.quarter||JSON.stringify(evidence)!==JSON.stringify(d.evidence)||d.assessment!==expected.assessment||d.confidence!==expected.confidence)return bad();
+  if(d.quarter<=last||d.quarter<t.activatedQuarter||d.quarter>s.quarter||(evidence.length!==d.evidence.length||evidence.some((entry,index)=>entry.quarter!==d.evidence[index]!.quarter||entry.kind!==d.evidence[index]!.kind))||d.assessment!==expected.assessment||d.confidence!==expected.confidence)return bad();
   last=d.quarter;
   if(d.outreach){
    if(!evidence.some(e=>e.kind==='payment-delay'))return bad();
