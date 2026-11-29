@@ -24,7 +24,7 @@ import { assessProjectRisks, projectEffectFactor, riskTerms } from '../systems/p
 import { exclusivePriceLocked, settleExclusive } from '../systems/exclusiveNegotiation';
 import { advanceQuantaProjects } from '../systems/quantaForge';
 import { recordCharacterMemories } from '../systems/characters';
-import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, resolveDilemmaChoice, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
+import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemma, resolveDilemmaChoice, resolvedOutage, validateDilemmaResponse, type DilemmaResponse } from '../systems/dilemmas';
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
@@ -882,7 +882,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
   if (commandIssues.length > 0) return { ok: false, issues: commandIssues };
 
   try {
-    const eventCost = dilemmaCost(state, commands);
+    const eventCost = dilemmaCost(state, commands, true);
     commands = expandDilemmaCommands(state, commands);
     const decisions = commands.workloadDecisions ?? [];
     const launches = commands.launchInitiatives ?? [];
@@ -1022,7 +1022,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const riskyProjects = advanceQuantaProjects(candidate, state, commands.dilemmaResponse);
     candidate = riskyProjects.state;
     const operatingInput = dilemmaOperatingState(candidate, state, commands.dilemmaResponse);
-    const report = buildQuarterReport(operatingInput);
+    const report = buildQuarterReport(operatingInput,resolvedOutage(state,commands.dilemmaResponse));
     if (assessedRisks.outcomes.length) report.projectRiskOutcomes = assessedRisks.outcomes;
     if (riskyProjects.outcomes.length) report.quantaOutcomes = riskyProjects.outcomes;
     if (procurement.outcomes.length) report.procurementOutcomes = procurement.outcomes;
