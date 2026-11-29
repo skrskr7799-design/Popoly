@@ -1,3 +1,4 @@
+import {WorkspaceFocus} from './shell/WorkspaceFocus';
 import {MarketTerminalHeader,MarketSection} from './markets/MarketTerminal';
 import { PowerPositionPanel } from './PowerPositionPanel';
 import { StrategicIntelligencePanel } from './StrategicIntelligencePanel';
@@ -142,7 +143,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
   const staleSignals = state.playerIntelligence.filter((item) => state.quarter - item.observedQuarter > 1).length;
   const estimatedSignals = state.playerIntelligence.filter((item) => item.knowledge === 'estimated').length;
 
-  return <div className="pop-markets pop-market-terminal">
+  return <WorkspaceFocus initial="market-capital" navId="market-section-navigation"><div className="pop-markets pop-market-terminal">
     <MarketTerminalHeader state={state}/>
     <section className="pop-market-condition">
       <div className="pop-section-title">
@@ -254,5 +255,5 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
       })}</div> : <div className="pop-market-empty"><RadioTower size={19} /><div><strong>{gameText("No new developments recorded")}</strong><p>{gameText("Market actors have not produced a reportable action in the latest resolved quarter. Existing constraints and estimates remain in effect.")}</p></div></div>}
     </section>
     </MarketSection>
-  </div>;
+  </div></WorkspaceFocus>;
 }
