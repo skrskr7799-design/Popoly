@@ -1497,3 +1497,5 @@ Object.assign(ru,{'CURRENT QUARTER ESTIMATE':'ОЦЕНКА ТЕКУЩЕГО КВ
 Object.assign(ru,{'Show all sections':'Показать все разделы','Focus one section':'Один раздел'});
 
 Object.assign(ru,{'Loading workspace…':'Загрузка раздела…'});
+
+Object.assign(ru,{'HQ':'Штаб','EXECUTIVE PLANNING':'СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ','North Regional Compute & Power Market':'Северный региональный рынок вычислений и энергии','Quarterly revenue':'Выручка за квартал'});
