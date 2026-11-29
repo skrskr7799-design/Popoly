@@ -1,7 +1,7 @@
 import { advanceStrategicIntel } from '../systems/strategicIntelligence';
 import { advancePolicy } from '../systems/politicalInfluence';
 import { advanceSovereign } from '../systems/sovereignCapital';
-import { advanceStateProcurement, debitStateCustomer, STATE_CONTRACT } from '../systems/stateContracts';
+import { advanceStateProcurement, STATE_CONTRACT } from '../systems/stateContracts';
 import { advanceRegulatory, regulatoryPowerRestricted } from '../systems/regulatoryInfluence';
 import { advanceIntelligence } from '../systems/marketIntelligence';
 import { advanceAlliance } from '../systems/strategicAlliance';
@@ -1720,7 +1720,6 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
       operatingPayables.reduce((sum, payable) => sum + payable.outstandingAmountCents, 0),
     );
 
-    debitStateCustomer(report);
     const closingCash = new Map(report.entityCashBridges.map((bridge) => [
       bridge.organizationId, bridge.closingCashCents,
     ]));
