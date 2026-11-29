@@ -35,9 +35,9 @@ import type { DigestProvider, LoadCompatibility, PersistenceResult } from '../pe
 
 import { isPulsePlan, pulseCommands, pulseDilemma, pulseEmergencyOptions, validateQuarterPulse, type PulsePlan, type QuarterPulse, type PulseMonth } from './quarterPulse';
 
-export const CAMPAIGN_SIMULATION_VERSION = '0.36.0';
+export const CAMPAIGN_SIMULATION_VERSION = '0.37.0';
 export const isCampaignSimulationCompatible = (version: string): boolean =>
-  version === CAMPAIGN_SIMULATION_VERSION || version === '0.35.0' || version === '0.34.0' || version === '0.33.0' || version === '0.32.0' || version === '0.31.0' || version === '0.30.0' || version === '0.29.0' || version === '0.28.0' || version === '0.27.0' || version === '0.26.0' || version === '0.25.0' || version === '0.24.0' || version === '0.23.0' || version === '0.22.0' || version === '0.21.0' || version === '0.20.0' || version === '0.19.0' || version === '0.18.0' || version === '0.17.0' || version === '0.16.0' || version === '0.15.0' || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
+  version === CAMPAIGN_SIMULATION_VERSION || version === '0.36.0' || version === '0.35.0' || version === '0.34.0' || version === '0.33.0' || version === '0.32.0' || version === '0.31.0' || version === '0.30.0' || version === '0.29.0' || version === '0.28.0' || version === '0.27.0' || version === '0.26.0' || version === '0.25.0' || version === '0.24.0' || version === '0.23.0' || version === '0.22.0' || version === '0.21.0' || version === '0.20.0' || version === '0.19.0' || version === '0.18.0' || version === '0.17.0' || version === '0.16.0' || version === '0.15.0' || version === '0.14.0' || version === '0.13.0' || version === '0.12.0' || version === '0.11.0' || version === '0.10.0' || version === '0.9.0' || version === '0.8.0' || version === '0.7.0' || version === '0.6.0' || version === '0.5.0' || version === '0.4.0' || version === '0.3.0' || version === '0.2.0' || version === '0.1.0';
 export const GUIDED_CAMPAIGN_QUARTERS = 8;
 export const CAMPAIGN_OPENING_QUARTER = 1;
 
@@ -50,6 +50,8 @@ const pulseFailure = (code: string, message: string): PulseFailure => ({ ok: fal
 export interface CampaignSessionOptions {
   ambition?: Ambition;
   seed?: number;
+  /** Opt-in while bounded event rules are undergoing balance acceptance. */
+  eventRulesVersion?: 1;
   campaignId?: string;
   repository?: CampaignSaveRepository;
   now?: () => Date;
@@ -143,6 +145,7 @@ export class CampaignSession {
     if (!campaignId.trim()) throw new Error('Campaign ID must not be empty.');
 
     const initial = initializeGame(options.seed);
+    if(options.eventRulesVersion===1)initial.eventRulesVersion=1;
     return new CampaignSession({
       state: options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,
