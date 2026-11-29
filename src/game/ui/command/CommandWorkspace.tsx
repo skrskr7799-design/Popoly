@@ -1,3 +1,4 @@
+import {MarketHistoryChart} from '../markets/MarketHistoryChart';
 import {ExecutiveRail} from './ExecutiveRail';
 import {useState} from 'react';
 import {ArrowUpRight,Building2,Globe2,Landmark,RadioTower,ShieldCheck,TrendingUp,Zap,Cpu} from 'lucide-react';
@@ -67,6 +68,7 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
     {label:'Reputation',value:reputation===undefined?'—':reputation+'/100',icon:Globe2,note:''},
    ].map(({label,value,icon:Icon,note})=><article key={label}><Icon size={21}/><div><span>{gameText(label)}</span><strong>{value}</strong>{note&&<small>{note}</small>}</div></article>)}
   </section>
+  {mode==='headquarters'&&<section className="pop-hq-financial" data-testid="hq-financial-readout"><div className="pop-hq-financial-current"><span className="pop-eyebrow">{gameText('CURRENT QUARTER ESTIMATE')}</span><h3>NodeWorks</h3><div><small>{gameText('Revenue')}</small><strong>{operations?formatMillions(operations.revenueCents):'—'}</strong></div><div><small>{gameText('Operating cash contribution')}</small><strong>{operations?formatMillions(operations.operatingCashContributionCents):'—'}</strong></div></div><div className="pop-hq-financial-history">{state.campaignIdentity?.quarters.length?<MarketHistoryChart title="Recorded NodeWorks revenue" points={state.campaignIdentity.quarters.map(q=>({quarter:q.quarter,value:q.revenueCents}))} format={formatMillions} testId="hq-revenue-history" footer="Completed quarters · local scale"/>:<div className="pop-hq-history-empty"><strong>{gameText('Recorded NodeWorks revenue')}</strong><p>{gameText('No completed quarters recorded yet.')}</p></div>}</div></section>}
   <section className="pop-hq-network" data-testid="regional-workspace">
    <div className="pop-hq-network-title"><SceneArt id="strategic-center"/><div><span className="pop-eyebrow">{gameText('STRATEGIC POSITION')}</span><h3><Globe2 size={21}/>{gameText('Regional command network')}</h3><p>{gameText('SCHEMATIC VIEW · NOT TO SCALE')}</p></div></div>
    <div className="pop-hq-network-body">
