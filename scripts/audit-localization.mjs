@@ -22,7 +22,13 @@ function walk(node,visit){
 const literal=n=>n?.type==='Literal'&&typeof n.value==='string'?n.value:n?.type==='TemplateLiteral'&&n.expressions.length===0?n.quasis[0].value.cooked:undefined;
 const name=n=>n?.type==='Identifier'?n.name:literal(n);
 const props=n=>n?.type==='ObjectExpression'?n.properties.filter(p=>p.type==='Property'):[];
-const dict=new Set(),semantic=new Map();
+const dict=new Set(),semantic=new Map(),exempt=new Set();
+walk(parse('src/i18n/localizationAudit.ts').ast,n=>{
+ if(n.type==='VariableDeclarator'&&name(n.id)==='allowed'&&n.init?.type==='NewExpression'){
+  const a=n.init.arguments[0];if(a?.type==='ArrayExpression')for(const e of a.elements){const v=literal(e);if(v!==undefined)exempt.add(v);}
+ }
+});
+assert.ok(exempt.has('Selene Ardent'),'Explicit canonical name exemptions must be loaded');
 const readDict=n=>{for(const p of props(n)){const k=name(p.key);if(k!==undefined)dict.add(k);}};
 walk(parse('src/i18n/game.ts').ast,n=>{
  if(n.type==='VariableDeclarator'&&name(n.id)==='ru')readDict(n.init);
@@ -56,7 +62,7 @@ for(const file of files('src/game')){
   if(n.type==='CallExpression'&&name(n.callee)==='gameText'){
    const arg=n.arguments[0],value=literal(arg);
    if(value===undefined)dynamic.push({...location(sf,n),expression:arg?sf.source.slice(arg.start,arg.end):''});
-   else if(!dict.has(value)&&!semantic.has(value))missing.push({...location(sf,n),source:value});
+   else if(!dict.has(value)&&!semantic.has(value)&&!exempt.has(value))missing.push({...location(sf,n),source:value});
   }
   if(n.type==='JSXText'&&n.value.trim())jsxText.push({...location(sf,n),source:n.value.trim()});
   if(file.replaceAll('\\','/').endsWith('/actors.ts')&&n.type==='Property'&&name(n.key)==='summary')inspectSummary(n.value,sf);
@@ -64,7 +70,7 @@ for(const file of files('src/game')){
 }
 assert.ok(actorSummaryVariants>=13,'Actor summary extraction must cover all existing variants');
 fs.mkdirSync('audit-results',{recursive:true});
-const report={catalogEntries:semantic.size,legacyKeys:dict.size,actorSummaryVariants,missingLiteralSites:missing,dynamicSites:dynamic,rawJsxTextSites:jsxText,unmappedActorSummaries:actorUnmapped};
+const report={canonicalExemptions:exempt.size,catalogEntries:semantic.size,legacyKeys:dict.size,actorSummaryVariants,missingLiteralSites:missing,dynamicSites:dynamic,rawJsxTextSites:jsxText,unmappedActorSummaries:actorUnmapped};
 fs.writeFileSync('audit-results/localization.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({catalogEntries:semantic.size,legacyKeys:dict.size,actorSummaryVariants,missingLiteralSites:missing.length,dynamicSites:dynamic.length,rawJsxTextSites:jsxText.length,unmappedActorSummaries:actorUnmapped.length},null,2));
-if(actorUnmapped.length)process.exitCode=1;
+if(actorUnmapped.length||missing.length)process.exitCode=1;
