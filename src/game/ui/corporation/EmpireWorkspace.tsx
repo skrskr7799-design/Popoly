@@ -44,7 +44,7 @@ export function EmpireHeader({state,report}:{state:GameState;report:QuarterRepor
 }
 export function EmpireSection({id,description,empty,children}:{id:SectionId;description:string;empty?:boolean;children:ReactNode}){
  const section=sections.find(s=>s.id===id)!;
- return <section className="pop-empire-section" id={id} tabIndex={-1} data-testid={'empire-section-'+id}><header className="pop-empire-banner"><SceneArt id={section.art as ArtId}/><div><span>{gameText('CORPORATE EMPIRE')}</span><h2>{gameText(section.label)}</h2><p>{gameText(description)}</p></div></header>
+ return <section className="pop-empire-section" id={id} tabIndex={-1} data-testid={'empire-section-'+id}><header className={'pop-empire-banner'+(id==='empire-board'&&!empty?' pop-empire-banner-compact':'')}>{(id!=='empire-board'||empty)&&<SceneArt id={section.art as ArtId}/>}<div><span>{gameText('CORPORATE EMPIRE')}</span><h2>{gameText(section.label)}</h2><p>{gameText(description)}</p></div></header>
  {empty&&<p className="pop-empire-empty">{gameText('This opportunity is not yet available in the campaign.')}</p>}
  <div className="pop-empire-content">{children}</div><button type="button" className="pop-quiet-button pop-empire-return" onClick={()=>jump('empire-navigation')}>{gameText('Return to corporate sections')}</button></section>;
 }
