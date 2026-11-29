@@ -60,7 +60,7 @@ export function QuarterStrategyOverview({
   return <div className="pop-strategy">
     <section className="pop-strategy-hero pop-polish-strategy"><SceneArt id="strategic-center" priority/>
       <div className="pop-strategy-hero-copy">
-        <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> EXECUTIVE PLANNING · {formatQuarter(state.quarter)}</span>
+        <span className="pop-eyebrow"><i className="pop-eyebrow-pulse" /> {gameText("EXECUTIVE PLANNING")} · {formatQuarter(state.quarter)}</span>
         <h2>{gameText("Shape the next")}<br /><em>{gameText("quarter of growth.")}</em></h2>
         <p>{gameText("Every initiative competes for capital, leadership attention and a narrow window of opportunity. Build a coherent portfolio before committing the group.")}</p>
         <div className="pop-strategy-hero-meta"><span><b /> {gameText("DECISION WINDOW OPEN")}</span><span>{gameText("MERIDIAN GROUP")}</span><span>{gameText("North Region")} · {formatQuarter(state.quarter)}</span></div>
