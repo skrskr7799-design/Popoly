@@ -1,3 +1,4 @@
+import { outreachMultiplier, settleOutreach } from './marketIntelligence';
 import { rivalStance } from './rivalEconomy';
 import { exclusivePriorityForNextQuarter } from './exclusiveNegotiation';
 import { customerRelationshipDelta, kestrelPolicy, kestrelTenderBenchmark } from './characters';
@@ -267,7 +268,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
 interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; }
 
 /** Allocate uncommitted customer demand without changing fixed contracts. */
-function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): FlexibleAllocation {
+function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1): FlexibleAllocation {
   const customer = state.actors.find((actor) => actor.organizationId === 'asterion-ai');
   const kestrel = state.actors.find((actor) => actor.organizationId === 'kestrel-compute');
   const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
@@ -292,7 +293,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number): Fle
     const concentration = supplier.fixed / Math.max(1, demandMW);
     const concentrationFactor = concentration >= 0.45 ? 0.72 : concentration >= 0.35 ? 0.88 : 1;
     const priceAttractiveness = 41_500_000 / Math.max(1, supplier.price);
-    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor, allocation: 0 };
+    return { ...supplier, score: (supplier.reliability * 0.65 + priceAttractiveness * 0.35) * concentrationFactor * (supplier.id==='nodeworks'?outreach:1), allocation: 0 };
   });
   const preferred = suppliers.find((supplier) => supplier.id === 'nodeworks')!;
   // Preserve fixed commitments and reserve only actual incremental demand/capacity.
@@ -388,7 +389,10 @@ export function advanceAutonomousActors(
 
   const asterion = actors.find((actor) => actor.organizationId === 'asterion-ai');
   if (asterion && Number.isFinite(asterion.hiddenMetrics.demandMW)) {
-    const allocation = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW);
+    const baseline = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW);
+    const multiplier=outreachMultiplier(actorState);
+    const allocation=multiplier===1?baseline:allocateAsterionFlexibleDemand(actorState,asterion.hiddenMetrics.demandMW,multiplier);
+    if(actorState.marketIntelligence)actorState.marketIntelligence=settleOutreach(actorState,baseline.nodeworksMW,allocation.nodeworksMW)!;
     const customerIndex = actors.findIndex((actor) => actor.organizationId === 'asterion-ai');
     if (customerIndex >= 0) {
       const current = actors[customerIndex]!;
@@ -472,6 +476,6 @@ export function advanceAutonomousActors(
     });
   }
 
-  const resolvedWorld = { ...state, actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
+  const resolvedWorld = { ...state, ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
   return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions };
 }
