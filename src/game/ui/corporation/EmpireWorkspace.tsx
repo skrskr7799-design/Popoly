@@ -1,3 +1,4 @@
+import {useWorkspaceFocus,WorkspaceFocusToggle} from '../shell/WorkspaceFocus';
 import type {ReactNode} from 'react';
 import {ArrowDownRight,Building2,ChartPie,Cpu,Handshake,Landmark,Users,Wallet} from 'lucide-react';
 import {gameText} from '../../../i18n/game';
@@ -19,8 +20,8 @@ const sections=[
  {id:'empire-treasury',label:'Treasury & credit',art:'financial-center',icon:Wallet}
 ] as const;
 type SectionId=(typeof sections)[number]['id'];
-function jump(id:string){const el=document.getElementById(id);el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'});}
 export function EmpireHeader({state,report}:{state:GameState;report:QuarterReport}){
+ const scope=useWorkspaceFocus();
  const portfolio=groupPortfolio(state,report);
  const holding=state.organizations.find(o=>o.id===state.holding.organizationId);
  const node=state.operatingCompanies.find(c=>c.organizationId==='nodeworks');
@@ -36,15 +37,16 @@ export function EmpireHeader({state,report}:{state:GameState;report:QuarterRepor
  </div></section>
  <section className="pop-empire-control" data-testid="empire-control-map" aria-label={gameText('Corporate control map')}>
   <div className="pop-empire-parent"><Building2 size={22}/><div><small>{gameText('HOLDING COMPANY')}</small><strong>{holding?.name??'Meridian Group'}</strong></div></div>
-  <div className="pop-empire-branches">{portfolio.companies.map(c=><button type="button" key={c.id} data-testid={'empire-link-'+c.id} data-controlled={c.controlled} onClick={()=>jump(c.id==='nodeworks'?'empire-ownership':'empire-acquisitions')}><span>{c.name}</span><strong>{formatPercent(c.votingShare,2)}</strong><small>{gameText(c.controlled?'Controlled':'Independent')} · {gameText('Voting rights')}</small></button>)}</div>
+  <div className="pop-empire-branches">{portfolio.companies.map(c=><button type="button" key={c.id} data-testid={'empire-link-'+c.id} data-controlled={c.controlled} onClick={()=>scope.jump(c.id==='nodeworks'?'empire-ownership':'empire-acquisitions')}><span>{c.name}</span><strong>{formatPercent(c.votingShare,2)}</strong><small>{gameText(c.controlled?'Controlled':'Independent')} · {gameText('Voting rights')}</small></button>)}</div>
   {!controlled.length&&<p>{gameText('No controlled operating companies')}</p>}
   <small>{gameText('Voting control follows the share register; cash remains legally separate.')}</small>
  </section>
- <nav className="pop-empire-nav" id="empire-navigation" tabIndex={-1} aria-label={gameText('Corporate sections')}>{sections.map(({id,label,icon:Icon})=><button type="button" key={id} data-testid={'jump-'+id} onClick={()=>jump(id)}><Icon size={17}/><span>{gameText(label)}</span><ArrowDownRight size={13}/></button>)}</nav></>;
+ <nav className="pop-empire-nav" id="empire-navigation" tabIndex={-1} aria-label={gameText('Corporate sections')}>{sections.map(({id,label,icon:Icon})=><button type="button" key={id} data-testid={'jump-'+id} data-active={scope.focused&&scope.active===id} onClick={()=>scope.jump(id)}><Icon size={17}/><span>{gameText(label)}</span><ArrowDownRight size={13}/></button>)}<WorkspaceFocusToggle/></nav></>;
 }
 export function EmpireSection({id,description,empty,children}:{id:SectionId;description:string;empty?:boolean;children:ReactNode}){
+ const scope=useWorkspaceFocus();
  const section=sections.find(s=>s.id===id)!;
- return <section className="pop-empire-section" id={id} tabIndex={-1} data-testid={'empire-section-'+id}><header className={'pop-empire-banner'+(id==='empire-board'&&!empty?' pop-empire-banner-compact':'')}>{(id!=='empire-board'||empty)&&<SceneArt id={section.art as ArtId}/>}<div><span>{gameText('CORPORATE EMPIRE')}</span><h2>{gameText(section.label)}</h2><p>{gameText(description)}</p></div></header>
+ return <section className="pop-empire-section" id={id} tabIndex={-1} hidden={scope.focused&&scope.active!==id} data-testid={'empire-section-'+id}><header className={'pop-empire-banner'+(id==='empire-board'&&!empty?' pop-empire-banner-compact':'')}>{(id!=='empire-board'||empty)&&<SceneArt id={section.art as ArtId}/>}<div><span>{gameText('CORPORATE EMPIRE')}</span><h2>{gameText(section.label)}</h2><p>{gameText(description)}</p></div></header>
  {empty&&<p className="pop-empire-empty">{gameText('This opportunity is not yet available in the campaign.')}</p>}
- <div className="pop-empire-content">{children}</div><button type="button" className="pop-quiet-button pop-empire-return" onClick={()=>jump('empire-navigation')}>{gameText('Return to corporate sections')}</button></section>;
+ <div className="pop-empire-content">{children}</div><button type="button" className="pop-quiet-button pop-empire-return" onClick={()=>scope.jump(scope.navId)}>{gameText('Return to corporate sections')}</button></section>;
 }
