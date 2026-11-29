@@ -1,4 +1,4 @@
-import {createContext,useContext,useLayoutEffect,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useState,type ReactNode} from 'react';
 import {gameText} from '../../../i18n/game';
 import {LayoutList,Focus} from 'lucide-react';
 import './workspace-focus.css';
@@ -14,6 +14,19 @@ export function WorkspaceFocus({initial,navId,children}:{initial:string;navId:st
   target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});
   setPending(null);
  },[pending]);
+ useEffect(()=>{
+  const reveal=(event:Event)=>{
+   if(!(event instanceof CustomEvent)||typeof event.detail!=='string')return;
+   const target=document.getElementById(event.detail);
+   const section=target?.closest<HTMLElement>('.pop-terminal-section,.pop-empire-section');
+   if(!section||!section.hidden)return;
+   const nav=document.getElementById(navId);
+   if(!nav?.parentElement?.contains(section))return;
+   setActive(section.id);
+  };
+  document.addEventListener('popoly:reveal-workspace',reveal);
+  return ()=>document.removeEventListener('popoly:reveal-workspace',reveal);
+ },[navId]);
  const jump=(id:string)=>{if(id!==navId)setActive(id);setPending(id);};
  const toggle=()=>{setFocused(v=>!v);setPending(navId);};
  return <Context.Provider value={{focused,active,navId,jump,toggle}}>{children}</Context.Provider>;
