@@ -1,3 +1,4 @@
+import { PowerPositionPanel } from './PowerPositionPanel';
 import { StrategicIntelligencePanel } from './StrategicIntelligencePanel';
 import type { StrategicIntelAction } from '../systems/strategicIntelligence';
 import { PoliticalInfluencePanel } from './PoliticalInfluencePanel';
@@ -150,6 +151,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
     <StrategicAlliancePanel state={state} onSign={onSignAlliance}/>
     <MarketIntelligencePanel state={state} onAction={onIntelligence}/>
     <LivingWorldPanel state={state}/>
+    <PowerPositionPanel state={state}/>
     <RegulatoryPanel state={state} onAction={onRegulatory}/>
     <StateProcurementPanel state={state} onBid={onStateBid}/>
     <SovereignCapitalPanel state={state} onAction={onSovereign}/>

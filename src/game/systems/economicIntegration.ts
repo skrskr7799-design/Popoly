@@ -1,3 +1,4 @@
+import { regulatoryPowerRestricted } from './regulatoryInfluence';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import {hasVotingControl} from './corporateOwnership';
@@ -21,7 +22,7 @@ function rivalBid(seed:number,q:number){return 50_000_000+((Math.imul(seed,16645
 function settle(s:GameState,bid:number):GameState{
  const next=structuredClone(s),a=next.economicIntegration!.auction!,quote=rivalBid(s.seed,a.openedQuarter);
  const supplier=org(next,'solara-grid');
- const player=eligible(next)&&bid>=quote&&funded(next,'nodeworks',bid);
+ const player=eligible(next)&&!regulatoryPowerRestricted(next)&&bid>=quote&&funded(next,'nodeworks',bid);
  const competitor=funded(next,KESTREL_ID,quote)&&!!rival(next);
  const winner=available(next)&&supplier&&(player||competitor)?player?'nodeworks':'kestrel':'no-sale';
  const amount=winner==='nodeworks'?bid:winner==='kestrel'?quote:0;
@@ -64,6 +65,7 @@ const fail=(code:string,message:string):IntegrationResult=>({ok:false,issues:[{c
 export function executeIntegrationAuction(s:GameState,quarter:number,action:IntegrationAction):IntegrationResult{
  const a=s.economicIntegration?.auction;
  if(!a||a.closedQuarter!==undefined||quarter!==s.quarter||a.openedQuarter!==quarter||!eligible(s)||!available(s)||!['low','medium','high','pass'].includes(action))return fail('integration.auction','The Kestrel auction is unavailable or stale.');
+ if(action!=='pass'&&regulatoryPowerRestricted(s))return fail('regulatory.power_restricted','New firm-power initiatives are suspended during regulatory review or conditions.');
  const bid=integrationBid(action);
  if(!funded(s,'nodeworks',bid))return fail('integration.cash','NodeWorks cannot fund this power bid.');
  return {ok:true,state:settle(s,bid)};

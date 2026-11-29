@@ -1,3 +1,4 @@
+import { regulatoryPowerRestricted } from './regulatoryInfluence';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import {hasVotingControl} from './corporateOwnership';
@@ -28,7 +29,7 @@ function rivalBid(seed:number,quarter:number){return 25_000_000+((Math.imul(seed
 function settleAuction(s:GameState,bid:number):GameState{
  const a=s.energyMarket!.auction!, rival=rivalBid(s.seed,a.openedQuarter);
  const next=structuredClone(s),auction=next.energyMarket!.auction!,node=org(next,POWER_COMPANY),boreal=org(next,POWER_BUYER),supplier=org(next,POWER_SUPPLIER);
- const playerWins=eligible(next)&&bid>=rival&&!!node&&node.cashCents>=bid;
+ const playerWins=eligible(next)&&!regulatoryPowerRestricted(next)&&bid>=rival&&!!node&&node.cashCents>=bid;
  const rivalWins=!playerWins&&!!boreal&&boreal.cashCents>=rival;
  const winner=available(next)&&supplier&&Number.isSafeInteger(supplier.cashCents+Math.max(bid,rival))?(playerWins?'nodeworks':rivalWins?'boreal':'no-sale'):'no-sale';
  const paid=winner==='nodeworks'?bid:winner==='boreal'?rival:0;
@@ -63,6 +64,7 @@ export function executeEnergyAction(s:GameState,quarter:number,action:EnergyActi
   next.energyMarket!.contracts.push({startQuarter:quarter,endQuarter:quarter+FIXED_TERM-1,spotAtSigningCents:spot,fixedPriceCents:fixedQuote(s)});
   return {ok:true,state:next};
  }
+ if(action!=='pass-auction'&&regulatoryPowerRestricted(s))return fail('regulatory.power_restricted','New firm-power initiatives are suspended during regulatory review or conditions.');
  const a=s.energyMarket.auction;
  if(!a||a.closedQuarter!==undefined||a.openedQuarter!==quarter||!available(s)||!['bid-low','bid-medium','bid-high','pass-auction'].includes(action))return fail('energy.auction','The firm-power auction is unavailable or stale.');
  const bid=action==='bid-low'?POWER_BIDS[0]:action==='bid-medium'?POWER_BIDS[1]:action==='bid-high'?POWER_BIDS[2]:0;
