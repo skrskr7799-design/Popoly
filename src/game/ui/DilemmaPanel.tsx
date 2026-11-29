@@ -67,7 +67,7 @@ export function EventChronicle({ state }: { state: GameState }) {
   return <section className="pop-panel pop-dilemma pop-world-chronicle" id="event-chronicle">
     <span className="pop-eyebrow">{gameText('CAMPAIGN HISTORY')}</span><h3>{gameText('Event chronicle')}</h3>
     <div className="pop-world-filters" role="group" aria-label={gameText("Chronicle filter")}>{(["all","dilemma","supply"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} data-testid={"chronicle-filter-"+f} onClick={()=>setFilter(f)}>{gameText(f==="all"?"All records":f==="dilemma"?"Resolved dilemmas":"Supply records")}</button>)}</div>
-    {visible.length ? visible.map((entry) => <article className="pop-world-record" key={entry.id}><div className="pop-world-record-art"><SceneArt id={entry.art}/></div><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText(entries.length?'No records match this filter.':'No resolved events yet.')}</p>}
+    {visible.length ? visible.map((entry) => <article className="pop-world-record" key={entry.id}><div className="pop-world-record-art"><SceneArt id={entry.art} sizes="120px"/></div><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText(entries.length?'No records match this filter.':'No resolved events yet.')}</p>}
   </section>;
 }
 
