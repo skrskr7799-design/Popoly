@@ -1,0 +1,8 @@
+.pop-market-history{margin:12px 0;padding:14px;min-width:0;background:#0b1520;border:1px solid #34485b;border-radius:6px}
+.pop-market-history figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.pop-market-history figcaption small,.pop-market-history>small,.pop-market-history figcaption>span{color:var(--pop-color-text-soft);font-size:11px}
+.pop-market-history figcaption strong{display:block;color:var(--pop-gold-light);font-size:24px;font-variant-numeric:tabular-nums}
+.pop-history-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:stretch}
+.pop-history-axis{display:flex;flex-direction:column;justify-content:space-between;padding:10px 0;color:var(--pop-color-text-soft);font-size:10px;font-variant-numeric:tabular-nums}
+.pop-history-plot svg{display:block;width:100%;height:auto;max-height:155px}
+.pop-history-dates{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--pop-color-text-soft);margin:5px 0 10px}
