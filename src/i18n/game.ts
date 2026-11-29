@@ -1,4 +1,6 @@
 import { useI18n, type Locale } from './index';
+import { formatGameMessage, messageIdForSource } from './gameMessages';
+import { recordMissingGameText } from './localizationAudit';
 
 /**
  * Copy for the current Tech Dominion campaign. Scenario title and proper
@@ -678,7 +680,9 @@ Object.assign(ru, {
 export function gameText(source: string, locale?: Locale): string {
   const activeLocale = locale ?? useI18n.getState().locale;
   if (activeLocale === 'en') return source;
-  const exact = ru[source];
+  const id = messageIdForSource(source);
+  if (id) return formatGameMessage(id, activeLocale);
+  const exact = Object.hasOwn(ru,source) ? ru[source] : undefined;
   if (exact) return exact;
 
   const defaulted = source.match(/^(\d+) debt instrument\(s\) are in default\. Review the financial position before committing more capital\.$/);
@@ -693,6 +697,7 @@ export function gameText(source: string, locale?: Locale): string {
   const constraint = source.match(/^NodeWorks is constrained by ([\d.]+) MW of (.+)\. Expansion elsewhere may not increase deliverable capacity until this ceiling moves\.$/);
   if (constraint) return `Мощность NodeWorks ограничена показателем «${ru[constraint[2]] ?? constraint[2]}» на уровне ${constraint[1]} МВт. Расширение других ресурсов не увеличит фактическую поставку, пока это ограничение не будет снято.`;
 
+  recordMissingGameText(source);
   return source;
 }
 
@@ -1501,3 +1506,22 @@ Object.assign(ru,{'Loading workspace…':'Загрузка раздела…'});
 Object.assign(ru,{'HQ':'Штаб','EXECUTIVE PLANNING':'СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ','North Regional Compute & Power Market':'Северный региональный рынок вычислений и энергии','Quarterly revenue':'Выручка за квартал'});
 
 Object.assign(ru,{'Skip to workspace':'Перейти к рабочей области'});
+
+Object.assign(ru, {
+  "demand growth": "Рост спроса",
+  "capacity expansion started": "Начато расширение мощностей",
+  "capacity expansion completed": "Расширение мощностей завершено",
+  "capacity expansion delayed": "Расширение мощностей задержано",
+  "equipment procurement delayed": "Закупка оборудования задержана",
+  "equipment delivery delayed": "Поставка оборудования задержана",
+  "energy price adjustment": "Корректировка цен на электроэнергию",
+  "regulatory review": "Регуляторная проверка",
+  "customer allocation": "Перераспределение клиентской нагрузки",
+  "competitor commercial terms": "Коммерческие условия конкурента",
+  "contract expired": "Срок договора истёк",
+  "reported actions": "опубликованных действий",
+  "MW-eq": "МВт-экв.",
+  "USD / MWh": "USD / МВт·ч",
+  "WORLD SIGNALS": "СИГНАЛЫ МИРА",
+  "EXECUTIVE PLANNING": "СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ"
+});
