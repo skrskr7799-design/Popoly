@@ -13,8 +13,9 @@ import { validateCommands } from '../engine/advanceQuarter';
 import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
 import { decisionPreview } from '../systems/dilemmaPreview';
+import { inspectionContext } from '../systems/inspectionContext';
 import { DecisionPreview } from './DecisionPreview';
-import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm, formatUnit } from './format';
+import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm, formatUnit, formatPP } from './format';
 
 export function DilemmaPanel({ state, pulse, onChoose }: {
   state: GameState; pulse: QuarterPulse; onChoose: (eventId: string, choiceId: string) => void;
@@ -22,10 +23,16 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
   const event = pulseDilemma(state, pulse);
   if (!event || pulse.month === 1) return null;
   const locked = pulse.dilemmaResponse;
+  const inspection=event.family==='grid-inspection'?inspectionContext(state):undefined;
   const round = exclusiveRound(event.family);
   const offer = round ? exclusiveOfferFor(state, round) : undefined;
   return <section className="pop-panel pop-dilemma" data-testid="monthly-dilemma" data-family={event.family}>
     <NegotiationScene art={dilemmaArt[event.family]} kicker={gameText('WORLD DILEMMA')} title={gameText(event.title)} description={gameText(event.description)} context={formatQuarter(state.quarter)}/>
+    {inspection && <div className="pop-character-signal" data-testid="inspection-conditions">
+      <strong>{gameText('Inspector Ramos')} · {gameText(inspection.standing==='established'?'Established compliance record':inspection.standing==='strained'?'Strained compliance record':'No prior compliance record')}</strong>
+      <span>{gameText(inspection.severe?'Severe incident':'Moderate incident')} · {gameText('Actual repair duration')}: {inspection.incidentWeeks} {gameText('weeks')}</span>
+      <small>{gameText('Corrective work completed')}: {inspection.repaired} · {gameText('Previous deferrals')}: {inspection.deferred} · {gameText('Reliability loss if deferred')}: {formatPP(inspection.penaltyBps/100)}</small>
+    </div>}
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
     {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(EXCLUSIVE_PACKAGES[offer.packageId].priorityMW)} · {gameText('New term')}: {formatTerm(EXCLUSIVE_PACKAGES[offer.packageId].term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
