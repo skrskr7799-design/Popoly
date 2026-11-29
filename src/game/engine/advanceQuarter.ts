@@ -1,3 +1,4 @@
+import { advanceRegulatory, regulatoryPowerRestricted } from '../systems/regulatoryInfluence';
 import { advanceIntelligence } from '../systems/marketIntelligence';
 import { advanceAlliance } from '../systems/strategicAlliance';
 import { advanceCyber } from '../systems/cyberResilience';
@@ -200,6 +201,7 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
   const issues: ValidationIssue[] = validateDilemmaResponse(state, commands);
   const eventCost = dilemmaCost(state, commands);
   commands = expandDilemmaCommands(state, commands);
+  if (regulatoryPowerRestricted(state) && (commands.launchInitiatives ?? []).some(id=>getInitiativeDefinition(id)?.effect.type==='firm-power')) issues.push(issue('regulatory.power_restricted','New firm-power initiatives are suspended during regulatory review or conditions.'));
   issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
   // Company-scoped commands require current authority after group activation.
   const velaDebt = (id: string) => state.debts.some(d=>d.id===id&&d.borrowerId===VELA_ID);
@@ -1737,7 +1739,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
     const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
-    const nextState = advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report));
+    const nextState = advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report)));
     if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
     if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;
     const settledResourceQuote=currentResourceQuote(state);

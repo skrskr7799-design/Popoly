@@ -143,6 +143,8 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
       for(const o of agreement.observations)observations.push({quarter:o.quarter,label:o.kept?'Promise kept':'Promise broken'});
       if(agreement.outcome&&agreement.closedQuarter!==undefined)observations.push({quarter:agreement.closedQuarter,label:agreement.outcome==='fulfilled'?'Promise fulfilled':agreement.outcome==='insolvency'?'Agreement terminated by insolvency':'Deposit forfeited to Asterion'});
     }
+    const review=entry.id==='inspector-ramos'?state.regulatoryInfluence?.review:undefined;
+    if(review){observations.push({quarter:review.openedQuarter,label:'Regulatory review opened'});if(review.decision)observations.push({quarter:review.decision.quarter,label:review.decision.outcome==='cleared'?'Review cleared':'Conditions imposed'});}
     return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,
       priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });
