@@ -45,7 +45,7 @@ export function projectNews(state:GameState):NewsItem[]{
   id:r.id,templateId:r.templateId,...routing[actorNewsKinds[r.templateId]],publishedQuarter:r.publishedQuarter,evidenceQuarter:r.evidenceQuarter,subjectId:r.actorId,status:'reported',
  }));
  const press:NewsItem[]=(state.pressReputation?.stories??[]).map(s=>({
-  id:'press:'+s.quarter+':'+s.kind,templateId:`press:${s.kind}`.replace('press:','press.') as GameMessageId,sourceId:'regional-herald',category:'reputation',layout:'article',publishedQuarter:s.quarter,evidenceQuarter:s.evidenceQuarter,subjectId:s.subjectId,status:'confirmed',art:pressArt[s.kind],
+  id:'press:'+s.quarter+':'+s.kind,templateId:`press.${s.kind}`,sourceId:'regional-herald',category:'reputation',layout:'article',publishedQuarter:s.quarter,evidenceQuarter:s.evidenceQuarter,subjectId:s.subjectId,status:'confirmed',art:pressArt[s.kind],
  }));
  return [...actors,...press].sort((a,b)=>b.publishedQuarter-a.publishedQuarter||(a.id<b.id?-1:a.id>b.id?1:0));
 }
