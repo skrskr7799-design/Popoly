@@ -12,6 +12,8 @@ import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quar
 import { validateCommands } from '../engine/advanceQuarter';
 import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
+import { decisionPreview } from '../systems/dilemmaPreview';
+import { DecisionPreview } from './DecisionPreview';
 import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm, formatUnit } from './format';
 
 export function DilemmaPanel({ state, pulse, onChoose }: {
@@ -32,10 +34,12 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
         const response = { eventId: event.id, choiceId: choice.id };
         const selected = locked?.choiceId === choice.id;
         const budget = dilemmaChoiceTotal(choice);
+        const preview = decisionPreview(state,event,choice.id);
         const available = !validateCommands(state, pulseCommands({ ...pulse, dilemmaResponse: response }, state)).length;
         return <article className={'pop-dilemma-choice' + (selected ? ' is-selected' : '')} key={choice.id}>
           <strong>{gameText(choice.label)}</strong><p>{gameText(choice.detail)}</p>
           <small>{formatMoney(budget.capital)} · {budget.leadership} {gameText('leadership')}{choice.id === event.defaultChoice ? ' · ' + gameText('Default response') : ''}</small>
+          {preview && <DecisionPreview preview={preview}/>}
           {selected ? <p role="status">{gameText('Response locked')}</p> : !locked && pulse.month === 2 && <button type="button" className="pop-secondary-button" data-testid={'dilemma-choice-' + choice.id} disabled={!available} onClick={() => onChoose(event.id, choice.id)}>{gameText(available ? 'Choose response' : 'Unavailable under current plan')}</button>}
         </article>;
       })}
