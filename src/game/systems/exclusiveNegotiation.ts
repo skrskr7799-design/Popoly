@@ -78,7 +78,7 @@ export function settleExclusive(candidate: GameState, opening: GameState, family
   if (choiceId === 'counter' && round < 3) {
     const relationship = opening.actors.find((entry) => entry.organizationId === 'asterion-ai')?.hiddenMetrics.relationshipScore ?? 65;
     // A low-trust customer refuses a second concession. No invented agreement.
-    if (opening.eventRulesVersion===1 ? counterRefused(opening,round) : round === 2 && relationship < 55) return next;
+    if (opening.commercialRulesVersion===1 ? counterRefused(opening,round) : round === 2 && relationship < 55) return next;
     const id: ExclusivePackage = round === 1 ? (relationship >= 65 ? 'balanced' : 'strict') : 'short';
     const base = offer.basePriceCents;
     return { ...next, exclusiveOffer: { round: round === 1 ? 2 : 3, quarter: opening.quarter + 1, packageId: id, basePriceCents: base, priceCents: priceFor(base, id) } };
@@ -93,7 +93,7 @@ export function recordExclusiveDecision(opening: GameState, candidate: GameState
   return { packageId: offer.packageId, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents,
     outcome: choiceId.startsWith('accept-') ? 'accepted' : choiceId === 'decline' ? 'declined' : nextOffer ? 'counter-issued' : 'counter-refused',
     ...(choiceId === 'counter' && nextOffer ? { nextPackageId: nextOffer.packageId } : {}),
-    ...(opening.eventRulesVersion===1&&choiceId==='counter'&&round!==3?{rejectionPercent:counterRisk(opening,round).rejectionPercent,redirectedMW:nextOffer?0:redirectedMW}:{}) };
+    ...(opening.commercialRulesVersion===1&&choiceId==='counter'&&round!==3?{rejectionPercent:counterRisk(opening,round).rejectionPercent,redirectedMW:nextOffer?0:redirectedMW}:{}) };
 }
 const record = (value: unknown): value is Record<string,unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const positive = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
@@ -114,7 +114,7 @@ export function validateExclusiveDecision(state: GameState, row: NonNullable<Gam
     const parent = state.dilemmaHistory?.find((entry) => entry?.eventId === row.parentEventId)?.exclusiveDecision;
     if (!parent || parent.outcome !== 'counter-issued' || parent.nextPackageId !== decision.packageId || parent.basePriceCents !== decision.basePriceCents) return false;
   }
-  const versionedCounter=state.eventRulesVersion===1&&row.choiceId==='counter'&&round!==3;
+  const versionedCounter=state.commercialRulesVersion===1&&row.choiceId==='counter'&&round!==3;
   if(versionedCounter){
     if(decision.rejectionPercent!==counterRisk(state,round,row.quarter).rejectionPercent||decision.redirectedMW===undefined||counterRefused(state,round,row.quarter)!==(decision.outcome==='counter-refused')||(decision.outcome!=='counter-refused'&&decision.redirectedMW!==0))return false;
   }else if(decision.rejectionPercent!==undefined||decision.redirectedMW!==undefined)return false;
