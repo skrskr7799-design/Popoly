@@ -1,3 +1,4 @@
+import {SceneArt} from '../art/SceneArt';
 import {GameSidebar,GameNavigation,PopolyMark} from './shell/GameNavigation';
 import {GameHeader,ResourceRibbon} from './shell/GameHeader';
 import { canContinueGroup, canManageCompany } from '../systems/corporateGroup';
@@ -343,7 +344,7 @@ export default function CampaignApp() {
     busy={storageBusy} onLoad={(id) => void loadCampaign(id)} onExport={(id) => void exportCampaign(id)}
     onImport={(file) => void importCampaign(file)} onRefresh={() => void refreshCampaigns()} />;
 
-  if (!session) return <div className="pop-opening-shell" lang={locale}><OpeningScreen onStart={startCampaign} onOpenArchive={openArchive} />
+  if (!session) return <div className="pop-opening-shell pop-cinematic-opening" lang={locale}><SceneArt id="main-menu" priority/><OpeningScreen onStart={startCampaign} onOpenArchive={openArchive} />
     {showStorage && <div className="pop-opening-storage">{storagePanel}</div>}
   </div>;
 
@@ -353,8 +354,6 @@ export default function CampaignApp() {
   const lockedBudget = pulse ? pulseBudget(state, pulse) : null;
   const holdingCash = getCash(state, 'meridian-group');
   const company = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
-  const market = state.regionalMarkets[0];
-  const operating = currentReport.companies.find((item) => item.companyId === 'nodeworks')?.operations;
   const active = activeProjectIds(state);
   const selectedDefinitions = COMPUTE_BOTTLENECK_INITIATIVES.filter((item) => selected.includes(item.id));
   const selectedQuote = getProcurementQuotes(state).find((quote) => quote.id === selectedProcurement);
