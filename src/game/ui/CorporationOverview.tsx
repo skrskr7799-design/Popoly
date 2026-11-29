@@ -115,7 +115,7 @@ export function CorporationOverview({
       <section className="pop-corp-section">
       <div className="pop-section-title">
         <div><span className="pop-eyebrow">{gameText("GROUP ARCHITECTURE")}</span><h2>{gameText("Holding & subsidiary")}</h2></div>
-        <span className="pop-pill pop-pill-green">{gameText("Structure active")}</span>
+        <span className="pop-pill pop-pill-green">{gameText(votingPercent>50?"Controlled":"Independent")}</span>
       </div>
       <div className="pop-corp-hierarchy">
         <article className="pop-corp-entity-card is-parent">
@@ -126,7 +126,7 @@ export function CorporationOverview({
             <div><span>{gameText("Strategic bandwidth")}</span><strong>{state.holding.leadershipCapacityPerQuarter} <small>{gameText("units / quarter")}</small></strong></div>
           </div>
         </article>
-        <div className="pop-corp-ownership-link"><i /><span><strong>{ownershipPercent.toFixed(0)}%</strong> equity stake · <strong>{votingPercent.toFixed(0)}%</strong> {gameText("voting rights")}</span><i /></div>
+        <div className="pop-corp-ownership-link"><i /><span><strong>{ownershipPercent.toFixed(0)}%</strong> {gameText("Equity stake")} · <strong>{votingPercent.toFixed(0)}%</strong> {gameText("voting rights")}</span><i /></div>
         <article className="pop-corp-entity-card is-child">
           <div className="pop-corp-entity-head"><EntityMark /><div><span>{gameText("OPERATING SUBSIDIARY")}</span><h3>{subsidiary?.name ?? 'NodeWorks'}</h3><small>{gameText("Compute infrastructure · Customer delivery · Operations")}</small></div><span className="pop-corp-entity-code">NW / 01</span></div>
           <div className="pop-corp-entity-finance">
