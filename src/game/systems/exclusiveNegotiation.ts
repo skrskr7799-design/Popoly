@@ -75,7 +75,7 @@ export function settleExclusive(candidate: GameState, opening: GameState, family
       endQuarter: opening.quarter + terms.term, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents };
     return withPrice({ ...next, exclusiveAgreement: agreement }, offer.priceCents);
   }
-  if (choiceId === 'counter' && round < 3) {
+  if (choiceId === 'counter' && round !== 3) {
     const relationship = opening.actors.find((entry) => entry.organizationId === 'asterion-ai')?.hiddenMetrics.relationshipScore ?? 65;
     // A low-trust customer refuses a second concession. No invented agreement.
     if (opening.commercialRulesVersion===1 ? counterRefused(opening,round) : round === 2 && relationship < 55) return next;
@@ -115,7 +115,7 @@ export function validateExclusiveDecision(state: GameState, row: NonNullable<Gam
     if (!parent || parent.outcome !== 'counter-issued' || parent.nextPackageId !== decision.packageId || parent.basePriceCents !== decision.basePriceCents) return false;
   }
   const versionedCounter=state.commercialRulesVersion===1&&row.choiceId==='counter'&&round!==3;
-  if(versionedCounter){
+  if(versionedCounter&&round!==3){
     if(decision.rejectionPercent!==counterRisk(state,round,row.quarter).rejectionPercent||decision.redirectedMW===undefined||counterRefused(state,round,row.quarter)!==(decision.outcome==='counter-refused')||(decision.outcome!=='counter-refused'&&decision.redirectedMW!==0))return false;
   }else if(decision.rejectionPercent!==undefined||decision.redirectedMW!==undefined)return false;
   if (row.choiceId === 'counter') return round < 3 &&
