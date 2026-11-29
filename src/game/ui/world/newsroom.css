@@ -60,3 +60,8 @@
 .pop-newsroom button:focus-visible,.pop-newsroom select:focus-visible,.news-publication h2:focus-visible{outline:2px solid #d4ad70;outline-offset:3px}
 @container (max-width:640px){.news-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.news-body{grid-template-columns:minmax(0,1fr)}.news-filters{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:360px){.news-source-grid{grid-template-columns:minmax(0,1fr)}.news-paper{padding:12px}}
+
+/* Keep the publication masthead clear of the persistent campaign controls. */
+.news-reader{scroll-margin-block-start:120px}
+.news-publication figure{max-width:760px;margin-inline:auto}
+@media(max-width:640px){.news-reader{scroll-margin-block-start:160px}}
