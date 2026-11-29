@@ -10,7 +10,21 @@ for(const width of [320,390,768,1440,1920]){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await page.getByTestId('start-campaign').click();
+  const start=page.getByTestId('start-campaign');
+  await page.evaluate(()=>document.fonts.ready);
+  await start.scrollIntoViewIfNeeded();
+  // WebKit may still be settling a scroll after the actionability check.
+  // Require a stable and hit-testable center across rendered frames.
+  await expect.poll(()=>start.evaluate(async el=>{
+   const sample=()=>{const b=el.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,scroll:window.scrollY};};
+   const a=sample();
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const b=sample();
+   const hit=document.elementFromPoint(b.x,b.y);
+   return Math.abs(a.x-b.x)<.5&&Math.abs(a.y-b.y)<.5&&Math.abs(a.scroll-b.scroll)<.5&&Boolean(hit&&el.contains(hit));
+  })).toBe(true);
+  await start.click();
+  await expect(start).toHaveCount(0);
   const quarter=page.getByTestId('current-quarter');
   await expect(quarter).toHaveText('Q1 · 2035');
   const ribbon=page.getByTestId('resource-ribbon');
