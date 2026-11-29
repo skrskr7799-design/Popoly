@@ -7,7 +7,7 @@ import {QUANTA_TERMS} from './quantaForge';
 import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
 
 export type DecisionPreview =
- | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number}
+ | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number; minCreditsCents:number; maxCreditsCents:number; minShortfallMW:number; maxShortfallMW:number}
  | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number}
  | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number}
@@ -27,9 +27,10 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):D
   const rows=[2,3,4,5,6].map(weeks=>{
    const actualCostCents=Math.round(quote.reservedMW*weeks*RESERVE_RATE_CENTS_PER_MW_WEEK);
    const ops=buildQuarterReport(state,{response,outcome:{...quote,weeks,actualCostCents}}).companies.find(c=>c.companyId==='nodeworks')!.operations;
-   return {cost:actualCostCents,delivery:ops.deliveredWorkloadMW,delta:ops.operatingCashContributionCents-baseline.operatingCashContributionCents-actualCostCents};
+   const shortfall=company.contracts.filter(c=>c.flexibility==='contracted').reduce((sum,c)=>sum+Math.max(0,c.workloadMW-(ops.fulfilledContracts.find(f=>f.contractId===c.id)?.deliveredMW??0)),0);
+   return {cost:actualCostCents,delivery:ops.deliveredWorkloadMW,credits:ops.serviceCreditCents,shortfall,delta:ops.operatingCashContributionCents-baseline.operatingCashContributionCents-actualCostCents};
   });
-  return {kind:'outage',reserveAvailableMW:input.reserveAvailableMW,reservedMW:quote.reservedMW,contractedMW:input.contractedMW,flexibleMW:input.flexibleMW,reliability:input.reliability,minCostCents:Math.min(...rows.map(r=>r.cost)),maxCostCents:Math.max(...rows.map(r=>r.cost)),minDeliveredMW:Math.min(...rows.map(r=>r.delivery)),maxDeliveredMW:Math.max(...rows.map(r=>r.delivery)),minContributionCents:Math.min(...rows.map(r=>r.delta)),maxContributionCents:Math.max(...rows.map(r=>r.delta))};
+  return {kind:'outage',reserveAvailableMW:input.reserveAvailableMW,reservedMW:quote.reservedMW,contractedMW:input.contractedMW,flexibleMW:input.flexibleMW,reliability:input.reliability,minCostCents:Math.min(...rows.map(r=>r.cost)),maxCostCents:Math.max(...rows.map(r=>r.cost)),minDeliveredMW:Math.min(...rows.map(r=>r.delivery)),maxDeliveredMW:Math.max(...rows.map(r=>r.delivery)),minContributionCents:Math.min(...rows.map(r=>r.delta)),maxContributionCents:Math.max(...rows.map(r=>r.delta)),minCreditsCents:Math.min(...rows.map(r=>r.credits)),maxCreditsCents:Math.max(...rows.map(r=>r.credits)),minShortfallMW:Math.min(...rows.map(r=>r.shortfall)),maxShortfallMW:Math.max(...rows.map(r=>r.shortfall))};
  }
  if(event.family==='substation-outage'||event.family==='grid-inspection'){
   const baseline=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations;
