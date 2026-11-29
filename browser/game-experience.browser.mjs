@@ -636,6 +636,14 @@ test('living world: market intelligence workspace and evidence archive survive r
  await expect(aurelia).toContainText('Holding voting share');
  await page.getByTestId('character-aurelia-director').click();
  await expect(page.getByTestId('character-detail')).toContainText('Selene Ardent');
+ await page.getByTestId('nav-command').click();
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-markets').click();
+ await expect(page.getByTestId('political-influence')).toContainText('Regional grid policy consultation');
+ await expect(page.getByTestId('political-influence')).toContainText('Protected regional reserve');
+
 
 
 });
