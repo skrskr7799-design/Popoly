@@ -44,7 +44,7 @@ describe('F8B decision foundation',()=>{
     const p=projectOutage(input,id,weeks);
     return p.averageDeliveredMW*price-p.reserveCostCents-p.leadership*leadershipCost-p.contractedShortfallMW*shortfallPenalty;
    };
-   return choices.reduce((a,b)=>score(a)>=score(b)?a:b);
+   return choices.filter(id=>id!=='reserve'||input.reserveAvailableMW>0).reduce((a,b)=>score(a)>=score(b)?a:b);
   };
   expect(best({...base,contractedMW:5},2,30_000_000,5_000_000,0)).toBe('wait');
   expect(best({...base,contractedMW:12},6,30_000_000,0,100_000_000)).toBe('curtail');
