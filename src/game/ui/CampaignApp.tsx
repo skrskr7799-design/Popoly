@@ -625,7 +625,7 @@ export default function CampaignApp() {
             <ExclusiveAgreementPanel state={state}/>
             <QuantaProjectsPanel state={state}/>
           </section>
-          <WorldNews state={state} report={report??undefined}/>
+          <WorldNews state={state}/>
           <EventChronicle state={state}/>
           <CampaignIdentityPanel state={state}/>
         </section> : activeView === 'strategy' ? <>{closed ? <div className="pop-panel"><h2>{gameText('Campaign concluded')}</h2><button type="button" className="pop-primary" onClick={restartCampaign}>{gameText('Start a new campaign')}</button></div> : state.groupManagementEnabled && !canManageCompany(state,'nodeworks') ? <section className="pop-panel pop-identity"><h3>{gameText('NodeWorks management unavailable')}</h3><button type="button" className="pop-secondary-button" onClick={()=>openCorporation('corporate-group')}>{gameText('GROUP PORTFOLIO')}</button></section> : <QuarterStrategyOverview state={state} selected={selected} active={active} issues={issues} turnaroundCount={selectedTurnaroundActions.length} expediteCount={selectedExpediteOrders.length} procurementCost={procurementCost} procurementLeadership={procurementLeadership} onToggle={toggle} onResolve={() => navigate('review')} />}</> :
