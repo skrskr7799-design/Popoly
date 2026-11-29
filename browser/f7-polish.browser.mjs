@@ -25,10 +25,20 @@ for(const width of [320,390,768,1440,1920]){
    await expect(ribbon.locator('.pop-turn-stat:visible')).toHaveCount(3);
   }
   await expect(page.getByTestId('executive-rail')).toBeVisible();
+  if(mobile){const labels=page.locator('.pop-mobile-nav button span');for(const label of await labels.all())expect(await label.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2);}
   await expect(page.getByTestId('hq-revenue-history')).toHaveCount(0);
+  const capture=async(name,hero)=>{
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   const art=page.locator(hero+' img').first();
+   await expect(art).toBeVisible();
+   await expect.poll(()=>art.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+   await page.evaluate(()=>document.fonts.ready);
+   await expect(page.locator('#campaign-view-title')).toBeInViewport();
+   await page.screenshot({path:info.outputPath('f7g-'+name+'-'+width+'-'+locale+'.png'),animations:'disabled'});
+  };
   const overflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(2);
   await overflow();
-  await page.screenshot({path:info.outputPath('f7g-hq-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('hq','.pop-hq-hero');
   const nav=id=>page.getByTestId((mobile?'mobile-':'')+'nav-'+id);
   await page.locator('.pop-hq-destinations button').filter({has:page.locator('[data-art="intelligence-center"]')}).click();
   await expect(page.getByTestId('character-dossiers')).toBeFocused();
@@ -42,7 +52,7 @@ for(const width of [320,390,768,1440,1920]){
   await expect(page.locator('.pop-terminal-section:visible')).toHaveCount(6);
   await overflow();
   await page.getByTestId('market-terminal').scrollIntoViewIfNeeded();
-  await page.screenshot({path:info.outputPath('f7g-markets-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('markets','.pop-terminal-hero');
   await nav('corporation').click();
   await expect(page.getByTestId('empire-hero')).toBeVisible();
   await page.getByTestId('focus-toggle-empire-navigation').click();
@@ -54,20 +64,20 @@ for(const width of [320,390,768,1440,1920]){
   await expect(page.locator('.pop-empire-section:visible')).toHaveCount(7);
   await overflow();
   await page.getByTestId('empire-hero').scrollIntoViewIfNeeded();
-  await page.screenshot({path:info.outputPath('f7g-corporation-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('corporation','.pop-empire-hero');
   await nav('events').click();
   await expect(page.getByTestId('world-desk')).toBeVisible();
   await overflow();
-  await page.screenshot({path:info.outputPath('f7g-world-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('world','.pop-world-hero');
   await nav('strategy').click();
   await expect(page.locator('.pop-polish-strategy')).toBeVisible();
   await overflow();
-  await page.screenshot({path:info.outputPath('f7g-strategy-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('strategy','.pop-polish-strategy');
   await page.getByTestId('review-turn').click();
   await expect(page.locator('.pop-polish-briefing')).toBeVisible();
   await expect(quarter).toHaveText('Q1 · 2035');
   await overflow();
-  await page.screenshot({path:info.outputPath('f7g-review-'+width+'-'+locale+'.png'),animations:'disabled'});
+  await capture('review','.pop-polish-briefing');
   await page.getByTestId('confirm-turn').click();
   for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
   await expect(quarter).toHaveText('Q2 · 2035');
