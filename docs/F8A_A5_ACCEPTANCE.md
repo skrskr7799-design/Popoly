@@ -18,3 +18,11 @@ Base: exact F8A.4 head 5ce86a80f9bf17446c6db6432f400fcdb9f0caff; CI #1751 succes
 ## Remaining before final acceptance
 
 Exact-head CI and refreshed screenshot review, wider outlet/late-campaign UI evidence, remaining raw unit labels and dynamic localization inventory, real-device owner feedback. Insider Brief has no eligible live records yet and must remain empty; do not create fake events. Compact image resolution is a documented compromise. No main merge or new simulation rules. F8B starts after the agreed gate.
+
+## Pass 2 — audit follow-up
+
+Exact head 27d218be64120a0c79ca46eb1f50c2cc6e317b3a passed CI #1763: 463 unit tests, 45 Chromium and 6 WebKit tests; 72 checksummed editorial WebP images, production build, Docker smoke and dependency audit steps succeeded. Reviewed updated Chromium desktop and WebKit mobile captures: Market Wire masthead no longer obscured in full-page evidence and article remains readable. Cover softness is expected from the approved compact asset pack.
+
+The #1763 inventory contains 287 dynamic sites, 384 raw JSX sites (many punctuation and canonical brand labels), no missing direct translation calls and no unmapped actor summaries. Follow-up replaces raw MW, MW-eq, MWh, pp, bps and qtr display units across 19 UI modules; adds RU/EN tests for financial/contract units. This is a targeted display correction, not certification of every dynamic message. Adds browser coverage for the six outlet selectors and a real Grid Bulletin publication. No fabricated news or simulation changes.
+
+Pending: exact-head CI for this follow-up, new Grid Bulletin captures, later-campaign Regional Herald/Industrial Ledger/Regulatory Dispatch live review, and remaining dynamic message audit. Insider Brief remains empty until valid public intelligence exists. Main remains unchanged. Do not mark F8A fully accepted or stack F8B on unverified code.
