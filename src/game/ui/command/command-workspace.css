@@ -80,3 +80,29 @@
 .pop-hq-workspace[data-mode=network] .pop-hq-map .pop-region-map{max-height:440px}
 @media(max-width:820px){.pop-hq-hero{min-height:255px}.pop-hq-workspace[data-mode=network] .pop-hq-map{min-height:0}}
 @media(max-width:520px){.pop-hq-mode{flex-wrap:nowrap}.pop-hq-mode button{flex:1;min-width:0;padding:8px 6px;font-size:11px;line-height:1.25}.pop-hq-hero{min-height:238px;gap:12px;padding:15px}.pop-hq-hero h2{margin:8px 0;font-size:29px}.pop-hq-hero-copy p{margin:5px 0;font-size:12px}.pop-hq-location{font-size:10px;margin-top:6px;padding:5px 7px}.pop-hq-opening{width:auto;max-width:100%;padding:8px 12px;display:grid;grid-template-columns:auto auto;gap:4px 10px;align-items:center}.pop-hq-opening>span{font-size:9px}.pop-hq-opening strong{font-size:17px;margin:0}.pop-hq-opening .pop-progress{grid-column:1/-1;margin:2px 0}.pop-hq-opening small{grid-column:1/-1;font-size:10px}.pop-hq-network-title{min-height:82px}}
+
+/* F7G: primary scene and actionable executive rail at the same visual level. */
+.pop-hq-front{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,28%);gap:10px;min-width:0}
+.pop-hq-front[hidden]{display:none}
+.pop-hq-front .pop-hq-hero{min-height:clamp(285px,25vw,365px);height:100%;padding:22px;flex-direction:column;justify-content:space-between}
+.pop-hq-front .pop-hq-opening{align-self:flex-start;width:170px}
+.pop-hq-rail{min-width:0;display:grid;gap:6px;align-content:start;padding:11px;border:1px solid #725b38;border-radius:8px;background:linear-gradient(155deg,#202a36,#101820)}
+.pop-hq-rail header{padding:2px 3px 7px;border-bottom:1px solid #725b3866}
+.pop-hq-rail header h3{margin:5px 0;color:var(--pop-platinum);font-size:16px;line-height:1.25}
+.pop-hq-rail header small{font-size:10px;color:var(--pop-gold-light)}
+.pop-hq-rail button{display:flex;align-items:center;text-align:left;gap:8px;min-width:0;padding:9px 7px;min-height:47px;background:#111d28;border:1px solid var(--pop-steel);border-radius:5px;color:var(--pop-platinum);cursor:pointer}
+.pop-hq-rail button:hover{border-color:var(--pop-gold)}
+.pop-hq-rail button>span{flex:1;min-width:0}
+.pop-hq-rail button strong,.pop-hq-rail button small{display:block;overflow-wrap:anywhere;line-height:1.35}
+.pop-hq-rail button strong{font-size:12px}.pop-hq-rail button small{font-size:10px;color:#b9c8d2;margin-top:3px}
+.pop-hq-rail button svg{flex:none;color:var(--pop-gold)}
+.pop-hq-rail .pop-hq-alert{border-left:2px solid #d4a574}.pop-hq-rail .pop-hq-alert[data-severity=critical]{border-left-color:#ef8f8a}
+.pop-hq-workspace[data-mode=network] .pop-hq-network-body{grid-template-columns:minmax(0,2.4fr) minmax(240px,.85fr)}
+.pop-hq-workspace[data-mode=network] .pop-hq-map .pop-region-map{max-height:none}
+.pop-hq-workspace[data-mode=network] .pop-hq-map{min-height:380px}
+.pop-hq-workspace[data-mode=network] .pop-hq-network-title{min-height:65px}
+.pop-hq-workspace .pop-hq-destinations{grid-row:auto}
+@media(min-width:1251px){.pop-hq-workspace[data-mode=headquarters] .pop-hq-destinations{grid-row:4}.pop-hq-workspace[data-mode=headquarters] .pop-hq-network{grid-row:5}.pop-hq-front .pop-hq-opening{align-self:flex-end}}
+@media(max-width:1100px){.pop-hq-front{grid-template-columns:minmax(0,1fr)}.pop-hq-front .pop-hq-hero{min-height:260px}.pop-hq-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.pop-hq-rail header{grid-column:1/-1}.pop-hq-front .pop-hq-opening{align-self:flex-end}}
+@media(max-width:820px){.pop-hq-workspace[data-mode=network] .pop-hq-network-body{grid-template-columns:minmax(0,1fr)}.pop-hq-workspace[data-mode=network] .pop-hq-map{min-height:0}}
+@media(max-width:520px){.pop-hq-front .pop-hq-hero{min-height:225px;padding:14px}.pop-hq-front .pop-hq-opening{align-self:flex-start;width:auto}.pop-hq-rail{padding:8px;gap:5px}.pop-hq-rail button{padding:7px;gap:5px}.pop-hq-rail button svg:last-child{display:none}.pop-hq-rail button strong{font-size:11px}.pop-hq-rail button small{font-size:10px}.pop-hq-rail header h3{font-size:14px}}
