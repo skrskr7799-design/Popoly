@@ -306,7 +306,7 @@ export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
 export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const history = state.dilemmaHistory ?? [];
-  if(state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
+  if((state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)||(state.commercialRulesVersion!==undefined&&(state.commercialRulesVersion!==1||state.eventRulesVersion!==1)))return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
   if (!Array.isArray(history)) return [{ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }];
   let previousQuarter = 1;
   for (const entry of history) {
