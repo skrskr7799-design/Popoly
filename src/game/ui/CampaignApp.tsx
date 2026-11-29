@@ -560,6 +560,7 @@ export default function CampaignApp() {
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
 
   return <div className="pop-app pop-experience" lang={locale} data-revision={revision} data-view={visibleView}>
+    <a className="pop-skip-link" href="#campaign-view-title" onClick={event=>{event.preventDefault();const title=document.getElementById('campaign-view-title');title?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}}>{gameText('Skip to workspace')}</a>
     <GameSidebar view={visibleView} locked={Boolean(pulse)} eventCount={eventCount} orderCount={lockedCount??planEntries.length} onNavigate={navigate} closed={closed} version={CAMPAIGN_SIMULATION_VERSION} onRestart={restartCampaign}/>
     <main className="pop-main">
       <GameHeader view={visibleView} quarter={state.quarter} locale={locale} busy={storageBusy} archiveOpen={showStorage} onLocale={()=>setLocale(locale==='ru'?'en':'ru')} onSave={()=>void saveCurrentCampaign()} onArchive={()=>showStorage?setShowStorage(false):openArchive()}/>
