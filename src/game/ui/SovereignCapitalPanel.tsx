@@ -1,3 +1,4 @@
+import {NegotiationScene} from './characters/NegotiationScene';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {executeSovereign,sovereignDistributionRestricted,AURELIA_TERMS,AURELIA_ID,type SovereignAction} from '../systems/sovereignCapital';
@@ -12,7 +13,7 @@ export function SovereignCapitalPanel({state,onAction}:{state:GameState;onAction
  const fundShares=state.ownership.find(o=>o.ownerId===AURELIA_ID&&o.companyId==='nodeworks')?.shares??0;
  const selected=choice&&executeSovereign(state,state.quarter,choice);
  return <section className="pop-panel pop-identity" data-testid="sovereign-capital">
-  <span className="pop-eyebrow">{gameText('SOVEREIGN CAPITAL')}</span><h3>Aurelia Sovereign Investment Fund</h3>
+  <NegotiationScene art={d?'boardroom':'event-sovereign-capital'} kicker={gameText('SOVEREIGN CAPITAL')} title="Aurelia Sovereign Investment Fund" context={!d?gameText('Selene Ardent'):undefined}/>
   <p>{gameText('Sovereign capital buys newly issued voting shares. The operating company receives the funds; existing owners are diluted.')}</p>
   <div className="pop-pulse-row"><span>{gameText('Holding voting share')}</span><strong>{formatPercent(votes/c.issuedShares)}</strong></div>
   <div className="pop-pulse-row"><span>{gameText('Aurelia ownership')}</span><strong>{formatPercent(fundShares/c.issuedShares)}</strong></div>
