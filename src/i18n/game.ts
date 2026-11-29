@@ -1499,3 +1499,5 @@ Object.assign(ru,{'Show all sections':'Показать все разделы','
 Object.assign(ru,{'Loading workspace…':'Загрузка раздела…'});
 
 Object.assign(ru,{'HQ':'Штаб','EXECUTIVE PLANNING':'СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ','North Regional Compute & Power Market':'Северный региональный рынок вычислений и энергии','Quarterly revenue':'Выручка за квартал'});
+
+Object.assign(ru,{'Skip to workspace':'Перейти к рабочей области'});
