@@ -1,3 +1,4 @@
+import {WorkspaceFocus} from './shell/WorkspaceFocus';
 import {EmpireHeader,EmpireSection} from './corporation/EmpireWorkspace';
 import type { TenderAction } from '../systems/competitiveTender';
 import { CorporateGroupPanel } from './CorporateGroupPanel';
@@ -109,7 +110,7 @@ export function CorporationOverview({
   const flexibleMW = activeContracts.filter((item) => item.flexibility === 'flexible')
     .reduce((sum, item) => sum + item.workloadMW, 0);
 
-  return <div className="pop-corporation pop-empire-workspace">
+  return <WorkspaceFocus initial="empire-structure" navId="empire-navigation"><div className="pop-corporation pop-empire-workspace">
     <EmpireHeader state={state} report={report}/>
     <EmpireSection id="empire-structure" description="Legal entities, separate balances and actual management authority.">
       <section className="pop-corp-section">
@@ -223,5 +224,5 @@ export function CorporationOverview({
         onProposeWorkout={onProposeWorkout} />
     </section>
     </EmpireSection>
-  </div>;
+  </div></WorkspaceFocus>;
 }
