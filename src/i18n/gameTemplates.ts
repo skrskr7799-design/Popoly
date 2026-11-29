@@ -1,10 +1,10 @@
 import type { Locale } from './translations';
 import {localizedNumber,localizedQuarterCount} from './gameMessages';
 
-type Unit = 'MW'|'MW-eq'|'MWh'|'pp';
+type Unit = 'MW'|'MW-eq'|'MWh'|'pp'|'MW-quarter';
 const units:Record<Locale,Record<Unit,string>>={
- en:{MW:'MW','MW-eq':'MW-eq',MWh:'MWh',pp:'pp'},
- ru:{MW:'МВт','MW-eq':'МВт-экв.',MWh:'МВт·ч',pp:'п.п.'},
+ en:{MW:'MW','MW-eq':'MW-eq',MWh:'MWh',pp:'pp','MW-quarter':'MW-quarter'},
+ ru:{MW:'МВт','MW-eq':'МВт-экв.',MWh:'МВт·ч',pp:'п.п.','MW-quarter':'МВт·квартал'},
 };
 export function unitLabel(unit:Unit,locale:Locale):string{return units[locale][unit];}
 export function quantity(value:number,unit:Unit,locale:Locale,digits?:number):string{
