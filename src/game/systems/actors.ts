@@ -37,7 +37,7 @@ function updateAsterionRelationship(
   const market = state.regionalMarkets[0];
   if (!company || !market) return actor;
   const fixedContracts = (serviceSnapshot?.contracts ?? company.contracts)
-    .filter((contract) => contract.flexibility === 'contracted');
+    .filter((contract) => contract.flexibility === 'contracted' && contract.customerId === 'asterion-ai');
   if (fixedContracts.length === 0) return actor;
   const fulfilledContracts = serviceSnapshot?.fulfilledContracts ??
     calculateOperatingQuarter(company, market).fulfilledContracts;
@@ -277,7 +277,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
   const nodeworksFixedMW = customer.hiddenMetrics.nodeworksContractMW ?? 0;
   const kestrelFixedMW = customer.hiddenMetrics.kestrelContractMW ?? 0;
   const flexibleMW = Math.max(0, demandMW - nodeworksFixedMW - kestrelFixedMW);
-  const nodeworksCapacityMW = Math.max(0, calculateEffectiveCapacityMW(nodeworks) - nodeworksFixedMW);
+  const nodeworksCapacityMW = Math.max(0, calculateEffectiveCapacityMW(nodeworks) - nodeworksFixedMW - nodeworks.contracts.filter(c=>c.flexibility==='contracted'&&c.customerId!=='asterion-ai').reduce((sum,c)=>sum+c.workloadMW,0));
   const kestrelCurrentWorkloadMW = kestrel.hiddenMetrics.currentWorkloadMW ?? kestrel.hiddenMetrics.deliveredWorkloadMaxMW ?? 0;
   const previousKestrelFlexibleMW = customer.hiddenMetrics.kestrelFlexibleMW ?? 0;
   // Reallocate from the previous quarter's baseline: its flexible workload is
@@ -351,7 +351,7 @@ export function advanceAutonomousActors(
     .filter((contract) => contract.flexibility === 'contracted' && contract.termEndQuarter !== undefined && contract.termEndQuarter <= state.quarter)
     .map((contract) => ({ companyId: company.organizationId, contract })));
   if (expired.length > 0) {
-    const expiredNodeWorksMW = expired.filter((item) => item.companyId === 'nodeworks')
+    const expiredNodeWorksMW = expired.filter((item) => item.companyId === 'nodeworks' && item.contract.customerId === 'asterion-ai')
       .reduce((sum, item) => sum + item.contract.workloadMW, 0);
     actorState.operatingCompanies = actorState.operatingCompanies.map((company) => {
       const remainingContracts = company.contracts.filter((contract) => !expired.some((item) => item.contract.id === contract.id));
