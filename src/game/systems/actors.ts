@@ -1,3 +1,4 @@
+import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
 import { livingWorldWeights } from './livingWorld';
 import { outreachMultiplier, settleOutreach } from './marketIntelligence';
 import { rivalStance } from './rivalEconomy';
@@ -122,6 +123,7 @@ function updateActor(
   state: GameState,
   actions: ActorAction[],
   immediateFirmPowerHeadroomMW: number,
+  onConfidentialityPressure?:()=>void,
 ): ActorState {
   const metrics = { ...actor.hiddenMetrics };
   const actorId = actor.organizationId;
@@ -156,6 +158,10 @@ function updateActor(
       revisedPrice = Math.round(Math.min(46_000_000, currentPrice * (1.005 + roll * 0.01)));
     }
 
+    if(policy.commercial==='win-customers'&&confidentialityPressure(state)){
+      const pressured=Math.max(38_000_000,Math.round(revisedPrice*.98));
+      if(pressured<revisedPrice){revisedPrice=pressured;onConfidentialityPressure?.();}
+    }
     if (revisedPrice !== currentPrice) {
       metrics.priceCentsPerMWQuarter = revisedPrice;
       actions.push({
@@ -342,7 +348,9 @@ export function advanceAutonomousActors(
   const actorState = { ...state, equipmentOrders: state.equipmentOrders.map((order) => ({ ...order })) };
   const relationshipUpdatedActors = actorState.actors.map((actor) => actor.organizationId === 'asterion-ai'
     ? updateAsterionRelationship(actorState, actor, serviceSnapshot?.companyId === 'nodeworks' ? serviceSnapshot : undefined) : actor);
-  const actors = relationshipUpdatedActors.map((actor) => updateActor(actor, actorState, actions, initialFirmHeadroom));
+  let pressureApplied=false;
+  const actors = relationshipUpdatedActors.map((actor) => updateActor(actor, actorState, actions, initialFirmHeadroom,()=>{pressureApplied=true;}));
+  if(actorState.strategicIntelligence)actorState.strategicIntelligence=recordConfidentiality(actorState,pressureApplied)!;
 
   actorState.actors = actors;
   // Agreements are served through their stated end quarter. If no renewal
@@ -478,6 +486,6 @@ export function advanceAutonomousActors(
     });
   }
 
-  const resolvedWorld = { ...state, ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
+  const resolvedWorld = { ...state, ...(actorState.strategicIntelligence?{strategicIntelligence:actorState.strategicIntelligence}:{}), ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
   return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions };
 }

@@ -1,3 +1,4 @@
+import { advanceStrategicIntel } from '../systems/strategicIntelligence';
 import { advancePolicy } from '../systems/politicalInfluence';
 import { advanceSovereign } from '../systems/sovereignCapital';
 import { advanceStateProcurement, debitStateCustomer, STATE_CONTRACT } from '../systems/stateContracts';
@@ -1745,7 +1746,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
     const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
-    const nextState = advancePolicy(advanceSovereign(advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report),operatingInput,report));
+    const nextState = advanceStrategicIntel(advancePolicy(advanceSovereign(advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report),operatingInput,report)));
     if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
     if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;
     const settledResourceQuote=currentResourceQuote(state);

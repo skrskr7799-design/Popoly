@@ -655,6 +655,11 @@ test('living world: market intelligence workspace and evidence archive survive r
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('political-influence')).toContainText('Regional grid policy consultation');
  await expect(page.getByTestId('political-influence')).toContainText('Protected regional reserve');
+ const strategicIntel=page.getByTestId('strategic-intelligence');
+ await expect(strategicIntel).toContainText('Intelligence and counterintelligence');
+ await expect(strategicIntel).toContainText('Commercial confidentiality risk');
+ await expect(strategicIntel).toContainText('Confidentiality protection');
+
 
 
 
