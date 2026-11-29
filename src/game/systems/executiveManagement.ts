@@ -1,3 +1,4 @@
+import { AURELIA_ID } from './sovereignCapital';
 import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { moneyFromCents } from '../domain/money';
@@ -32,7 +33,7 @@ export function boardSeats(state:GameState) {
 }
 export function boardBallot(state:GameState, proposal:'growth'|'technical'|'retention'):BoardVote[] {
   return boardSeats(state).map(o=>({...o,support:o.ownerId===state.holding.organizationId||o.ownerId==='founders-employees'||
-    (proposal==='technical'&&o.ownerId==='regional-infrastructure-fund')||
+    (proposal==='technical'&&(o.ownerId==='regional-infrastructure-fund'||o.ownerId===AURELIA_ID))||
     (proposal==='growth'&&recentDistribution(state)&&(o.ownerId===HALDEN_ID||o.ownerId==='regional-infrastructure-fund'))}));
 }
 export const boardApproved=(votes:BoardVote[])=>votes.reduce((n,v)=>n+(v.support?v.seats:0),0)>BOARD_SEATS/2;
