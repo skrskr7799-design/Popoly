@@ -659,6 +659,11 @@ test('living world: market intelligence workspace and evidence archive survive r
  await expect(strategicIntel).toContainText('Intelligence and counterintelligence');
  await expect(strategicIntel).toContainText('Commercial confidentiality risk');
  await expect(strategicIntel).toContainText('Confidentiality protection');
+ const powerPosition=page.getByTestId('power-position');
+ await expect(powerPosition).toContainText('Institutional position');
+ await expect(powerPosition).toContainText('Remaining public appropriation');
+ await expect(powerPosition).toContainText('Forecasts matched / checked');
+
 
 
 
