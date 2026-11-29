@@ -1,3 +1,5 @@
+import {SceneArt} from '../art/SceneArt';
+import './world/world-desk.css';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import type {QuarterReport} from '../systems/quarterReport';
@@ -18,7 +20,7 @@ export function EnergyMarketPanel({state,report,onAction}:{state:GameState;repor
  {c?<><strong>{gameText('Active supply agreement')}</strong><div className="pop-identity-metrics"><div><small>{gameText('Fixed energy price')}</small><strong>{formatMoney(c.fixedPriceCents)} / MWh</strong></div><div><small>{gameText('Covered workload')}</small><strong>{FIXED_MW} MW</strong></div><div><small>{gameText('Expires after')}</small><strong>{formatQuarter(c.endQuarter)}</strong></div>{settlement&&<div><small>{gameText('Estimated savings versus spot')}</small><strong>{formatMoney(settlement.savingCents)}</strong></div>}</div></>:<><p>{gameText('Fix the price of actual consumption up to 8 MW for four quarters at a 3% premium to current spot. Excess consumption remains at spot; no minimum purchase.')}</p><strong>{formatMoney(fixedQuote(state))} / MWh</strong></>}
  {!c&&options.filter(o=>o.action==='fix-price').map(o=><div key={o.action}>{o.available?<button type="button" className="pop-secondary-button" data-testid="energy-fix-price" onClick={()=>setChoice(o.action)}>{gameText(labels[o.action])}</button>:<small>{gameText(o.reason)}</small>}</div>)}
  </article>
- {a&&<article className="pop-identity-profile" data-testid="power-auction"><h3>{gameText('Sealed firm-power auction')} · 1 MW</h3>
+ {a&&<article className="pop-identity-profile" data-testid="power-auction"><div className="pop-world-incident-art"><SceneArt id="event-power-auction"/></div><h3>{gameText('Sealed firm-power auction')} · 1 MW</h3>
  {a.closedQuarter===undefined?<><p>{gameText('Boreal Infrastructure submits a private funded bid between USD 250k and USD 450k. Highest funded bid wins; ties favor NodeWorks. Losing bids are not charged.')}</p><p>{gameText('Response deadline')}: {formatQuarter(a.openedQuarter)}</p>
  {options.filter(o=>o.action!=='fix-price').map(o=><div className="pop-identity-goal" key={o.action}><strong>{gameText(labels[o.action])} · {formatMoney(cost(o.action))}</strong>{o.available?<button type="button" className="pop-secondary-button" data-testid={'energy-'+o.action} onClick={()=>setChoice(o.action)}>{gameText('Review transaction')}</button>:<small>{gameText(o.reason)}</small>}</div>)}</>:<><strong>{gameText(a.winner==='nodeworks'?'NodeWorks won power rights':a.winner==='boreal'?'Boreal won power rights':'Power auction closed without sale')}</strong><p>{gameText('Rival bid')}: {formatMoney(a.rivalBidCents??0)} · {gameText('Cash consideration')}: {formatMoney(a.paidCents??0)}</p></>}
  </article>}
