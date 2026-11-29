@@ -144,6 +144,7 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
       for(const o of agreement.observations)observations.push({quarter:o.quarter,label:o.kept?'Promise kept':'Promise broken'});
       if(agreement.outcome&&agreement.closedQuarter!==undefined)observations.push({quarter:agreement.closedQuarter,label:agreement.outcome==='fulfilled'?'Promise fulfilled':agreement.outcome==='insolvency'?'Agreement terminated by insolvency':'Deposit forfeited to Asterion'});
     }
+    if(entry.id==='inspector-ramos'&&state.eventRulesVersion===1)for(const r of state.dilemmaHistory??[])if(r.family==='grid-inspection')observations.push({quarter:r.quarter,label:r.choiceId==='repair'?'Corrective work completed':'Corrective work deferred'});
     const review=entry.id==='inspector-ramos'?state.regulatoryInfluence?.review:undefined;
     if(review){observations.push({quarter:review.openedQuarter,label:'Regulatory review opened'});if(review.decision)observations.push({quarter:review.decision.quarter,label:review.decision.outcome==='cleared'?'Review cleared':'Conditions imposed'});}
     const investment=entry.id==='aurelia-director'?state.sovereignCapital:undefined;
