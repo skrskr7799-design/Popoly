@@ -41,7 +41,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: f7-visual-acceptance
-          path: test-results/**/f7a-*.png
+          path: |
+            test-results/**/f7a-*.png
+            test-results/**/f7b-*.png
           if-no-files-found: warn
       - name: Upload browser diagnostics
         if: failure()
