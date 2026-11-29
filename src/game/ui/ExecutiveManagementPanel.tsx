@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import { executiveOptions, OPTION_UNITS, OPTION_NET_SHARES, OPTION_STRIKE_CENTS, OPTION_REFERENCE_CENTS, RETENTION_CENTS, REPLACEMENT_CENTS, type ExecutiveAction } from '../systems/executiveManagement';
 import { gameText } from '../../i18n/game';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatUnit } from './format';
 const labels:Record<ExecutiveAction,string>={'retain-cash':'Retain Lena with cash','retain-options':'Retain Lena with options','release-cto':'Accept CTO departure','hire-successor':'Hire technical successor'};
 export function ExecutiveManagementPanel({state,onExecute}:{state:GameState;onExecute:(quarter:number,action:ExecutiveAction)=>void}){
   const [choice,setChoice]=useState<ExecutiveAction|null>(null);
@@ -37,6 +37,6 @@ export function ExecutiveManagementPanel({state,onExecute}:{state:GameState;onEx
       <button type="button" className="pop-secondary-button" onClick={()=>setChoice(null)}>{gameText('Cancel')}</button>
     </article>}
     <h3>{gameText('Management history')}</h3>
-    {m.history.slice().reverse().map(row=><article className="pop-identity-quarter" key={row.quarter+':'+row.action}><strong>{formatQuarter(row.quarter)} · {gameText(row.action==='option-vested'?'Options vested':row.action==='offer-expired'?'CTO departed after offer expiry':labels[row.action])}</strong><small>{formatMoney(row.costCents)} · {row.shares.toLocaleString('en-GB')} {gameText('shares')} · {gameText('Reliability change')} {(row.reliabilityDelta*100).toFixed(2)} pp</small></article>)}
+    {m.history.slice().reverse().map(row=><article className="pop-identity-quarter" key={row.quarter+':'+row.action}><strong>{formatQuarter(row.quarter)} · {gameText(row.action==='option-vested'?'Options vested':row.action==='offer-expired'?'CTO departed after offer expiry':labels[row.action])}</strong><small>{formatMoney(row.costCents)} · {row.shares.toLocaleString('en-GB')} {gameText('shares')} · {gameText('Reliability change')} {(row.reliabilityDelta*100).toFixed(2)} {formatUnit('pp')}</small></article>)}
   </section>;
 }
