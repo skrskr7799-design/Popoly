@@ -1,6 +1,8 @@
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import type {QuarterReport} from './quarterReport';
+import {applyCyberPressure} from './cyberResilience';
+import {applyOperatingCreditorPressure} from './operatingPayables';
 import {OPTION_NET_SHARES} from './executiveManagement';
 
 export const AURELIA_ID='aurelia-sovereign-fund',AURELIA_START=24,AURELIA_CAPITAL=800_000_000;
@@ -66,12 +68,8 @@ export function advanceSovereign(s:GameState,opening:GameState,report:QuarterRep
  if(d.action==='decline'||t.completedQuarter!==undefined||report.quarter!==s.quarter-1||report.quarter!==d.quarter+t.observations.length)return s;
  const terms=AURELIA_TERMS[d.action],c=node(opening);
  const operating=!!c&&(c.status??'operating')==='operating';
- // Actual effective service capacity reflects cyber and creditor pressure.
- const line=report.companies.find(row=>row.companyId==='nodeworks')?.operations;
- const physical=c?Math.min(c.capacity.installedITMW,c.capacity.gridAllocationMW,c.capacity.commissionedEquipmentMW,c.capacity.operationalLimitMW):0;
- // Use reported effective capacity relative to the opening physical limit,
- // capped by one; projects completing during settlement can improve it.
- const reliability=physical>0&&line?Math.max(0,Math.min(1,line.effectiveCapacityMW/physical)):0;
+ // Match the operating report's reliability after actual creditor and cyber pressure.
+ const reliability=c?applyCyberPressure(opening,applyOperatingCreditorPressure(c,opening.operatingPayables??[],report.quarter).company).capacity.reliability:0;
  const kept=operating&&reliability+1e-9>=terms.reliability;
  const next=structuredClone(s),n=next.sovereignCapital!;
  n.observations.push({quarter:report.quarter,reliability,operating,kept});
