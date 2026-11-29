@@ -486,6 +486,6 @@ export function advanceAutonomousActors(
     });
   }
 
-  const resolvedWorld = { ...state, ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
+  const resolvedWorld = { ...state, ...(actorState.strategicIntelligence?{strategicIntelligence:actorState.strategicIntelligence}:{}), ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
   return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions };
 }
