@@ -1,3 +1,17 @@
+import {useI18n} from '../../i18n';
+import {localizedQuarterCount,localizedNumber} from '../../i18n/gameMessages';
+import {quantity,unitLabel,remainingQuarterText} from '../../i18n/gameTemplates';
+const locale=()=>useI18n.getState().locale;
+
+/** Localize display values without modifying canonical amounts or units. */
+export function formatMW(value:number,digits?:number){return quantity(value,'MW',locale(),digits);}
+export function formatEquipment(value:number,digits?:number){return quantity(value,'MW-eq',locale(),digits);}
+export function formatPP(value:number,digits=2){return quantity(value,'pp',locale(),digits);}
+export function formatTerm(count:number){return localizedQuarterCount(count,locale());}
+export function formatRemaining(count:number){return remainingQuarterText(count,locale());}
+export function formatUnit(unit:Parameters<typeof unitLabel>[0]){return unitLabel(unit,locale());}
+export function formatDecimal(value:number,digits:number){return localizedNumber(value,locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false});}
+
 export function formatMoney(cents: number, compact = false): string {
   const millions = cents / 100_000_000;
   if (compact || Math.abs(millions) >= 1) {
