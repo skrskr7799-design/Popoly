@@ -1,3 +1,4 @@
+import { validatePolicy } from '../systems/politicalInfluence';
 import { validateSovereign } from '../systems/sovereignCapital';
 import { validateStateProcurement } from '../systems/stateContracts';
 import { validateRegulatory } from '../systems/regulatoryInfluence';
@@ -589,6 +590,6 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state), ...validateEconomicIntegration(state), ...validateRivalEconomy(state), ...validatePress(state), ...validateCyber(state), ...validateAlliance(state), ...validateIntelligence(state), ...validateRegulatory(state), ...validateStateProcurement(state), ...validateSovereign(state));
+  issues.push(...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state), ...validateEconomicIntegration(state), ...validateRivalEconomy(state), ...validatePress(state), ...validateCyber(state), ...validateAlliance(state), ...validateIntelligence(state), ...validateRegulatory(state), ...validateStateProcurement(state), ...validateSovereign(state), ...validatePolicy(state));
   return issues;
 }
