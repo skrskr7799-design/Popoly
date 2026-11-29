@@ -1525,3 +1525,5 @@ Object.assign(ru, {
   "WORLD SIGNALS": "СИГНАЛЫ МИРА",
   "EXECUTIVE PLANNING": "СТРАТЕГИЧЕСКОЕ ПЛАНИРОВАНИЕ"
 });
+
+Object.assign(ru,{'Cancel':'Отмена','Regional Infrastructure Authority':'Региональное управление инфраструктуры','Infrastructure Authority':'Управление инфраструктуры','Independent Assurance Office':'Независимое бюро аудита'});
