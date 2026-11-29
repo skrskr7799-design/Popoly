@@ -1,7 +1,8 @@
 import type {GameState} from '../domain/types';
 import {buildQuarterReport} from './quarterReport';
 import {dilemmaOperatingState, premiumTerms, type Dilemma} from './dilemmas';
-import {allocateContractWorkload} from './economy';
+import {allocateContractWorkload,calculateEffectiveCapacityMW} from './economy';
+import {counterRisk} from './commercialRisk';
 import {outageInputs,outageQuote,RESERVE_RATE_CENTS_PER_MW_WEEK,type OutageResponse} from './outageModel';
 import {QUANTA_TERMS} from './quantaForge';
 import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
@@ -9,8 +10,9 @@ import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNe
 export type DecisionPreview =
  | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number; minCreditsCents:number; maxCreditsCents:number; minShortfallMW:number; maxShortfallMW:number}
  | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
- | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number}
- | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number}
+ | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
+ | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number}
+ | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
  | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number}
  | {kind:'equipment'; quantity:number; deliveryQuarter:number};
@@ -49,14 +51,23 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):D
   const proposed=choiceId==='decline'?contract:premiumTerms(contract,choice.effect);
   const current=allocateContractWorkload([contract],deliveredMW,reliability)[0]!;
   const next=allocateContractWorkload([proposed],deliveredMW,reliability)[0]!;
-  return {kind:'sla',deliveredMW,reliability,target:proposed.slaTargetReliability??0,grossCents:next.revenueCents+next.serviceCreditCents,creditsCents:next.serviceCreditCents,netDeltaCents:next.revenueCents-current.revenueCents};
+  const stress=Math.max(0,reliability-.015);
+  const deltaAt=(r:number)=>allocateContractWorkload([proposed],deliveredMW,r)[0]!.revenueCents-allocateContractWorkload([contract],deliveredMW,r)[0]!.revenueCents;
+  return {kind:'sla',deliveredMW,reliability,target:proposed.slaTargetReliability??0,grossCents:next.revenueCents+next.serviceCreditCents,creditsCents:next.serviceCreditCents,netDeltaCents:next.revenueCents-current.revenueCents,...(state.eventRulesVersion===1?{marginPP:(reliability-(proposed.slaTargetReliability??0))*100,downsideReliability:stress,downsideDeltaCents:deltaAt(stress),compliantDeltaCents:deltaAt(1)}:{})};
  }
  const round=exclusiveRound(event.family);
+ if(state.eventRulesVersion===1&&choiceId==='counter'&&(round===1||round===2))return {kind:'counter',...counterRisk(state,round)};
  if(round&&choiceId.startsWith('accept-')){
   const offer=exclusiveOfferFor(state,round);
   if(!offer)return undefined;
   const terms=EXCLUSIVE_PACKAGES[offer.packageId];
-  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term};
+  const flexible=company.contracts.find(c=>c.id==='flexible-workload');
+  const existing=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations.fulfilledContracts.find(c=>c.contractId==='flexible-workload')?.deliveredMW??0;
+  const committed=company.contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0);
+  const spareMW=Math.max(0,calculateEffectiveCapacityMW(company)-committed-existing);
+  const discountCostCents=Math.round(existing*(offer.basePriceCents-offer.priceCents));
+  // Revenue-only break-even, not a profit guarantee. Extra energy and other costs are excluded.
+  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.eventRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents}:{})};
  }
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
