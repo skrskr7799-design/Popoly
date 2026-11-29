@@ -241,6 +241,9 @@ test('executive management: board, competing offer and binding option grant', as
   await expect(chamber.getByTestId('board-seat')).toHaveCount(5);
   await expect(chamber.locator('.pop-board-vote-track')).toHaveCount(2);
   for(const track of await chamber.locator('.pop-board-vote-track').all())await expect(track.locator('i')).toHaveCount(5);
+  const chamberArt=chamber.locator('.pop-board-room img');
+  await chamberArt.scrollIntoViewIfNeeded();
+  await expect.poll(()=>chamberArt.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await chamber.screenshot({path:info.outputPath('f7e-board-chamber.png'),animations:'disabled'});
   await expect(page.getByTestId('cto-status')).toContainText('Competing employment offer');
   await page.getByTestId('executive-action-retain-options').click();
