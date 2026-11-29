@@ -1,4 +1,3 @@
-import {WorldDesk,WorldNews} from './world/WorldDesk';
 import {SceneArt} from '../art/SceneArt';
 import {GameSidebar,GameNavigation,PopolyMark} from './shell/GameNavigation';
 import {GameHeader,ResourceRibbon} from './shell/GameHeader';
@@ -45,6 +44,8 @@ import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
+const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
+const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
 const MarketsOverview = lazy(()=>import('./MarketsOverview').then(m=>({default:m.MarketsOverview})));
 
