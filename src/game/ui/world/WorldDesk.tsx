@@ -14,13 +14,13 @@ const actorArt:Record<string,ArtId>={
 export function WorldDesk({state,shipments,quotes}:{state:GameState;shipments:number;quotes:number}){
  const sections=[{id:'world-decisions',label:'Decision desk',icon:RadioTower},{id:'world-news',label:'Published news',icon:Newspaper},{id:'event-chronicle',label:'Event chronicle',icon:History},{id:'campaign-identity',label:'Corporate chronicle',icon:History}];
  return <><section className="pop-world-hero" data-testid="world-desk"><SceneArt id="intelligence-center" priority/><div><span>{gameText('WORLD SIGNALS')} · {formatQuarter(state.quarter)}</span><h2>{gameText('World bulletin')}</h2><p>{gameText('The world keeps moving. Respond to interruptions, secure limited offers and track delivery commitments.')}</p></div><aside><div><strong>{shipments}</strong><small>{gameText('Supply disruptions')}</small></div><div><strong>{quotes}</strong><small>{gameText('Supplier offers')}</small></div></aside></section>
- <nav className="pop-world-nav" aria-label={gameText('World desk sections')}>{sections.map(({id,label,icon:Icon})=><button type="button" key={id} data-testid={'world-jump-'+id} onClick={()=>{const el=document.getElementById(id);if(el){el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({block:'start',behavior:'instant'});}}}><Icon size={16}/>{gameText(label)}<ArrowDownRight size={12}/></button>)}</nav>
+ <nav className="pop-world-nav" aria-label={gameText('World desk sections')}>{sections.filter(s=>s.id!=="campaign-identity"||state.campaignIdentity).map(({id,label,icon:Icon})=><button type="button" key={id} data-testid={'world-jump-'+id} onClick={()=>{const el=document.getElementById(id);if(el){el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({block:'start',behavior:'instant'});}}}><Icon size={16}/>{gameText(label)}<ArrowDownRight size={12}/></button>)}</nav>
  </>;
 }
 export function WorldNews({state,report}:{state:GameState;report?:QuarterReport}){
  const stories=state.pressReputation?.stories??[];
  const actions=report?.actorActions??[];
- const news=[
+ const news:{id:string;quarter:number;source:string;title:string;art:ArtId;detail:string}[]=[
  ...stories.slice(-12).map(s=>({id:'press:'+s.quarter,quarter:s.quarter,source:'Regional Herald',title:pressHeadlines[s.kind],art:pressArt[s.kind],detail:gameText('Evidence quarter')+': '+formatQuarter(s.evidenceQuarter)})),
  ...actions.map((a,i)=>({id:'actor:'+i,quarter:report!.quarter,source:state.organizations.find(o=>o.id===a.actorId)?.name??a.actorId,title:a.summary,art:actorArt[a.kind]??'strategic-center',detail:gameText('Reported action')}))
  ].sort((a,b)=>b.quarter-a.quarter||a.id.localeCompare(b.id));
