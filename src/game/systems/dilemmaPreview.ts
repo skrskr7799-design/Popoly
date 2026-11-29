@@ -53,10 +53,10 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):D
   const next=allocateContractWorkload([proposed],deliveredMW,reliability)[0]!;
   const stress=Math.max(0,reliability-.015);
   const deltaAt=(r:number)=>allocateContractWorkload([proposed],deliveredMW,r)[0]!.revenueCents-allocateContractWorkload([contract],deliveredMW,r)[0]!.revenueCents;
-  return {kind:'sla',deliveredMW,reliability,target:proposed.slaTargetReliability??0,grossCents:next.revenueCents+next.serviceCreditCents,creditsCents:next.serviceCreditCents,netDeltaCents:next.revenueCents-current.revenueCents,...(state.eventRulesVersion===1?{marginPP:(reliability-(proposed.slaTargetReliability??0))*100,downsideReliability:stress,downsideDeltaCents:deltaAt(stress),compliantDeltaCents:deltaAt(1)}:{})};
+  return {kind:'sla',deliveredMW,reliability,target:proposed.slaTargetReliability??0,grossCents:next.revenueCents+next.serviceCreditCents,creditsCents:next.serviceCreditCents,netDeltaCents:next.revenueCents-current.revenueCents,...(state.commercialRulesVersion===1?{marginPP:(reliability-(proposed.slaTargetReliability??0))*100,downsideReliability:stress,downsideDeltaCents:deltaAt(stress),compliantDeltaCents:deltaAt(1)}:{})};
  }
  const round=exclusiveRound(event.family);
- if(state.eventRulesVersion===1&&choiceId==='counter'&&(round===1||round===2))return {kind:'counter',...counterRisk(state,round)};
+ if(state.commercialRulesVersion===1&&choiceId==='counter'&&(round===1||round===2))return {kind:'counter',...counterRisk(state,round)};
  if(round&&choiceId.startsWith('accept-')){
   const offer=exclusiveOfferFor(state,round);
   if(!offer)return undefined;
@@ -67,7 +67,7 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):D
   const spareMW=Math.max(0,calculateEffectiveCapacityMW(company)-committed-existing);
   const discountCostCents=Math.round(existing*(offer.basePriceCents-offer.priceCents));
   // Revenue-only break-even, not a profit guarantee. Extra energy and other costs are excluded.
-  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.eventRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents}:{})};
+  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents}:{})};
  }
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
