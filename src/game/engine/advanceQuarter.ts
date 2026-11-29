@@ -1643,7 +1643,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const exclusiveResponse = resolveDilemmaChoice(state, commands.dilemmaResponse);
     candidate = settleExclusive(candidate, state, exclusiveResponse?.event.family, exclusiveResponse?.selected.id);
-    const refusedCounter=state.eventRulesVersion===1&&exclusiveResponse?.selected.id==='counter'&&!candidate.exclusiveOffer;
+    const refusedCounter=state.commercialRulesVersion===1&&exclusiveResponse?.selected.id==='counter'&&!candidate.exclusiveOffer;
     const autonomousTurn = advanceAutonomousActors(candidate, serviceSnapshot,refusedCounter?1:0);
     candidate = autonomousTurn.state;
     const eventSettlement = settleDilemma(candidate, state, commands.dilemmaResponse,autonomousTurn.redirectedMW);
