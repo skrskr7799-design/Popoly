@@ -23,3 +23,6 @@ export function formatQuarter(quarter: number): string {
   const year = 2035 + Math.floor((quarter - 1) / 4);
   return `Q${((quarter - 1) % 4) + 1} · ${year}`;
 }
+
+/** Preserve cent precision for per-unit prices; ledger amounts keep their existing format. */
+export function formatUnitPrice(cents:number):string { return new Intl.NumberFormat('en-GB',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100); }
