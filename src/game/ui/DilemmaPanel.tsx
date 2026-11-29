@@ -12,7 +12,7 @@ import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quar
 import { validateCommands } from '../engine/advanceQuarter';
 import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
-import { formatMoney, formatQuarter } from './format';
+import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm } from './format';
 
 export function DilemmaPanel({ state, pulse, onChoose }: {
   state: GameState; pulse: QuarterPulse; onChoose: (eventId: string, choiceId: string) => void;
@@ -26,7 +26,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     <NegotiationScene art={dilemmaArt[event.family]} kicker={gameText('WORLD DILEMMA')} title={gameText(event.title)} description={gameText(event.description)} context={formatQuarter(state.quarter)}/>
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
-    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {EXCLUSIVE_PACKAGES[offer.packageId].priorityMW} MW · {gameText('New term')}: {EXCLUSIVE_PACKAGES[offer.packageId].term} {gameText('quarters')} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
+    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / MW-quarter · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(EXCLUSIVE_PACKAGES[offer.packageId].priorityMW)} · {gameText('New term')}: {formatTerm(EXCLUSIVE_PACKAGES[offer.packageId].term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
     <div className="pop-dilemma-choices">
       {event.choices.map((choice) => {
         const response = { eventId: event.id, choiceId: choice.id };
@@ -59,7 +59,7 @@ export function EventChronicle({ state }: { state: GameState }) {
     })),
     ...(state.procurementOrders ?? []).map((order) => ({
       category:'supply' as const, art:'industrial-complex' as const, id: 'procurement:' + order.id, quarter: order.acceptedQuarter, title: 'Alternative equipment ordered',
-      detail: order.supplierId + ' · ' + order.quantityMWEquivalent + ' MW-eq · ' + gameText(order.status === 'delivered' ? 'Delivered' : order.status === 'cancelled' ? 'Cancelled' : 'Awaiting delivery'),
+      detail: (state.organizations.find(o=>o.id===order.supplierId)?.name??order.supplierId) + ' · ' + formatEquipment(order.quantityMWEquivalent) + ' · ' + gameText(order.status === 'delivered' ? 'Delivered' : order.status === 'cancelled' ? 'Cancelled' : 'Awaiting delivery'),
       cost: order.costCents,
     })),
   ].sort((a, b) => b.quarter - a.quarter || a.id.localeCompare(b.id));
@@ -78,9 +78,9 @@ export function QuantaProjectsPanel({ state }: { state: GameState }) {
     <span className="pop-eyebrow">QUANTA FORGE</span><h3>{gameText('Technology project portfolio')}</h3>
     {projects.slice().reverse().map((project) => <article className="pop-pulse-row" key={project.id}>
       <div><strong>{gameText(project.mode === 'pilot' ? 'Fund a pilot lot' : 'Fund the full lot')}</strong>
-      <p>{gameText('Ordered equipment')}: {QUANTA_TERMS[project.mode].quantity} MW-eq · {formatMoney(QUANTA_TERMS[project.mode].costCents)}</p>
+      <p>{gameText('Ordered equipment')}: {formatEquipment(QUANTA_TERMS[project.mode].quantity)} · {formatMoney(QUANTA_TERMS[project.mode].costCents)}</p>
       <small>{gameText('Milestone')}: {formatQuarter(project.startedQuarter + 1)} · {gameText('Delivery')}: {formatQuarter(project.deliveryQuarter)}</small></div>
-      <div><strong>{gameText('Quanta status: ' + project.status)}</strong><small>{gameText('Commissioned equipment')}: {project.deliveredMW} MW-eq</small></div>
+      <div><strong>{gameText('Quanta status: ' + project.status)}</strong><small>{gameText('Commissioned equipment')}: {formatEquipment(project.deliveredMW)}</small></div>
     </article>)}
   </section>;
 }
@@ -95,7 +95,7 @@ export function ExclusiveAgreementPanel({ state }: { state: GameState }) {
     <div className="pop-contract-metrics">
       <span><small>{gameText('Binding price')}</small><strong>{formatMoney((agreement ?? offer)!.priceCents)}</strong></span>
       <span><small>{gameText('Standard price')}</small><strong>{formatMoney((agreement ?? offer)!.basePriceCents)}</strong></span>
-      <span><small>{gameText('Priority volume')}</small><strong>{terms.priorityMW} MW</strong></span>
+      <span><small>{gameText('Priority volume')}</small><strong>{formatMW(terms.priorityMW)}</strong></span>
       <span><small>{gameText('Expires after')}</small><strong>{formatQuarter(agreement?.endQuarter ?? offer!.quarter)}</strong></span>
     </div>
     <p>{gameText(agreement ? 'Existing commitments are preserved. Incremental demand receives priority within available capacity; flexible pricing is locked until expiry.' : 'Open the monthly dilemma to accept or revise the binding counteroffer. No agreement is effective yet.')}</p>
