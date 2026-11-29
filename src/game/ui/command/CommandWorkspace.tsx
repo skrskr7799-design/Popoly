@@ -21,6 +21,7 @@ const nodes:{id:Node;label:string;caption:string}[]=[
 type Props={state:GameState;report:QuarterReport;completedQuarters:number;openingQuarters:number;closed:boolean;onNavigate:(view:ExecutiveView,target?:string)=>void};
 export function CommandWorkspace({state,report,completedQuarters,openingQuarters,closed,onNavigate}:Props){
  const [selected,setSelected]=useState<Node>('nodeworks');
+ const [mode,setMode]=useState<'headquarters'|'network'>('headquarters');
  const market=state.regionalMarkets[0],company=state.operatingCompanies.find(c=>c.organizationId==='nodeworks');
  const operations=report.companies.find(c=>c.companyId==='nodeworks')?.operations;
  const holdingCash=state.organizations.find(o=>o.id===state.holding.organizationId)?.cashCents??0;
@@ -47,8 +48,9 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
   {art:'intelligence-center',label:'Open intelligence',view:'markets'},
   {art:'financial-center',label:'Financial position',view:'corporation',target:'finance'},
  ];
- return <div className="pop-hq-workspace" data-testid="headquarters-workspace">
-  <section className="pop-hq-hero">
+ return <div className="pop-hq-workspace" data-testid="headquarters-workspace" data-mode={mode}>
+  <div className="pop-hq-mode" role="group" aria-label={gameText("Command workspace")}><button type="button" data-testid="command-mode-hq" aria-pressed={mode==='headquarters'} onClick={()=>setMode('headquarters')}><Building2 size={16}/>{gameText('Headquarters')}</button><button type="button" data-testid="command-mode-network" aria-pressed={mode==='network'} onClick={()=>setMode('network')}><Globe2 size={16}/>{gameText('Regional command network')}</button></div>
+  <section className="pop-hq-hero" hidden={mode==='network'}>
    <SceneArt id="headquarters" priority/>
    <div className="pop-hq-hero-shade"/>
    <div className="pop-hq-hero-copy"><span className="pop-eyebrow">{gameText('MERIDIAN GROUP / EXECUTIVE OFFICE')}</span><h2>{gameText('Headquarters')}</h2><p>{gameText('Monitor the world, make decisions and advance the quarter when ready.')}</p><span className="pop-hq-location"><i className="pop-live-dot"/> {gameText(closed?'CAMPAIGN CONCLUDED':'LIVE CAMPAIGN')} · {gameText('North Region')} · {formatQuarter(state.quarter)}</span></div>
@@ -70,7 +72,7 @@ export function CommandWorkspace({state,report,completedQuarters,openingQuarters
     <div className="pop-hq-map"><RegionalCommandMap market={market} company={company} selectedNode={selected} onSelect={setSelected}/><div className="pop-hq-map-legend"><span><i/>{gameText('Operating infrastructure')}</span><span><i/>{gameText('Regional dependencies')}</span></div></div>
     <aside className="pop-hq-node-inspector">
      <div className="pop-hq-node-list" role="group" aria-label={gameText('Regional entities')}>{nodes.map(n=><button key={n.id} type="button" data-testid={'map-node-'+n.id} aria-pressed={selected===n.id} onClick={()=>setSelected(n.id)}><span>{gameText(n.label)}</span><small>{gameText(n.caption)}</small></button>)}</div>
-     <div className="pop-hq-node-detail" data-testid="regional-node-detail"><span>{gameText(current.label)}</span><strong>{current.value}</strong><p>{gameText(current.description)}</p><button type="button" className="pop-secondary-button" onClick={()=>onNavigate(current.view,current.target)}>{gameText('Open details')}<ArrowUpRight size={15}/></button></div>
+     <div className="pop-hq-node-detail" data-testid="regional-node-detail" aria-live="polite"><span>{gameText(current.label)}</span><strong>{current.value}</strong><p>{gameText(current.description)}</p><button type="button" className="pop-secondary-button" onClick={()=>onNavigate(current.view,current.target)}>{gameText('Open details')}<ArrowUpRight size={15}/></button></div>
     </aside>
    </div>
   </section>
