@@ -8,3 +8,14 @@
 .pop-cinematic-opening .pop-opening{position:relative;max-width:none;width:min(100%,1500px);margin:0 auto;padding-inline:clamp(24px,8vw,100px);background:none;}
 .pop-cinematic-opening .pop-opening-storage{position:relative;}
 @media(max-width:640px){.pop-cinematic-opening::after{background:#10151db8;}.pop-cinematic-opening .pop-opening{padding-inline:18px;}.pop-cinematic-opening>.pop-scene-art img{object-position:68% center;}}
+
+/* Mobile opening: no overflow-created nested scrolling container. */
+@media(max-width:520px){
+ .pop-cinematic-opening{overflow:clip;min-height:100svh;padding-bottom:16px}
+ .pop-cinematic-opening .pop-opening{min-height:100svh;justify-content:flex-start;padding-block:24px}
+ .pop-cinematic-opening .pop-opening-mark{margin-bottom:20px;flex-shrink:0}
+ .pop-cinematic-opening .pop-opening h1{font-size:clamp(38px,11vw,56px);margin:12px 0}
+ .pop-cinematic-opening .pop-opening>p{line-height:1.55}
+ .pop-cinematic-opening .pop-opening-facts{gap:10px;margin:14px 0 18px}
+ .pop-cinematic-opening .pop-start{min-height:44px;flex-shrink:0;touch-action:manipulation;align-self:stretch;justify-content:center}
+}
