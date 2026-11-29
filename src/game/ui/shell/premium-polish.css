@@ -28,3 +28,6 @@
 @media(prefers-reduced-motion:reduce){.pop-experience *,.pop-opening *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .pop-experience .pop-view-loading{min-height:160px;display:grid;place-items:center;color:var(--pop-color-text-soft)}
+
+/* Keep mobile navigation readable even on 320px devices. */
+@media(max-width:520px){.pop-experience .pop-mobile-nav button span{white-space:nowrap;overflow-wrap:normal;font-size:clamp(8px,2.35vw,10px)}.pop-experience .pop-mobile-nav button{padding-inline:2px}.pop-experience .pop-topbar{padding-bottom:8px;margin-bottom:8px}.pop-experience .pop-header-title .pop-eyebrow{letter-spacing:.08em;font-size:9px}.pop-experience .pop-ribbon-disclosure{min-height:36px}.pop-experience .pop-turn-stat small{color:#bdcbd6}}
