@@ -301,6 +301,8 @@ export interface GameState {
   riskProgramEnabled?: true;
   quantaProjects?: import('../systems/quantaForge').QuantaProject[];
   characterMemory?: import('../systems/characters').CharacterMemory[];
+  /** Absent on classic campaigns; 1 enables the versioned bounded outage rules. */
+  eventRulesVersion?: 1;
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
