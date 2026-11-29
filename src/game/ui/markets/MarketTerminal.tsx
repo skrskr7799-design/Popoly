@@ -4,7 +4,7 @@ import {gameText} from '../../../i18n/game';
 import {SceneArt} from '../../art/SceneArt';
 import type {ArtId} from '../../art/assets';
 import type {GameState} from '../../domain/types';
-import {formatMoney,formatQuarter} from '../format';
+import {formatMoney,formatQuarter,formatUnitPrice} from '../format';
 import './market-terminal.css';
 
 export const marketSections=[
@@ -22,7 +22,7 @@ export function MarketTerminalHeader({state}:{state:GameState}){
   {label:'Reference energy price',value:m?formatMoney(m.referenceEnergyPriceCentsPerMWh):'—',unit:'USD / MWh',icon:Zap},
   {label:'Firm power headroom',value:m?m.immediateFirmPowerHeadroomMW.toFixed(2):'—',unit:'MW',icon:Globe2},
   {label:'Equipment delivery pool',value:m?m.equipmentDeliveryPoolMWEquivalentPerQuarter.toFixed(1):'—',unit:'MW-eq',icon:Cpu},
-  {label:'Vela reference share price',value:q?formatMoney(q.referenceCents):'—',unit:q?formatQuarter(q.quarter):gameText('Not yet available'),icon:ChartNoAxesCombined},
+  {label:'Vela reference share price',value:q?formatUnitPrice(q.referenceCents):'—',unit:q?formatQuarter(q.quarter):gameText('Not yet available'),icon:ChartNoAxesCombined},
   {label:'Equipment quote price index',value:r?(r.unitPriceIndexBps/100).toFixed(1)+'%':'—',unit:r?formatQuarter(r.quarter):gameText('Not yet available'),icon:Landmark},
  ];
  return <><section className="pop-terminal-hero" data-testid="market-terminal"><SceneArt id="global-markets" priority/><div><span className="pop-eyebrow">{gameText('REGIONAL MARKET INTELLIGENCE')} · {formatQuarter(state.quarter)}</span><h2>{gameText('Market terminal')}</h2><p>{gameText('Capital, energy, technology and institutional access shape your competitive position.')}</p><small>{gameText(m?.name??'Market data unavailable')}</small></div></section>
