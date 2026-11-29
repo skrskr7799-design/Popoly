@@ -220,7 +220,7 @@ test('activist investor: autonomous entry and premium share acquisition', async 
 });
 
 
-test('executive management: board, competing offer and binding option grant', async ({page})=>{
+test('executive management: board, competing offer and binding option grant', async ({page},info)=>{
   await page.setViewportSize({width:1440,height:900});
   await start(page);
   for(let q=1;q<=4;q++){
@@ -231,6 +231,11 @@ test('executive management: board, competing offer and binding option grant', as
   await expect(page.getByTestId('current-quarter')).toHaveText('Q1 · 2036');
   await page.getByTestId('nav-corporation').click();
   await expect(page.getByTestId('executive-management')).toContainText('Board of directors');
+  const chamber=page.getByTestId('board-chamber');
+  await expect(chamber.getByTestId('board-seat')).toHaveCount(5);
+  await expect(chamber.locator('.pop-board-vote-track')).toHaveCount(2);
+  for(const track of await chamber.locator('.pop-board-vote-track').all())await expect(track.locator('i')).toHaveCount(5);
+  await chamber.screenshot({path:info.outputPath('f7e-board-chamber.png'),animations:'disabled'});
   await expect(page.getByTestId('cto-status')).toContainText('Competing employment offer');
   await page.getByTestId('executive-action-retain-options').click();
   await expect(page.getByTestId('executive-preview')).toContainText('50,000 existing Meridian shares');
@@ -258,10 +263,12 @@ test('acquisitions: independent operating target, controlling block and reload',
   await page.getByTestId('nav-corporation').click();
   await expect(page.getByTestId('acquisition-market')).toContainText('Vela Edge Systems');
   await expect(page.getByTestId('vela-voting-share')).toHaveText('0.00%');
+  await expect(page.getByTestId('empire-link-vela-edge')).toHaveAttribute('data-controlled','false');
   await page.getByTestId('acquisition-action-friendly-control').click();
   await expect(page.getByTestId('acquisition-preview')).toContainText('600,000');
   await page.getByTestId('confirm-acquisition').click();
   await expect(page.getByTestId('vela-voting-share')).toHaveText('60.00%');
+  await expect(page.getByTestId('empire-link-vela-edge')).toHaveAttribute('data-controlled','true');
   await expect(page.getByTestId('acquisition-record-6')).toBeVisible();
   await page.getByTestId('campaign-save').click();
   await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
