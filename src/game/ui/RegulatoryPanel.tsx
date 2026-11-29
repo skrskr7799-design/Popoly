@@ -1,3 +1,4 @@
+import {NegotiationScene} from './characters/NegotiationScene';
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
 import {executeRegulatory,regulatoryPowerRestricted,COUNSEL_FEE,type RegulatoryAction} from '../systems/regulatoryInfluence';
@@ -10,7 +11,7 @@ export function RegulatoryPanel({state,onAction}:{state:GameState;onAction:(q:nu
  if(!t)return null;
  const selected=choice&&executeRegulatory(state,state.quarter,choice);
  return <section className="pop-panel pop-identity" data-testid="regulatory-influence">
-  <span className="pop-eyebrow">{gameText('POWER & INFLUENCE')}</span><h3>{gameText('Regional infrastructure review')}</h3>
+  <NegotiationScene art={r&&!d?'event-regulatory-review':'financial-center'} kicker={gameText('POWER & INFLUENCE')} title={gameText('Regional infrastructure review')}/>
   <p>Inspector Ramos · {gameText('Regional Infrastructure Authority')}</p>
   <div className="pop-pulse-row"><span>{gameText('Institutional access')}</span><strong>{state.holding.institutionalAccess}/100</strong></div>
   {!r?<p>{gameText('No active regulatory review.')}</p>:<article className="pop-identity-profile">
