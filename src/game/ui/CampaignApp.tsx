@@ -165,6 +165,10 @@ export default function CampaignApp() {
     const resolve = () => {
       if (navigationTarget !== 'campaign-view-title' && document.getElementById('pop-view-loading')) return false;
       const target = document.getElementById(navigationTarget) ?? document.getElementById('campaign-view-title');
+      if (target?.closest('.pop-terminal-section[hidden],.pop-empire-section[hidden]')) {
+        document.dispatchEvent(new CustomEvent('popoly:reveal-workspace',{detail:navigationTarget}));
+        return false;
+      }
       if (target) {
         target.setAttribute('tabindex', '-1');
         target.focus({ preventScroll: true });
@@ -176,7 +180,7 @@ export default function CampaignApp() {
     };
     if (resolve()) return;
     const observer = new MutationObserver(() => { if (resolve()) observer.disconnect(); });
-    observer.observe(document.body, {childList:true,subtree:true});
+    observer.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
     return () => observer.disconnect();
   }, [activeView, navigationTarget]);
   const navigate = (view: ExecutiveView, target = 'campaign-view-title') => {
