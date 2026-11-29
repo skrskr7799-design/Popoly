@@ -249,7 +249,7 @@ export function MarketsOverview({ state, report, activityReport, onTrade, onEner
         const actor = state.organizations.find((org) => org.id === item.actorId);
         return <article className="pop-market-event" key={`${item.actorId}-${index}`}>
           <div className="pop-market-event-marker"><Activity size={14} /></div>
-          <div><span>{actor?.name ?? item.actorId} · {gameText(item.kind.replaceAll('-', ' '))}</span><p>{gameText(item.summary)}</p></div>
+          <div><span>{gameText(actor?.name ?? item.actorId)} · {gameText(item.kind.replaceAll('-', ' '))}</span><p>{gameText(item.summary)}</p></div>
           <small>{formatQuarter(activityQuarter)}</small>
         </article>;
       })}</div> : <div className="pop-market-empty"><RadioTower size={19} /><div><strong>{gameText("No new developments recorded")}</strong><p>{gameText("Market actors have not produced a reportable action in the latest resolved quarter. Existing constraints and estimates remain in effect.")}</p></div></div>}

@@ -5,7 +5,9 @@ import { gameText } from '../../i18n/game';
 import { ArrowRight, Check, Cpu, Gauge, LockKeyhole, Radar, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import type { GameState, ValidationIssue } from '../domain/types';
 import { COMPUTE_BOTTLENECK_INITIATIVES, type StrategicInitiativeDefinition } from '../scenario/initiatives';
-import { formatMillions, formatQuarter } from './format';
+import { formatMillions, formatQuarter, formatMW, formatEquipment, formatPP, formatTerm, formatRemaining } from './format';
+import { formatGameTemplate } from '../../i18n/gameTemplates';
+import { useI18n } from '../../i18n';
 import { previewInitiativePortfolio, type CapacityConstraint } from '../systems/initiativePreview';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP } from '../systems/worldEvents';
 
@@ -16,11 +18,12 @@ const cashOf = (state: GameState, id: string) =>
 
 function effectLabel(initiative: StrategicInitiativeDefinition): string {
   const effect = initiative.effect;
-  if (effect.type === 'capacity-expansion') return `+${effect.installedITMW} MW ${gameText('installed capacity')} · +${effect.operationalLimitMW} MW ${gameText('operational limit')}`;
-  if (effect.type === 'equipment-reservation') return `+${effect.commissionedEquipmentMW} MW-eq ${gameText('equipment allocation')}`;
-  if (effect.type === 'firm-power') return `+${effect.gridAllocationMW} MW ${gameText('firm grid capacity')}`;
-  if (effect.type === 'resilience') return `+${(effect.reliabilityGain * 100).toFixed(2)} ${gameText('pp service reliability')}`;
-  return `+${Math.round(effect.confidenceGain * 100)} ${gameText('intelligence confidence points')}`;
+  const locale=useI18n.getState().locale;
+  if (effect.type === 'capacity-expansion') return formatGameTemplate('project.capacity',locale,{installed:formatMW(effect.installedITMW),operational:formatMW(effect.operationalLimitMW)});
+  if (effect.type === 'equipment-reservation') return formatGameTemplate('project.equipment',locale,{equipment:formatEquipment(effect.commissionedEquipmentMW)});
+  if (effect.type === 'firm-power') return formatGameTemplate('project.power',locale,{power:formatMW(effect.gridAllocationMW)});
+  if (effect.type === 'resilience') return formatGameTemplate('project.resilience',locale,{gain:formatPP(effect.reliabilityGain*100)});
+  return formatGameTemplate('project.intelligence',locale,{gain:String(Math.round(effect.confidenceGain*100))});
 }
 
 function InitiativeGlyph({ type }: { type: StrategicInitiativeDefinition['effect']['type'] }) {
@@ -90,7 +93,7 @@ export function QuarterStrategyOverview({
       <article className="pop-strategy-resource">
         <div className="pop-strategy-resource-head"><span>{gameText("OPERATING CONSTRAINT")}</span><Zap size={16} /></div>
         <strong>{(market?.immediateFirmPowerHeadroomMW ?? 0).toFixed(1)} <small>{gameText("MW firm headroom")}</small></strong>
-        <div className="pop-strategy-mini-stats"><span>Grid {company?.capacity.gridAllocationMW.toFixed(1) ?? '—'} MW</span><span>Equipment {company?.capacity.commissionedEquipmentMW.toFixed(1) ?? '—'} MW</span></div>
+        <div className="pop-strategy-mini-stats"><span>{gameText("Grid")} {company?formatMW(company.capacity.gridAllocationMW,1):'—'}</span><span>{gameText("Equipment")} {company?formatMW(company.capacity.commissionedEquipmentMW,1):'—'}</span></div>
       </article>
     </section>
 
@@ -108,7 +111,7 @@ export function QuarterStrategyOverview({
               onClick={() => onToggle(initiative)} disabled={isActive || !canAfford} aria-pressed={isSelected}>
               <div className="pop-strategy-card-top"><span className="pop-strategy-index">0{index + 1}</span><span className="pop-strategy-glyph"><InitiativeGlyph type={initiative.effect.type} /></span>{isActive ? <span className="pop-strategy-status">{gameText("IN PROGRESS")}</span> : isSelected ? <span className="pop-strategy-status selected"><Check size={11} /> {gameText("SELECTED")}</span> : <span className="pop-strategy-add">＋</span>}</div>
               <h4>{gameText(initiative.name)}</h4><p>{gameText(initiative.description)}</p>
-              <div className="pop-strategy-effect"><span>{gameText("PROJECTED EFFECT")}</span><strong>{gameText(effectLabel(initiative))}</strong></div>
+              <div className="pop-strategy-effect"><span>{gameText("PROJECTED EFFECT")}</span><strong>{effectLabel(initiative)}</strong></div>
               {state.extendedRiskEnabled && riskTerms(initiative.id) && <small className="pop-muted">{gameText('Milestone failure risk')}: {riskTerms(initiative.id)?.probability}%</small>}
               <div className="pop-strategy-card-foot"><span>{initiative.leadershipCost} {gameText('leadership')}</span><span>{formatMillions(initiative.upfrontCostCents)}</span><span>{initiative.durationQuarters} {gameText('qtrs')}</span></div>
             </button>;
@@ -119,7 +122,7 @@ export function QuarterStrategyOverview({
       <aside className="pop-strategy-plan">
         <div className="pop-strategy-section-head"><div><span className="pop-eyebrow">{gameText("COMMITMENT PREVIEW")}</span><h3>{gameText("Quarter plan")}</h3><p>{gameText("Review the portfolio before resolution.")}</p></div></div>
         {definitions.length === 0 ? <div className="pop-strategy-empty"><Radar size={22} /><strong>{gameText("No initiatives selected")}</strong><p>{gameText("Your capital and leadership capacity remain uncommitted. Choose a strategic move to build the plan.")}</p></div>
-          : <div className="pop-strategy-plan-list">{definitions.map((item) => <div className="pop-strategy-plan-item" key={item.id}><span><Check size={13} /></span><div><strong>{gameText(item.name)}</strong><small>{item.leadershipCost} {gameText('leadership')} · {item.durationQuarters} {gameText('quarters')}</small></div><b>{formatMillions(item.upfrontCostCents)}</b></div>)}</div>}
+          : <div className="pop-strategy-plan-list">{definitions.map((item) => <div className="pop-strategy-plan-item" key={item.id}><span><Check size={13} /></span><div><strong>{gameText(item.name)}</strong><small>{item.leadershipCost} {gameText('leadership')} · {formatTerm(item.durationQuarters)}</small></div><b>{formatMillions(item.upfrontCostCents)}</b></div>)}</div>}
         <div className="pop-strategy-total"><span>{gameText("TOTAL CAPITAL")}</span><strong>{formatMillions(capitalUsed)}</strong></div>
         {procurementCost > 0 && <div className="pop-strategy-total"><span>{gameText("Alternative procurement")}</span><strong>{formatMillions(procurementCost)} · {procurementLeadership} {gameText("leadership")}</strong></div>}
         {expediteCount > 0 && <div className="pop-strategy-total"><span>{gameText("Alternative freight")}</span><strong>{formatMillions(expediteCount * EXPEDITE_COST_CENTS)} · {expediteCount * EXPEDITE_LEADERSHIP} {gameText("leadership")}</strong></div>}
@@ -127,7 +130,7 @@ export function QuarterStrategyOverview({
         <div className="pop-strategy-total"><span>{gameText("LEADERSHIP USED")}</span><strong>{leadershipUsed} / {leadershipCapacity}</strong></div>
         <div className="pop-strategy-total remaining"><span>{gameText("REMAINING CAPITAL")}</span><strong>{formatMillions(Math.max(0, cashAvailable - capitalUsed))}</strong></div>
         {preview && definitions.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("CAPACITY TRADE-OFF")}</span><div><span>{gameText("Physical ceiling")}</span><b>{preview.physicalBeforeMW.toFixed(1)} → {preview.physicalAfterMW.toFixed(1)} MW</b></div><div><span>{gameText("Reliability-adjusted capacity")}</span><b>{preview.effectiveBeforeMW.toFixed(2)} → {preview.effectiveAfterMW.toFixed(2)} MW</b></div><div><span>{gameText("Remaining constraints")}</span><b>{preview.limitingAfter.map((key) => gameText(constraintLabels[key])).join(" / ")}</b></div><p className="pop-muted">{gameText("Static estimate if selected projects finish and current conditions hold. Excludes ongoing projects, creditor restrictions and future market changes.")}</p>{preview.physicalBeforeMW === preview.physicalAfterMW && <p>{gameText("This plan does not raise the physical ceiling. Other constraints may need investment.")}</p>}</div>}
-        {projects.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("ONGOING PROJECTS")}</span>{projects.map((project) => <div key={project.id}><span>{gameText(COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId)?.name ?? project.initiativeId)}</span><b>{project.remainingQuarters} {gameText('qtr left')}{project.risk && <> · {gameText('Project risk: ' + project.risk.status)}</>}</b></div>)}</div>}
+        {projects.length > 0 && <div className="pop-strategy-active"><span className="pop-eyebrow">{gameText("ONGOING PROJECTS")}</span>{projects.map((project) => <div key={project.id}><span>{gameText(COMPUTE_BOTTLENECK_INITIATIVES.find((item) => item.id === project.initiativeId)?.name ?? project.initiativeId)}</span><b>{formatRemaining(project.remainingQuarters)}{project.risk && <> · {gameText('Project risk: ' + project.risk.status)}</>}</b></div>)}</div>}
         <button type="button" className="pop-strategy-resolve" disabled={leadershipUsed > leadershipCapacity || capitalUsed > cashAvailable} onClick={onResolve}>{gameText("Review decisions")} <ArrowRight size={16} /></button>
         <p className="pop-strategy-disclaimer">{gameText("Decisions take effect only after the simulation validates and resolves the quarter.")}</p>
       </aside>

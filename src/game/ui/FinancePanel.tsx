@@ -9,7 +9,9 @@ import { calculateDebtServiceObligation } from '../systems/finance';
 import { assessFinancialHealth } from '../systems/financialHealth';
 import { calculateLiquidationWaterfall } from '../systems/liquidation';
 import { COMPUTE_BOTTLENECK_TURNAROUND_ACTIONS } from '../scenario/turnaround';
-import { formatMoney, formatPercent, formatQuarter } from './format';
+import { formatMoney, formatPercent, formatQuarter, formatMW, formatPP, formatTerm } from './format';
+import { formatGameTemplate } from '../../i18n/gameTemplates';
+import { useI18n } from '../../i18n';
 
 const statusLabel = (status: string | undefined) => {
   if (!status || status === 'current' || status === 'compliant') return 'Current';
@@ -130,9 +132,9 @@ export function FinancePanel({
         <div><span>{gameText("Overdue trade payables")}</span><strong>{formatMoney(operatingHealth.overdueOperatingPayablesCents, true)}</strong></div>
       </div>
       {(creditorPressure?.affectedClasses.length ?? 0) > 0 && <p className="pop-finance-alert">
-        Supplier restrictions active: {creditorPressure!.affectedClasses.map((item) => item.replaceAll('-', ' ')).join(', ')}
-        {creditorPressure!.gridAllocationReductionMW > 0 ? ` · grid allocation −${creditorPressure!.gridAllocationReductionMW.toFixed(1)} MW` : ''}
-        {creditorPressure!.reliabilityPenalty > 0 ? ` · service reliability −${(creditorPressure!.reliabilityPenalty * 100).toFixed(1)}%` : ''}
+        {gameText('Supplier restrictions active:')} {creditorPressure!.affectedClasses.map((item) => gameText(item.replaceAll('-', ' '))).join(', ')}
+        {creditorPressure!.gridAllocationReductionMW > 0 ? ` · ${formatGameTemplate('finance.grid-reduction',useI18n.getState().locale,{power:formatMW(creditorPressure!.gridAllocationReductionMW,1)})}` : ''}
+        {creditorPressure!.reliabilityPenalty > 0 ? ` · ${formatGameTemplate('finance.reliability-reduction',useI18n.getState().locale,{penalty:formatPP(creditorPressure!.reliabilityPenalty*100,1)})}` : ''}
       </p>}
       {(state.operatingPayables ?? []).filter((payable) =>
         payable.entityId === operatingCompany?.organizationId && payable.outstandingAmountCents > 0).length > 0 &&
@@ -271,7 +273,7 @@ export function FinancePanel({
             <span><small>{gameText("Debt service due")}</small><strong>{formatMoney(service, true)}</strong></span>
             <span><small>{gameText("Scheduled principal")}</small><strong>{formatMoney(debt.scheduledPrincipalCentsPerQuarter ?? 0, true)}</strong></span>
           </div>
-          {debt.facilityLimitCents !== undefined && <div className="pop-facility-line"><span>Facility limit {formatMoney(debt.facilityLimitCents, true)}</span><strong>Undrawn {formatMoney(Math.max(0, debt.facilityLimitCents - debt.principalCents), true)}</strong></div>}
+          {debt.facilityLimitCents !== undefined && <div className="pop-facility-line"><span>{gameText("Facility limit")} {formatMoney(debt.facilityLimitCents, true)}</span><strong>{gameText("Undrawn")} {formatMoney(Math.max(0, debt.facilityLimitCents - debt.principalCents), true)}</strong></div>}
           {debt.covenantTerms && <div className="pop-covenant-line">
             <span>{gameText('DSCR minimum')} {debt.covenantTerms.minimumDebtServiceCoverage?.toFixed(2) ?? '—'}×</span>
             <span>{gameText('Leverage maximum')} {debt.covenantTerms.maximumDebtToAnnualCashFlow?.toFixed(2) ?? '—'}×</span>
@@ -290,7 +292,7 @@ export function FinancePanel({
       {state.lenders.map((lender) => {
         const organization = organizations.find((item) => item.id === lender.organizationId);
         return <div className="pop-lender-row" key={lender.organizationId}>
-          <div><strong>{organization?.name ?? lender.organizationId}</strong><small>{lender.riskAppetite} · minimum score {lender.minimumCreditScore} · max leverage {lender.maxLoanToAnnualCashFlow.toFixed(1)}×</small></div>
+          <div><strong>{organization?.name ?? lender.organizationId}</strong><small>{gameText(lender.riskAppetite)} · {gameText("minimum score")} {lender.minimumCreditScore} · {gameText("max leverage")} {lender.maxLoanToAnnualCashFlow.toFixed(1)}×</small></div>
           <div><strong>{formatMoney(lender.availableCapacityCents, true)}</strong><small>{gameText("capacity available")}</small></div>
         </div>;
       })}
@@ -319,7 +321,7 @@ export function FinancePanel({
             <span>{gameText('DSCR')} ≥ {offer.covenantTerms?.minimumDebtServiceCoverage?.toFixed(2) ?? '—'}×</span>
             <span>{gameText('Leverage')} ≤ {offer.covenantTerms?.maximumDebtToAnnualCashFlow?.toFixed(1) ?? '—'}×</span>
             <span>{gameText(offer.crossDefaultClause ? 'Cross-default clause' : 'No cross-default clause')}</span>
-            {offer.collateralDescription && <span>Security: {offer.collateralDescription}</span>}
+            {offer.collateralDescription && <span>{gameText("Security:")} {offer.collateralDescription}</span>}
           </div>
           <label className={`pop-offer-accept ${blocked ? 'is-blocked' : ''}`}>
             <input type="checkbox" checked={selected} disabled={blocked} onChange={() => onToggleOffer(offer.id)} />
@@ -344,7 +346,7 @@ export function FinancePanel({
         </label>
         <label><span>{gameText("Term")}</span>
           <select disabled={!requestAllowed} value={creditRequest.termQuarters} onChange={(event) => onCreditRequestChange({ ...creditRequest, termQuarters: event.target.value })}>
-            {Array.from({ length: 11 }, (_, index) => index + 2).map((term) => <option key={term} value={term}>{term} {gameText('quarters')}</option>)}
+            {Array.from({ length: 11 }, (_, index) => index + 2).map((term) => <option key={term} value={term}>{formatTerm(term)}</option>)}
           </select>
         </label>
         <label className="pop-credit-collateral"><span>{gameText("Collateral description · optional")}</span>
