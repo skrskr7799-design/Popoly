@@ -1553,3 +1553,5 @@ Object.assign(ru, {
   "Import JSON": "Импорт JSON",
   "% REL.": "% НАД."
 });
+
+Object.assign(ru,{'conservative':'Консервативный','balanced':'Сбалансированный','growth':'Ориентирован на рост'});
