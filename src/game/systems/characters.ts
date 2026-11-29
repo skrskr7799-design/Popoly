@@ -2,12 +2,13 @@ import { rivalStance } from './rivalEconomy';
 import type { ActorState, GameState, ServiceContract, ValidationIssue } from '../domain/types';
 import type { QuarterReport } from './quarterReport';
 
-export type CharacterId = 'mara-voss' | 'daniel-crow' | 'anna-lane' | 'hiroshi-tanaka' | 'inspector-ramos' | 'lena-orlova' | 'northstar-director' | 'frontier-director';
+export type CharacterId = 'mara-voss' | 'daniel-crow' | 'anna-lane' | 'hiroshi-tanaka' | 'inspector-ramos' | 'lena-orlova' | 'northstar-director' | 'frontier-director' | 'aurelia-director';
 type Traits = { ambition: number; riskTolerance: number; reliabilityPriority: number; pricePressure: number };
 interface Profile {
   id: CharacterId; organizationId: string; name: string; role: string; reputation: string; priority: string; traits: Traits;
 }
 const profiles: readonly Profile[] = [
+  { id: 'aurelia-director', organizationId: 'aurelia-sovereign-fund', name: 'Selene Ardent', role: 'Sovereign investment director', reputation: 'Patient strategic investor', priority: 'Protect long-term infrastructure influence and dependable service.', traits: { ambition: 85, riskTolerance: 45, reliabilityPriority: 95, pricePressure: 40 } },
   { id: 'mara-voss', organizationId: 'kestrel-compute', name: 'Mara Voss', role: 'Chief executive', reputation: 'Aggressive expansionist', priority: 'Capture customers and secure scarce resources.', traits: { ambition: 90, riskTolerance: 70, reliabilityPriority: 60, pricePressure: 80 } },
   { id: 'daniel-crow', organizationId: 'asterion-ai', name: 'Daniel Crow', role: 'Procurement director', reputation: 'Pragmatic negotiator', priority: 'Reliable compute at competitive terms.', traits: { ambition: 60, riskTolerance: 35, reliabilityPriority: 80, pricePressure: 65 } },
   { id: 'anna-lane', organizationId: 'solara-grid', name: 'Anna Lane', role: 'Grid executive', reputation: 'Cautious infrastructure manager', priority: 'Protect grid stability and predictable revenue.', traits: { ambition: 50, riskTolerance: 25, reliabilityPriority: 95, pricePressure: 45 } },
@@ -145,6 +146,8 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
     }
     const review=entry.id==='inspector-ramos'?state.regulatoryInfluence?.review:undefined;
     if(review){observations.push({quarter:review.openedQuarter,label:'Regulatory review opened'});if(review.decision)observations.push({quarter:review.decision.quarter,label:review.decision.outcome==='cleared'?'Review cleared':'Conditions imposed'});}
+    const investment=entry.id==='aurelia-director'?state.sovereignCapital:undefined;
+    if(investment?.decision){observations.push({quarter:investment.decision.quarter,label:investment.decision.action==='decline'?'Sovereign offer declined':'Sovereign equity subscribed'});for(const o of investment.observations)observations.push({quarter:o.quarter,label:o.kept?'Strategic condition fulfilled':'Strategic condition breached'});}
     return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,
       priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });

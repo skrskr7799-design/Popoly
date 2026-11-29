@@ -1,3 +1,4 @@
+import { sovereignDistributionRestricted, sovereignVote } from './sovereignCapital';
 import { OPTION_NET_SHARES } from './executiveManagement';
 import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -36,7 +37,7 @@ function ballot(state: GameState, action: CorporateAction): CorporateVote[] {
   if(action!=='subscribe-equity' && action!=='distribute-dividend') return [];
   return state.ownership.filter(s=>s.companyId===ownId && s.votingShares>0).map(s=>({
     ownerId:s.ownerId,votes:s.votingShares,
-    support:s.ownerId===state.holding.organizationId || (activistVote(state,s.ownerId,action) ?? (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state))),
+    support:s.ownerId===state.holding.organizationId || (sovereignVote(state,s.ownerId,action) ?? activistVote(state,s.ownerId,action) ?? (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state))),
   }));
 }
 /** A single negotiated block or shareholder resolution per quarter. The first
@@ -48,6 +49,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
   if(!target || target.status==='administration' || target.status==='liquidated' || !hasVotingControl(state)) return failure('corporate.control','Corporate actions require an operating subsidiary under voting control.');
   if((state.corporateHistory??[]).some(row=>row.quarter===quarter)) return failure('corporate.limit','A corporate action has already been executed this quarter.');
   if(!state.organizations.some(o=>o.id===founders) || !state.organizations.some(o=>o.id===fund)) return failure('corporate.counterparty','The corporate counterparties are unavailable.');
+  if(action==='distribute-dividend'&&sovereignDistributionRestricted(state))return failure('sovereign.distribution_restricted','The sovereign strategic agreement temporarily prohibits NodeWorks dividends.');
   const next=structuredClone(state);
   const nextCompany=company(next)!;
   const transfers:CorporateTransfer[]=[];
