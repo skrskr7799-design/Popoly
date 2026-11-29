@@ -1,3 +1,4 @@
+import { recordPublicNews } from '../news/archive';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
@@ -82,7 +83,9 @@ describe('binding renewal counteroffers', () => {
     if (!restored.ok) throw new Error(restored.error.message);
     expect(restored.value.session.state).toEqual(state);
     const commands = { contractRenewals: [acceptance(state)] };
-    expect(restored.value.session.advance(commands)).toEqual(advanceQuarter(state, commands));
+    const expected = advanceQuarter(state, commands);
+      if (!expected.ok) throw Error(JSON.stringify(expected.issues));
+      expect(restored.value.session.advance(commands)).toEqual({ ...expected, state: recordPublicNews(expected.state, expected.report) });
   });
   it('restores legacy 0.1.0 campaigns under the current version', async () => {
     const repository = new IndexedDbCampaignSaveRepository({ databaseName: 'counteroffer-legacy' });
