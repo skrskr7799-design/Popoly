@@ -109,6 +109,6 @@ export function validateStateProcurement(s:GameState):ValidationIssue[]{
  if(t.observations.length===STATE_TERM)return !contract&&t.completedQuarter===d.quarter+STATE_TERM?[]:bad();
  const expected=terms(d.quarter,d.priceCents);
  if(t.completedQuarter!==undefined||(!contract&&c?.status!=='liquidated'))return bad();
- if(contract&&Object.entries(expected).some(([key,value])=>contract[key as keyof ServiceContract]!==value))return bad();
+ if(contract&&(contract.renewalCounteroffer!==undefined||contract.renewalNoticeQuarters!==undefined||Object.entries(expected).some(([key,value])=>contract[key as keyof ServiceContract]!==value)))return bad();
  return [];
 }
