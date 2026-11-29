@@ -599,4 +599,18 @@ test('living world: market intelligence workspace and evidence archive survive r
  await page.getByRole('button',{name:'Reload',exact:true}).click();
  await page.getByTestId('nav-markets').click();
  await expect.poll(()=>page.getByTestId('market-intelligence').textContent()).toBe(before);
+ await page.getByTestId('nav-command').click();
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let m=1;m<=3;m++)await page.getByTestId('advance-month').click();
+ await page.getByTestId('nav-markets').click();
+ const world=page.getByTestId('living-world-integration');
+ await expect(world).toContainText('Commercial consequences');
+ const worldBefore=await world.textContent();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-markets').click();
+ await expect.poll(()=>page.getByTestId('living-world-integration').textContent()).toBe(worldBefore);
 });
