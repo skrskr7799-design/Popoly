@@ -28,6 +28,7 @@ import { dilemmaCost, dilemmaOperatingState, expandDilemmaCommands, settleDilemm
 import { announceWorldEvents, EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, resolveSupplyEvents, validateExpediteCommands } from '../systems/worldEvents';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP, resolveProcurement, validateProcurementCommand } from '../systems/procurementMarket';
 import { validateGameState } from '../domain/invariants';
+import { NEWS_RETENTION_QUARTERS } from '../news/archive';
 import { moneyFromCents } from '../domain/money';
 import type { GameState, StrategicProjectState, TurnaroundActionId, ValidationIssue } from '../domain/types';
 import { getInitiativeDefinition } from '../scenario/initiatives';
@@ -1754,6 +1755,12 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     if (nextState.energyMarket?.auction?.closedQuarter===nextState.quarter && state.energyMarket?.auction?.closedQuarter===undefined) report.powerAuctionOutcome=nextState.energyMarket.auction;
     if (managementTurn.records.length) report.executiveOutcomes = managementTurn.records;
     if (activistTurn.purchase) report.activistPurchase = activistTurn.purchase;
+    // Campaign projection appends the current report after settlement. Expire old
+    // records here, before validating the advanced quarter's retention window.
+    if (nextState.newsArchive) nextState.newsArchive = {
+      ...nextState.newsArchive,
+      records: nextState.newsArchive.records.filter(record => record.publishedQuarter > nextState.quarter - NEWS_RETENTION_QUARTERS),
+    };
     const finalIssues = validateGameState(nextState);
     if (finalIssues.length > 0) return { ok: false, issues: finalIssues };
     return { ok: true, state: nextState, report };

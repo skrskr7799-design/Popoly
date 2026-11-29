@@ -1555,3 +1555,5 @@ Object.assign(ru, {
 });
 
 Object.assign(ru,{'conservative':'Консервативный','balanced':'Сбалансированный','growth':'Ориентирован на рост'});
+
+Object.assign(ru,{'Archived public reports and verified press stories. Illustrations provide context, not additional evidence.':'Архив публичных сообщений и подтверждённых публикаций прессы. Иллюстрации передают контекст, но не являются дополнительными доказательствами.','News source':'Источник новостей','All publications':'Все публикации','Load more publications':'Загрузить ещё публикации','Confirmed':'Подтверждено','Public news archive is invalid.':'Некорректный архив публичных новостей.','News archive requires simulation version 0.36.0.':'Для архива новостей требуется версия симуляции 0.36.0.'});

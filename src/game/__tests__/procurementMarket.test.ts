@@ -1,3 +1,4 @@
+import { recordPublicNews } from '../news/archive';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
@@ -144,7 +145,9 @@ describe('alternative equipment procurement', () => {
       if (!restored.ok) throw new Error(restored.error.message);
       expect(restored.value.session.state).toEqual(world);
       expect(restored.value.session.simulationVersion).toBe(CAMPAIGN_SIMULATION_VERSION);
-      expect(restored.value.session.advance()).toEqual(advanceQuarter(world));
+      const expected = advanceQuarter(world);
+      if (!expected.ok) throw Error(JSON.stringify(expected.issues));
+      expect(restored.value.session.advance()).toEqual({ ...expected, state: recordPublicNews(expected.state, expected.report) });
     }
   });
 });

@@ -26,4 +26,16 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
  await expect(page.locator('.pop-experience')).toHaveAttribute('lang','ru');
  await expect.poll(()=>articles.locator('h3').allTextContents()).toEqual(ru);
  await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+ const ids=await articles.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-news-id')));
+ const source=await articles.first().getAttribute('data-news-source');
+ await feed.getByTestId('news-filter-'+source).click();
+ expect(await articles.evaluateAll((nodes,expected)=>nodes.every(n=>n.getAttribute('data-news-source')===expected),source)).toBe(true);
+ await feed.getByTestId('news-filter-all').click();
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await expect.poll(()=>articles.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-news-id')))).toEqual(ids);
 });
