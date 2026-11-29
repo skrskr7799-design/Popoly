@@ -6,6 +6,7 @@ import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } 
 import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
 import { dueRiskProject, riskTerms } from './projectRisk';
 import { moneyFromCents } from '../domain/money';
+import {inspectionContext} from './inspectionContext';
 import {outageQuote,outageOutcome,outageDuration,isOutageOutcome,type OutageOutcome,type OutageResponse} from './outageModel';
 
 export type DilemmaFamily = 'substation-outage' | 'grid-inspection' | 'sla-premium' | 'equipment-window' | 'quanta-offer' | 'quanta-recovery' | 'exclusive-offer' | 'exclusive-counter' | 'exclusive-final' | 'project-milestone' | 'sla-bargain';
@@ -165,6 +166,7 @@ const catalog: readonly Definition[] = [
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if(def.family==='grid-inspection'&&inspectionContext(state))return def.choices.map(c=>c.id==='defer'?{...c,detail:'Defer corrective work under the applicable inspection conditions. Prior compliance and incident severity affect the reliability penalty.'}:c);
   if(def.family==='substation-outage'&&state.eventRulesVersion===1){
     const quote=outageQuote(state,'reserve');
     return def.choices.filter(c=>c.id!=='reserve'||(quote?.reservedMW??0)>0).map(c=>c.id==='reserve'?{...c,costCents:quote!.maximumCostCents,detail:'Rent available emergency power for the actual repair duration, up to the displayed maximum cost.'}:c.id==='curtail'?{...c,detail:'Pause flexible workload during repairs and preserve reliability.'}:{...c,detail:'Keep normal workload priorities, with reduced grid power and reliability during repairs.'});
@@ -261,7 +263,7 @@ export function dilemmaOperatingState(candidate: GameState, opening: GameState, 
     ...entry, capacity: {
       ...entry.capacity,
       gridAllocationMW: effect === 'inspection' ? entry.capacity.gridAllocationMW : Math.min(entry.capacity.gridAllocationMW, effect === 'outage' ? 11 : 14),
-      reliability: Math.max(0, entry.capacity.reliability - (effect === 'outage' ? 0.015 : effect === 'inspection' ? 0.005 : 0)),
+      reliability: Math.max(0, entry.capacity.reliability - (effect === 'outage' ? 0.015 : effect === 'inspection' ? (inspectionContext(opening)?.penaltyBps??50)/10000 : 0)),
     },
   }) };
 }
@@ -289,7 +291,7 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
 export function dilemmaDescription(entry: DilemmaRecord) {
   const def = catalog.find((item) => item.family === entry.family);
   const selected = def?.choices.find((item) => item.id === entry.choiceId);
-  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: entry.outage?'Temporary grid interruption settled.':selected?.detail ?? '' };
+  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: entry.outage?'Temporary grid interruption settled.':entry.family==='grid-inspection'&&entry.choiceId==='defer'?'Corrective work deferred; applicable inspection conditions were applied.':selected?.detail ?? '' };
 }
 export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
