@@ -3,7 +3,7 @@ export function formatMoney(cents: number, compact = false): string {
   if (compact || Math.abs(millions) >= 1) {
     return new Intl.NumberFormat('en-GB', {
       style: 'currency', currency: 'USD', notation: 'standard',
-      minimumFractionDigits: 1, maximumFractionDigits: 1,
+      minimumFractionDigits: 0, maximumFractionDigits: 0,
     }).format(millions * 1_000_000);
   }
   return new Intl.NumberFormat('en-GB', {
