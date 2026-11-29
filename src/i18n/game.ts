@@ -1481,3 +1481,5 @@ Object.assign(ru,{"POWER & INFLUENCE":"ВЛАСТЬ И ВЛИЯНИЕ","Institut
 Object.assign(ru,{"Headquarters":"Штаб-квартира","Corporate position":"Положение корпорации","Regional command network":"Стратегическая сеть региона","Regional entities":"Объекты региона","Regional dependencies":"Региональные связи","Operating infrastructure":"Вычислительная инфраструктура","Regional power":"Энергетика региона","Equipment supply":"Поставка оборудования","Competitor watch":"Мониторинг конкурентов","Regional market":"Региональный рынок","Market intelligence":"Рыночная разведка","Effective capacity":"Эффективная мощность","Equipment delivery pool":"Резерв поставок оборудования","Contracted workload":"Контрактная нагрузка","Intelligence signals":"Разведывательные сигналы","Only observed and estimated information":"Только наблюдаемые и оценочные сведения","Reference energy price":"Базовая цена энергии","Open details":"Открыть подробности","Strategic destinations":"Стратегические разделы"});
 
 Object.assign(ru,{"Command workspace":"Стратегическое управление"});
+
+Object.assign(ru,{"Public dossier":"Публичное досье"});
