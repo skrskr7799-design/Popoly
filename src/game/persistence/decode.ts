@@ -58,6 +58,7 @@ export function isGameStateShape(value: unknown): value is GameState {
       !Number.isSafeInteger(state.seed) || !Number.isInteger(state.quarter) || !isRecord(state.holding)) return false;
 
   if (state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)return false;
+  if(state.assetLedgerVersion!==undefined&&(state.assetLedgerVersion!==1||state.outageBalanceVersion!==1))return false;
   if(state.outageBalanceVersion!==undefined&&(state.outageBalanceVersion!==1||state.scenarioRulesVersion!==1))return false;
   if(state.scenarioRulesVersion!==undefined&&(state.scenarioRulesVersion!==1||state.commercialRulesVersion!==1||state.eventRulesVersion!==1))return false;
   if(state.commercialRulesVersion!==undefined&&(state.commercialRulesVersion!==1||state.eventRulesVersion!==1))return false;
