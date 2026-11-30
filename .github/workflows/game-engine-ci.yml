@@ -83,6 +83,7 @@ jobs:
             audit-results/f8c-rival-credit.json
             audit-results/f8c-rival-distress.json
             audit-results/f8c-final-acceptance.json
+            audit-results/f8d-final-acceptance.json
           if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
