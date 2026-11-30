@@ -1,5 +1,6 @@
 import type {CorporateAsset,GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
+import {getInitiativeDefinition} from '../scenario/initiatives';
 import {QUANTA_TERMS} from './quantaForge';
 
 const PREFIX='delivered-equipment:';
@@ -14,7 +15,7 @@ function deliveredLots(s:GameState):Lot[]{
  for(const o of s.equipmentOrders){
   if(o.buyerId!=='nodeworks'||o.status!=='delivered')continue;
   const p=s.projects.find(p=>p.initiativeId==='secure-equipment-allocation'&&p.startedQuarter===o.placedQuarter&&p.remainingQuarters===0);
-  if(p)lots.push({id:'standard:'+o.id,deliveryQuarter:o.disruption?.arrivalQuarter??o.deliveryQuarter,costCents:p.initialCostCents});
+  if(p)lots.push({id:'standard:'+o.id,deliveryQuarter:o.disruption?.arrivalQuarter??o.deliveryQuarter,costCents:getInitiativeDefinition('secure-equipment-allocation')!.upfrontCostCents});
  }
  for(const o of s.procurementOrders??[]){
   if(o.buyerId==='nodeworks'&&o.status==='delivered')lots.push({id:'procurement:'+o.id,deliveryQuarter:o.deliveryQuarter,costCents:o.costCents});
