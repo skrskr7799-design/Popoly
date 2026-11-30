@@ -69,9 +69,11 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
   </div>;
 }
 
-function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition, boundedEvents: boolean) => void; onOpenArchive: () => void }) {
+function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition, boundedEvents: boolean, seed: number) => void; onOpenArchive: () => void }) {
   const [ambition, setAmbition] = useState<Ambition>('scale');
   const [boundedEvents,setBoundedEvents]=useState(false);
+  const [seedText,setSeedText]=useState('2035');
+  const seed=Number(seedText),validSeed=/^\d{1,10}$/.test(seedText)&&Number.isSafeInteger(seed)&&seed>=0&&seed<=4294967295;
   return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
     <div className="pop-opening-mark"><PopolyMark/></div>
     <span className="pop-eyebrow">{gameText("POPOLY · STRATEGIC SIMULATION")}</span>
@@ -82,9 +84,10 @@ function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambitio
     </div>
     <AmbitionSelector value={ambition} onChange={setAmbition}/>
     <label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid="bounded-events-opt-in" checked={boundedEvents} onChange={e=>setBoundedEvents(e.target.checked)}/><span>{gameText('Experimental event rules (F8B)')}</span></label>
-    <button data-testid="start-campaign" className="pop-primary pop-start" onClick={() => onStart(ambition,boundedEvents)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    {boundedEvents&&<label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span>{gameText('Campaign seed')}</span><input data-testid="campaign-seed" inputMode="numeric" value={seedText} onChange={e=>setSeedText(e.target.value)} aria-invalid={!validSeed}/></label>}
+    <button data-testid="start-campaign" disabled={boundedEvents&&!validSeed} className="pop-primary pop-start" onClick={() => onStart(ambition,boundedEvents,boundedEvents?seed:2035)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
-    <small className="pop-muted">{gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
+    <small className="pop-muted">{boundedEvents?gameText('Experimental market variation · Reference seed 2035'):gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
 }
 
@@ -209,8 +212,8 @@ export default function CampaignApp() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
-  const startCampaign = (ambition: Ambition,boundedEvents: boolean) => {
-    const next = CampaignSession.start({ seed: 2035, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const}:{}) });
+  const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number) => {
+    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
@@ -653,7 +656,7 @@ export default function CampaignApp() {
           <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
         </>}
       </Suspense>
-      <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span><button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
+      <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span>{state.scenarioRulesVersion===1&&<span data-testid="active-campaign-seed">{gameText('Campaign seed')}: {state.seed}</span>}<button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
     </main>
   </div>;
 }

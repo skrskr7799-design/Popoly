@@ -1565,3 +1565,5 @@ Object.assign(ru, {"Defer corrective work under the applicable inspection condit
 Object.assign(ru,{'Experimental event rules (F8B)':'Экспериментальные правила событий (F8B)'});
 
 Object.assign(ru,{'Flexible workload transferred to Kestrel':'Гибкая нагрузка, переданная Kestrel'});
+
+Object.assign(ru,{"Exercise the successful pilot supply option: discounted six MW-equivalent lot, normal technical risk and delivery schedule.":"Использовать право льготной закупки после успешного пилота: партия 6 МВт-экв., обычный технический риск и срок поставки.","Pilot supply option available":"Доступна льготная закупка по результатам пилота","Requires a new Quanta offer":"Требуется новое предложение Quanta","Campaign seed":"Seed кампании","Experimental market variation · Reference seed 2035":"Экспериментальная вариативность рынка · Эталонный Seed 2035"});

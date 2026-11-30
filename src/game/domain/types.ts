@@ -305,6 +305,8 @@ export interface GameState {
   eventRulesVersion?: 1;
   /** Separate opt-in revision; earlier experimental outage saves retain their commercial rules. */
   commercialRulesVersion?: 1;
+  /** Technology options and independently varied market streams. */
+  scenarioRulesVersion?: 1;
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;

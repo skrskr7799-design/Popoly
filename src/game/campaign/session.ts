@@ -145,7 +145,7 @@ export class CampaignSession {
     if (!campaignId.trim()) throw new Error('Campaign ID must not be empty.');
 
     const initial = initializeGame(options.seed);
-    if(options.eventRulesVersion===1){initial.eventRulesVersion=1;initial.commercialRulesVersion=1;}
+    if(options.eventRulesVersion===1){initial.eventRulesVersion=1;initial.commercialRulesVersion=1;initial.scenarioRulesVersion=1;}
     return new CampaignSession({
       state: options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,

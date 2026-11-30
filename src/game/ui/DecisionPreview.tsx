@@ -19,6 +19,8 @@ const labels={
  redirect:['Maximum flexible volume at risk','Максимальная гибкая нагрузка под риском'],
  kept:['Recent service commitments kept','Недавние выполненные обязательства'],
  setbacks:['Recent service failures','Недавние нарушения обязательств'],
+ optionSavings:['Pilot option savings','Экономия по опциону пилотной партии'],
+ optionExpiry:['Pilot option expiry','Срок действия опциона пилотной партии'],
  title:['Static decision estimate','Статическая оценка решения'],
  delivery:['Delivered workload','Обслуженная нагрузка'],
  delta:['Operating contribution change incl. decision cost','Изменение операционного потока с учётом цены решения'],
@@ -49,7 +51,7 @@ export function DecisionPreview({preview}:{preview:Preview}){
  case 'sla': rows=[['delivery',formatMW(preview.deliveredMW,2)],['reliability',formatPercent(preview.reliability,2)],['target',formatPercent(preview.target,2)],['gross',formatMoney(preview.grossCents)],['credits',formatMoney(preview.creditsCents)],['net',signed(preview.netDeltaCents)]];if(preview.marginPP!==undefined)rows.push(['margin',formatPP(preview.marginPP)],['stress',signed(preview.downsideDeltaCents!)],['compliant',signed(preview.compliantDeltaCents!)]);break;
  case 'exclusive': rows=[['price',formatMoney(preview.priceCents)+' / '+formatMoney(preview.basePriceCents)],['priority',formatMW(preview.priorityMW)],['term',formatTerm(preview.term)]];if(preview.spareMW!==undefined)rows.push(['spare',formatMW(preview.spareMW,2)],['discount',formatMoney(preview.discountCostCents!)],['breakEven',formatMW(preview.breakEvenExtraMW!,2)]);break;
  case 'counter': rows=[['refusal',formatPercent(preview.rejectionPercent/100,0)],['redirect',formatMW(preview.maximumRedirectMW)],['kept',String(preview.kept)],['setbacks',String(preview.setbacks)]];break;
- case 'technology': rows=[['quantity',formatEquipment(preview.quantity)],['risk',formatPercent(preview.riskPercent/100,0)],['salvage',formatEquipment(preview.salvageQuantity)],['recovery',formatMoney(preview.recoveryCostCents)],['date',formatQuarter(preview.deliveryQuarter)]];break;
+ case 'technology': rows=[['quantity',formatEquipment(preview.quantity)],['risk',formatPercent(preview.riskPercent/100,0)],['salvage',formatEquipment(preview.salvageQuantity)],['recovery',formatMoney(preview.recoveryCostCents)],['date',formatQuarter(preview.deliveryQuarter)]];if(preview.optionSavingsCents!==undefined)rows.push(['optionSavings',formatMoney(preview.optionSavingsCents)],['optionExpiry',formatQuarter(preview.optionExpiresQuarter!)]);break;
  case 'recovery': case 'equipment': rows=[['quantity',formatEquipment(preview.quantity)],['date',formatQuarter(preview.deliveryQuarter)]];break;
  }
  return <section className="pop-decision-preview" data-testid="dilemma-preview" data-preview-kind={preview.kind}>

@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
-import { getDilemma } from '../systems/dilemmas';
-import { QUANTA_TERMS, quantaMilestoneFailed, validateQuantaProjects, type QuantaMode } from '../systems/quantaForge';
+import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
+import { QUANTA_TERMS, QUANTA_OPTION_COST_CENTS, quantaFollowOn, quantaPurchaseCost, quantaMilestoneFailed, validateQuantaProjects, type QuantaMode } from '../systems/quantaForge';
 import { validateGameState } from '../domain/invariants';
 import { createCampaignSave } from '../persistence/save';
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
@@ -145,4 +145,56 @@ describe('Quanta Forge risk projects', () => {
     expect(session.advanceMonth(2, 3).ok).toBe(true);
     expect(session.state.riskProgramEnabled).toBe(true);
   });
+});
+
+describe('F8B pilot supply option',()=>{
+ const enable=(s:GameState)=>{s.eventRulesVersion=1;s.commercialRulesVersion=1;s.scenarioRulesVersion=1;return s;};
+ it('earns a time-limited option only after successful physical delivery',()=>{
+  const {state,event}=fixture('pilot',false);enable(state);
+  const ordered=resolve(state,response(event,'pilot')).state;
+  expect(quantaFollowOn(ordered)).toBeUndefined();
+  const milestone=resolve(ordered).state;
+  expect(quantaFollowOn(milestone)).toBeUndefined();
+  const delivered=resolve(milestone).state;
+  expect(quantaFollowOn(delivered)).toEqual({pilotId:'quanta-q2',expiresQuarter:12,costCents:QUANTA_OPTION_COST_CENTS});
+  expect(quantaPurchaseCost(delivered,'full',12)).toBe(QUANTA_OPTION_COST_CENTS);
+  expect(quantaPurchaseCost(delivered,'full',13)).toBe(QUANTA_TERMS.full.costCents);
+  expect(quantaPurchaseCost(delivered,'full',2)).toBe(QUANTA_TERMS.full.costCents);
+  const classic=structuredClone(delivered);delete classic.scenarioRulesVersion;
+  expect(quantaFollowOn(classic)).toBeUndefined();
+ });
+ it('does not reward failed pilots even if rework ultimately succeeds',()=>{
+  const {state,event}=fixture('pilot',true);enable(state);
+  const ordered=resolve(state,response(event,'pilot')).state;
+  const recovery=getDilemma(ordered)!;
+  const rework=resolve(ordered,response(recovery,'rework')).state;
+  const delivered=resolve(resolve(rework).state).state;
+  expect(delivered.quantaProjects?.[0]?.deliveredMW).toBe(2);
+  expect(quantaFollowOn(delivered)).toBeUndefined();
+ });
+ it('charges the discounted order exactly once in a reachable subsequent offer',()=>{
+  let witness:GameState|undefined;
+  for(let seed=1;seed<500&&!witness;seed++){
+   let state=enable(initializeGame(seed));state.quarter=2;state.riskProgramEnabled=true;
+   const initial=getDilemma(state);
+   if(initial?.family!=='quanta-offer'||quantaMilestoneFailed(seed,{mode:'pilot',startedQuarter:2}))continue;
+   const ordered=advanceQuarter(state,response(initial,'pilot'));if(!ordered.ok)continue;state=ordered.state;
+   while(state.quarter<=12){
+    const event=getDilemma(state);
+    if(event?.family==='quanta-offer'&&quantaFollowOn(state)&&advanceQuarter(state,response(event,'full')).ok){witness=state;break;}
+    const next=advanceQuarter(state);if(!next.ok)break;state=next.state;
+   }
+  }
+  if(!witness)throw Error('No reachable discounted supply offer');
+  const event=getDilemma(witness)!;
+  expect(event.choices.find(c=>c.id==='full')?.costCents).toBe(QUANTA_OPTION_COST_CENTS);
+  const purchased=resolve(witness,response(event,'full'));
+  expect(purchased.report.dilemmaOutcome?.costCents).toBe(QUANTA_OPTION_COST_CENTS);
+  expect(purchased.report.projectCashCommitmentCents).toBe(QUANTA_OPTION_COST_CENTS);
+  expect(equipment(purchased.state)).toBe(equipment(witness));
+  expect(quantaFollowOn(purchased.state)).toBeUndefined();
+  expect(validateGameState(purchased.state)).toEqual([]);
+  const forged=structuredClone(purchased.state);forged.dilemmaHistory!.at(-1)!.costCents=QUANTA_TERMS.full.costCents;
+  expect(validateDilemmaHistory(forged)).not.toEqual([]);
+ });
 });

@@ -1,3 +1,4 @@
+import {demandGrowth,energyPriceFactor} from './scenarioVariation';
 import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
 import { livingWorldWeights } from './livingWorld';
 import { outreachMultiplier, settleOutreach } from './marketIntelligence';
@@ -130,7 +131,7 @@ function updateActor(
   const roll = actorRandom(state, actorId);
 
   if (actorId === 'asterion-ai' && Number.isFinite(metrics.demandMW)) {
-    const growthRate = 0.05 + roll * 0.04;
+    const growthRate = demandGrowth(state,roll);
     metrics.demandMW *= 1 + growthRate;
     metrics.flexibleDemandMW = Math.max(
       0,
@@ -464,7 +465,7 @@ export function advanceAutonomousActors(
         : 0.995 + roll * 0.015;
     regionalMarkets = regionalMarkets.map((item, index) => index === 0 ? {
       ...item,
-      referenceEnergyPriceCentsPerMWh: moneyFromCents(Math.max(1, Math.round(item.referenceEnergyPriceCentsPerMWh * priceMultiplier))),
+      referenceEnergyPriceCentsPerMWh: moneyFromCents(Math.max(1, Math.round(item.referenceEnergyPriceCentsPerMWh * energyPriceFactor(state,priceMultiplier)))),
     } : item);
     actions.push({
       actorId: solara.organizationId,
