@@ -1,5 +1,5 @@
 /** Domain-separated deterministic draws: no mutable RNG cursor or UI reroll. */
-export type EventStream='outage-duration-v1'|'outage-reserve-v1'|'scenario-demand-v1'|'scenario-price-v1'|'scenario-supply-v1'|'exclusive-response-v1';
+export type EventStream='outage-duration-v1'|'outage-reserve-v1'|'scenario-demand-v1'|'scenario-price-v1'|'scenario-supply-v1'|'exclusive-response-v1'|'rival-posture-v1';
 export function eventDraw(seed:number,quarter:number,stream:EventStream,target:string):number{
  let h=2166136261;
  const key=JSON.stringify([seed,quarter,stream,target]);
