@@ -1,3 +1,4 @@
+import {rivalCrisisPhase,rivalServiceReliability,RIVAL_WORKOUT_SAVINGS_BPS} from '../systems/rivalCrisis';
 import {rivalPosture,rivalReserve,RIVAL_POSTURES,RIVAL_MAINTENANCE_COST_CENTS,type RivalPosture} from '../systems/rivalStrategy';
 import {actualRivalPowerBid} from '../systems/economicIntegration';
 import 'fake-indexeddb/auto';
@@ -318,5 +319,66 @@ describe('F8C paid firm-power rights',()=>{
   expect(cash(next,'solara-grid')-cash(s,'solara-grid')).toBe(row.energyPaidCents);
   expect(actor(next).hiddenMetrics.auctionReservedPowerMW).toBe(2);
   expect(validateRivalEconomy(next)).toEqual([]);
+ });
+});
+
+
+describe('F8C operating workout and recovery',()=>{
+ const start=()=>{
+  let seed=1;while(rivalPosture({seed,rivalStrategyVersion:1})!=='technology')seed++;
+  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1}).state;
+ };
+ it('enters workout on real operating arrears, pays them down and resumes only after two clean settlements',()=>{
+  let s=start();
+  const normalPrice=s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh;
+  const reliability=actor(s).hiddenMetrics.reliability!;
+  s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(25_000);
+  const stressed=boundary(s),first=stressed.rivalEconomy!.history[0]!;
+  expect(first.closingArrearsCents).toBeGreaterThan(0);
+  expect(first.crisisOpening).toBe('normal');expect(first.crisisClosing).toBe('workout');
+  expect(first.workoutSavingsCents).toBe(0);
+  expect(first.maintenanceCostCents).toBe(0);expect(first.equipmentCostCents).toBe(0);
+  expect(actualRivalPowerBid(stressed,12)).toBe(0);
+  expect(rivalServiceReliability(stressed,reliability)).toBeCloseTo(reliability-.01,8);
+  expect(actor(stressed).hiddenMetrics.reliability).toBe(reliability);
+  expect(validateRivalEconomy(stressed)).toEqual([]);
+  s=stressed;let recovered=false;
+  for(let i=0;i<24;i++){
+   s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=normalPrice;
+   const before=s,after=boundary(before),row=after.rivalEconomy!.history.at(-1)!;
+   expect(row.openingArrearsCents).toBe(before.rivalEconomy!.arrearsCents);
+   expect(row.workoutSavingsCents).toBe(Math.floor((240_000_000+24*6_000_000)*RIVAL_WORKOUT_SAVINGS_BPS/10000));
+   expect(row.orderId).toBeUndefined();expect(row.maintenanceCostCents).toBe(0);
+   expect(total(after)-total(before)).toBe(row.receiptsCents-row.externalCostsPaidCents);
+   expect(validateRivalEconomy(after)).toEqual([]);
+   s=after;
+   if(rivalCrisisPhase(s)==='normal'){
+    expect(before.rivalEconomy!.history.at(-1)!.crisisCleanQuarters).toBe(1);
+    expect(s.rivalEconomy!.arrearsCents).toBe(0);
+    expect(cash(s,RIVAL_ID)).toBeGreaterThanOrEqual(rivalReserve(s));
+    recovered=true;break;
+   }
+  }
+  expect(recovered).toBe(true);
+  expect(rivalServiceReliability(s,reliability)).toBe(reliability);
+  const following=boundary(s);
+  expect(following.rivalEconomy!.history.at(-1)!.workoutSavingsCents).toBe(0);
+  expect(following.rivalEconomy!.history.at(-1)!.maintenanceCostCents).toBe(RIVAL_MAINTENANCE_COST_CENTS);
+  expect(validateRivalEconomy(following)).toEqual([]);
+  const forged=structuredClone(s);forged.rivalEconomy!.history[0]!.crisisClosing='normal';
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+  const saving=structuredClone(s);saving.rivalEconomy!.history[1]!.workoutSavingsCents=0;
+  expect(validateRivalEconomy(saving)).not.toEqual([]);
+ });
+ it('keeps prior rules and rejects a fabricated recovery revision',()=>{
+  const revised=start(),legacy:GameState=structuredClone(revised);delete legacy.rivalCrisisVersion;
+  legacy.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(25_000);
+  const first=boundary(legacy);
+  expect(first.rivalEconomy!.arrearsCents).toBeGreaterThan(0);
+  expect(rivalCrisisPhase(first)).toBe('normal');
+  expect(first.rivalEconomy!.history[0]!.crisisClosing).toBeUndefined();
+  expect(validateRivalEconomy(first)).toEqual([]);
+  const invalid:GameState=structuredClone(revised);delete invalid.rivalPowerVersion;
+  expect(validateRivalEconomy(invalid)).not.toEqual([]);
  });
 });

@@ -1,3 +1,4 @@
+import {rivalServiceReliability} from './rivalCrisis';
 import {rivalStrategy} from './rivalStrategy';
 import {demandGrowth,energyPriceFactor} from './scenarioVariation';
 import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
@@ -298,7 +299,7 @@ export function allocateAsterionFlexibleDemand(state: GameState, demandMW: numbe
   const worldWeights = livingWorldWeights(state);
   const suppliers = [
     { id: 'nodeworks', capacity: nodeworksCapacityMW, reliability: nodeworks.capacity.reliability, price: nodeworks.contracts.find((contract) => contract.flexibility === 'flexible')?.priceCentsPerMWQuarter ?? 41_500_000, fixed: nodeworksFixedMW },
-    { id: 'kestrel', capacity: kestrelCapacityMW, reliability: kestrel.hiddenMetrics.reliability ?? 0.97, price: kestrel.hiddenMetrics.priceCentsPerMWQuarter ?? 40_500_000, fixed: kestrelFixedMW },
+    { id: 'kestrel', capacity: kestrelCapacityMW, reliability: rivalServiceReliability(state,kestrel.hiddenMetrics.reliability ?? 0.97), price: kestrel.hiddenMetrics.priceCentsPerMWQuarter ?? 40_500_000, fixed: kestrelFixedMW },
     { id: 'other', capacity: otherCapacityMW, reliability: customer.hiddenMetrics.otherProviderReliability ?? 0.965, price: customer.hiddenMetrics.otherProviderPriceCentsPerMWQuarter ?? 43_000_000, fixed: 0 },
   ].map((supplier) => {
     const concentration = supplier.fixed / Math.max(1, demandMW);

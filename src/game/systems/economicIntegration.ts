@@ -1,3 +1,4 @@
+import {rivalCrisisPhase} from './rivalCrisis';
 import {rivalReserve,rivalStrategy} from './rivalStrategy';
 import { regulatoryPowerRestricted } from './regulatoryInfluence';
 import type {GameState,ValidationIssue} from '../domain/types';
@@ -25,7 +26,7 @@ export function actualRivalPowerBid(s:GameState,quarter:number){
  const quote=rivalBid(s.seed,quarter),strategy=rivalStrategy(s);
  if(!strategy)return quote;
  const a=rival(s),firm=org(s,KESTREL_ID);
- if(!a||!firm||!s.rivalEconomy||s.rivalEconomy.arrearsCents>0)return 0;
+ if(!a||!firm||!s.rivalEconomy||s.rivalEconomy.arrearsCents>0||rivalCrisisPhase(s)==='workout')return 0;
  const cap=Math.max(1,a.hiddenMetrics.effectiveCapacityMW??0),work=a.hiddenMetrics.currentWorkloadMW??0;
  if(work/cap<strategy.expansionUtilization||(a.hiddenMetrics.auctionReservedPowerMW??0)>0||(s.rivalPowerVersion===1&&(a.hiddenMetrics.paidReservedPowerMW??0)>0))return 0;
  const equipmentAllowance=(a.hiddenMetrics.expansionPipelineQuarters??0)>0?0:Math.round(60_000_000*(s.resourceEconomy?.quotes.at(-1)?.unitPriceIndexBps??10000)/10000);

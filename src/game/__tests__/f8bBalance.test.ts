@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import {rivalCrisisPhase} from '../systems/rivalCrisis';
 import {describe,it,expect} from 'vitest';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
 import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
@@ -541,5 +542,46 @@ describe('F8C competitive posture comparison',()=>{
   expect(rows.filter(r=>r.mode!=='control'&&r.posture!=='technology').every(r=>r.trace.every(t=>t.settlement.maintenanceCostCents===0))).toBe(true);
   expect(rows.some(r=>r.mode==='paid-power'&&r.trace.some(t=>(t.settlement.firmPowerCostCents??0)>0))).toBe(true);
   expect(rows.filter(r=>r.mode==='paid-power').every(r=>r.trace.every(t=>t.settlement.firmPowerCostCents!==undefined))).toBe(true);
+ },180_000);
+});
+
+
+describe('F8C controlled crisis comparison',()=>{
+ it('compares the same six seeds under normal and stressed market conditions',async()=>{
+  const selected:number[]=[];
+  for(const posture of ['scale','capital','technology'] as const)selected.push(...Array.from({length:100},(_,i)=>i+1).filter(seed=>rivalPosture({seed,rivalStrategyVersion:1})===posture).slice(0,2));
+  const rows=[],problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}>=[];
+  for(const seed of selected)for(const mode of ['normal-control','normal-workout','shock-control','shock-workout'] as const){
+   let state=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,...(mode.endsWith('workout')?{rivalCrisisVersion:1 as const}:{})}).state;
+   const trace=[];
+   const normalPrice=state.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh;
+   for(let i=0;i<16;i++){
+    if(own(state).status==='liquidated')break;
+    // Controlled test-only exogenous energy shock, not an authored game event.
+    // Both competitors and the player face the same input. Restore the reference
+    // price after one period, then let ordinary market dynamics take over.
+    if(mode.startsWith('shock')&&i<2){state=structuredClone(state);state.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=i===0?25000 as typeof normalPrice:normalPrice;}
+    const result=advanceQuarter(state,disciplinedPlan(state));
+    if(!result.ok){problems.push({seed,mode,quarter:state.quarter,codes:result.issues.map(x=>x.code)});break;}
+    state=result.state;
+    const firm=state.organizations.find(o=>o.id==='kestrel-compute')!,rival=state.actors.find(a=>a.organizationId==='kestrel-compute')!,row=state.rivalEconomy!.history.at(-1)!;
+    const issues=validateGameState(state);
+    if(issues.length)problems.push({seed,mode,quarter:state.quarter,codes:issues.map(x=>x.code)});
+    trace.push({quarter:state.quarter,phase:rivalCrisisPhase(state),cashCents:firm.cashCents,arrearsCents:state.rivalEconomy!.arrearsCents,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,playerCashCents:cash(state),settlement:row});
+   }
+   if(mode.endsWith('workout')){
+    const save=await createCampaignSave(state,{campaignId:'crisis-'+seed+'-'+mode,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+    if(!save.ok)problems.push({seed,mode,quarter:state.quarter,codes:[save.error.code]});
+    else{const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});if(!loaded.ok)problems.push({seed,mode,quarter:state.quarter,codes:[loaded.error.code]});else expect(loaded.value.state).toEqual(state);}
+   }
+   rows.push({seed,mode,posture:rivalPosture(state),settled:trace.length,playerStatus:own(state).status,trace});
+  }
+  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8c-rival-crisis.json',JSON.stringify(report));
+  console.log('F8C_RIVAL_CRISIS',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(24);
+  expect(rows.every(r=>r.settled===16||r.playerStatus==='liquidated')).toBe(true);
+  expect(rows.some(r=>r.mode==='shock-workout'&&r.trace.some(t=>t.phase==='workout'))).toBe(true);
+  expect(rows.some(r=>r.mode==='shock-workout'&&r.trace.some(t=>t.settlement.crisisOpening==='workout'&&t.phase==='normal'))).toBe(true);
  },180_000);
 });
