@@ -320,6 +320,8 @@ export interface GameState {
   rivalCrisisVersion?: 1;
   /** Autonomous expansion credit serviced by the shared debt engine. */
   rivalCreditVersion?: 1;
+  /** One lender-approved rescheduling of distressed autonomous debt. */
+  rivalRestructureVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
