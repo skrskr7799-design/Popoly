@@ -241,7 +241,7 @@ export function decodeCampaignSaveShape(value: unknown): PersistenceResult<Campa
     return invalid('save.state_shape_invalid', 'The saved GameState has an invalid structure.');
   }
   const state = value.state;
-  if (state.eventRulesVersion!==undefined&&value.simulationVersion!=='0.37.0')return invalid('save.event_rules_version_invalid','Bounded event rules require simulation version 0.37.0.');
+  if ((state.eventRulesVersion!==undefined||state.earlyRivalVersion!==undefined)&&value.simulationVersion!=='0.37.0')return invalid('save.event_rules_version_invalid','Bounded event rules require simulation version 0.37.0.');
   if (state.newsArchive !== undefined && !['0.36.0','0.37.0'].includes(value.simulationVersion)) return invalid('save.news_version_invalid','News archive requires simulation version 0.36.0.');
   if (!['0.34.0','0.35.0','0.36.0','0.37.0'].includes(value.simulationVersion) && state.strategicIntelligence !== undefined) return invalid('save.strategic_intel_version_invalid','Strategic intelligence requires simulation version 0.34.0.');
   if (!['0.33.0','0.34.0','0.35.0','0.36.0','0.37.0'].includes(value.simulationVersion) && state.politicalInfluence !== undefined) return invalid('save.policy_version_invalid','Political influence requires simulation version 0.33.0.');
