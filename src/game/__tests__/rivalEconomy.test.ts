@@ -386,19 +386,19 @@ describe('F8C operating workout and recovery',()=>{
 
 
 describe('F8C autonomous credit',()=>{
- const start=(restructure=false)=>{
+ const start=(restructure=false,disposal=false)=>{
   let seed=1;while(rivalPosture({seed,rivalStrategyVersion:1})!=='scale')seed++;
-  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,...(restructure?{rivalRestructureVersion:1 as const}:{})}).state;
+  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,...(restructure?{rivalRestructureVersion:1 as const}:{}),...(disposal?{rivalDisposalVersion:1 as const}:{})}).state;
  };
  function priceForMargin(s:GameState,margin:number){
   const flows=rivalOperatingFlows(s),m=s.regionalMarkets[0]!,a=actor(s).hiddenMetrics;
   m.referenceEnergyPriceCentsPerMWh=moneyFromCents(Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(Math.min(a.currentWorkloadMW!,a.effectiveCapacityMW!)*m.quarterHours)));
  }
- function financed(fullQuarter=false,headroomMW=3,restructure=false){
+ function financed(fullQuarter=false,headroomMW=3,restructure=false,disposal=false){
   // Controlled boundary fixture: one expensive operating period consumes
   // savings without crossing the reserve, then a profitable period restores
   // some liquidity but not enough to fund both expansion resources.
-  let s=start(restructure);actor(s).hiddenMetrics.currentWorkloadMW=24;
+  let s=start(restructure,disposal);actor(s).hiddenMetrics.currentWorkloadMW=24;
   // Q3 Boreal auction consumes 1 MW before autonomous credit is considered.
   // Expose one additional already-uncommitted MW in the positive fixture only.
   // Total regional supply and committed power are unchanged.
@@ -532,6 +532,66 @@ describe('F8C autonomous credit',()=>{
   expect(debt().paymentStatus).toBe('settled');
   expect(s.rivalEconomy!.history.reduce((n,r)=>n+(r.bankPrincipalPaidCents??0),0)).toBe(original);
   expect(s.rivalEconomy!.history.filter(r=>(r.restructuredPrincipalCents??0)>0)).toHaveLength(1);
+ });
+ it('sells a commissioned distressed lot for actual supplier cash, releasing shared power once',async()=>{
+  let {next:s,row}=financed(true,3,true,true);
+  const orderId=row.orderId!,assetId='rival-equipment:'+orderId;
+  expect(s.assets?.some(a=>a.id===assetId)).not.toBe(true);
+  let sold=false;
+  for(let i=0;i<6;i++){
+   s=structuredClone(s);
+   actor(s).hiddenMetrics.currentWorkloadMW=actor(s).hiddenMetrics.effectiveCapacityMW;
+   priceForMargin(s,-100_000_000);
+   const before=s;
+   const result=advanceQuarter(before);
+   if(!result.ok)throw Error(JSON.stringify(result.issues));
+   s=result.state;
+   expect(validateGameState(s)).toEqual([]);
+   const last=s.rivalEconomy!.history.at(-1)!;
+   if(!last.soldOrderId)continue;
+   expect(last.soldOrderId).toBe(orderId);
+   expect(last.saleProceedsCents).toBeGreaterThan(0);
+   expect(last.saleProceedsCents).toBeLessThanOrEqual(row.equipmentCostCents/2);
+   expect(before.assets?.find(a=>a.id===assetId)?.ownerId).toBe(RIVAL_ID);
+   expect(s.assets?.find(a=>a.id===assetId)).toMatchObject({ownerId:'silicon-vein',bookValueCents:last.saleProceedsCents});
+   const control=structuredClone(before);
+   delete control.rivalDisposalVersion;
+   control.assets=control.assets?.filter(a=>!a.id.startsWith('rival-equipment:'));
+   const noSale=advanceQuarter(control);
+   if(!noSale.ok)throw Error(JSON.stringify(noSale.issues));
+   expect(cash(s,RIVAL_ID)-cash(noSale.state,RIVAL_ID)).toBe(last.saleProceedsCents);
+   expect(cash(noSale.state,'silicon-vein')-cash(s,'silicon-vein')).toBe(last.saleProceedsCents);
+   expect(total(s)).toBe(total(noSale.state));
+   expect(org(s,RIVAL_ID).debtCents).toBe(org(noSale.state,RIVAL_ID).debtCents);
+   expect(actor(s).hiddenMetrics.effectiveCapacityMW).toBe(actor(noSale.state).hiddenMetrics.effectiveCapacityMW!-2);
+   expect(s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW).toBe(noSale.state.regionalMarkets[0]!.immediateFirmPowerHeadroomMW+2);
+   expect(s.regionalMarkets[0]!.committedPowerMW).toBe(noSale.state.regionalMarkets[0]!.committedPowerMW-2);
+   expect(s.regionalMarkets[0]!.availablePowerMW).toBe(noSale.state.regionalMarkets[0]!.availablePowerMW);
+   expect(s.operatingCompanies[0]!.capacity.gridAllocationMW).toBe(noSale.state.operatingCompanies[0]!.capacity.gridAllocationMW);
+   expect(s.equipmentOrders.find(o=>o.id===orderId)?.status).toBe('delivered');
+   const unfunded=structuredClone(before);org(unfunded,'silicon-vein').cashCents=moneyFromCents(0);
+   const rejected=advanceQuarter(unfunded);
+   if(!rejected.ok)throw Error(JSON.stringify(rejected.issues));
+   expect(rejected.state.rivalEconomy!.history.at(-1)!.soldOrderId).toBeUndefined();
+   expect(rejected.state.assets?.find(a=>a.id===assetId)?.ownerId).toBe(RIVAL_ID);
+   const forged=structuredClone(s);forged.rivalEconomy!.history.at(-1)!.saleProceedsCents!++;
+   expect(validateRivalEconomy(forged)).not.toEqual([]);
+   const forgedTitle=structuredClone(s);forgedTitle.assets!.find(a=>a.id===assetId)!.ownerId=RIVAL_ID;
+   expect(validateRivalEconomy(forgedTitle)).not.toEqual([]);
+   const save=await createCampaignSave(s,{campaignId:'f8c-disposal',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+   if(!save.ok)throw Error(save.error.message);
+   const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-disposal'});
+   expect((await repository.commit(save.value)).ok).toBe(true);
+   const restored=await CampaignSession.restore('f8c-disposal',repository);
+   if(!restored.ok)throw Error(restored.error.message);
+   expect(restored.value.session.state).toEqual(s);
+   const again=advanceQuarter(s);
+   if(!again.ok)throw Error(JSON.stringify(again.issues));
+   expect(again.state.rivalEconomy!.history.filter(x=>x.soldOrderId===orderId)).toHaveLength(1);
+   expect(validateGameState(again.state)).toEqual([]);
+   sold=true;break;
+  }
+  expect(sold).toBe(true);
  });
  it('uses ordinary quarter settlement to repay principal and interest to Northstar',()=>{
   let {next:s,row}=financed(true);
