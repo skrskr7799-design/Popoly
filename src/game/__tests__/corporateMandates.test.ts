@@ -1,9 +1,12 @@
+/// <reference types="node" />
+import {mkdirSync,writeFileSync} from 'node:fs';
 import 'fake-indexeddb/auto';
 import {describe,it,expect} from 'vitest';
-import {CampaignSession} from '../campaign/session';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {validateGameState} from '../domain/invariants';
 import {mandateBallot,mandateStatus,validateMandates,proposeMandate} from '../systems/corporateMandates';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
 import {isGameStateShape} from '../persistence/decode';
 const start=(repository?:IndexedDbCampaignSaveRepository)=>CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,assemblyVersion:1,repository,campaignId:'mandates'});
 function close(s:CampaignSession){const r=s.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));expect(validateGameState(r.state)).toEqual([]);}
@@ -25,6 +28,9 @@ describe('F8F corporate mandates',()=>{
   expect(mandateStatus(s.state,adopted.record)).toBe('active');
   close(s);close(s);
   expect(mandateStatus(s.state,adopted.record)).toBe('fulfilled');
+  const fixture=await createCampaignSave(s.state,{campaignId:'f8f-browser-mandate',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  if(!fixture.ok)throw Error(fixture.error.message);
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8f-browser-mandate.json',serializeCampaignSave(fixture.value));
   expect(s.executeMandate(4,'growth').ok).toBe(true);
   expect((await s.save()).ok).toBe(true);
   const loaded=await CampaignSession.restore('mandates',repo);
