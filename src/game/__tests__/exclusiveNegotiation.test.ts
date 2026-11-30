@@ -263,6 +263,20 @@ describe('F8B revised strict commercial package',()=>{
   const e=getDilemma(pending)!;
   const preview=decisionPreview(pending,e,'accept-strict');
   expect(preview).toMatchObject({kind:'exclusive',priorityMW:6,term:4,priceCents:pending.exclusiveOffer!.priceCents});
+  if(preview?.kind!=='exclusive'||preview.spareMW===undefined||preview.discountCostCents===undefined)throw Error('Missing economic preview');
+  expect(preview.maxRevenueDeltaCents).toBe(Math.round(preview.spareMW*preview.priceCents)-preview.discountCostCents);
+  expect(preview.revenueBreakEvenPossible).toBe(preview.maxRevenueDeltaCents!>=0);
+  // Physical saturation is not an automatic profitable offer. No future
+  // demand or confidential competitor information enters the ceiling.
+  const constrained=structuredClone(pending);
+  const company=constrained.operatingCompanies[0]!;
+  company.capacity.gridAllocationMW=company.contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)/company.capacity.reliability+.25;
+  const limited=decisionPreview(constrained,e,'accept-strict');
+  if(limited?.kind!=='exclusive')throw Error('Missing constrained preview');
+  expect(limited.maxRevenueDeltaCents).toBe(Math.round(limited.spareMW!*limited.priceCents)-limited.discountCostCents!);
+  expect(limited.revenueBreakEvenPossible).toBe(limited.maxRevenueDeltaCents!>=0);
+  expect(validateGameState(pending)).toEqual([]);
+
   const accepted=resolve(pending,response(e,'accept-strict')).state;
   expect(accepted.exclusiveAgreement).toMatchObject({packageId:'strict',startQuarter:4,endQuarter:7,priceCents:pending.exclusiveOffer!.priceCents});
   expect(validateGameState(accepted)).toEqual([]);
