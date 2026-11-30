@@ -13,7 +13,7 @@ export async function createCampaignSave(
   digest: DigestProvider = sha256Digest,
 ): Promise<PersistenceResult<CampaignSaveV1>> {
   try {
-    if (state.eventRulesVersion!==undefined && metadata.simulationVersion!=='0.37.0') return {ok:false,error:{code:'save.event_rules_version_invalid',message:'Bounded event rules require simulation version 0.37.0.'}};
+    if ((state.eventRulesVersion!==undefined||state.commercialRulesVersion!==undefined) && metadata.simulationVersion!=='0.37.0') return {ok:false,error:{code:'save.event_rules_version_invalid',message:'Bounded event rules require simulation version 0.37.0.'}};
     if (state.newsArchive !== undefined && !['0.36.0','0.37.0'].includes(metadata.simulationVersion)) return {ok:false,error:{code:'save.news_version_invalid',message:'News archive requires simulation version 0.36.0.'}};
     if (!['0.34.0','0.35.0','0.36.0','0.37.0'].includes(metadata.simulationVersion) && state.strategicIntelligence !== undefined) return {ok:false,error:{code:'save.strategic_intel_version_invalid',message:'Strategic intelligence requires simulation version 0.34.0.'}};
     if (!['0.33.0','0.34.0','0.35.0','0.36.0','0.37.0'].includes(metadata.simulationVersion) && state.politicalInfluence !== undefined) return {ok:false,error:{code:'save.policy_version_invalid',message:'Political influence requires simulation version 0.33.0.'}};

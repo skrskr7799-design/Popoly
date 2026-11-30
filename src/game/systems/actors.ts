@@ -272,10 +272,10 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   };
 }
 
-interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; }
+interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; redirectedMW?:number; }
 
 /** Allocate uncommitted customer demand without changing fixed contracts. */
-function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1): FlexibleAllocation {
+function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1, redirectLimitMW=0): FlexibleAllocation {
   const customer = state.actors.find((actor) => actor.organizationId === 'asterion-ai');
   const kestrel = state.actors.find((actor) => actor.organizationId === 'kestrel-compute');
   const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
@@ -328,7 +328,10 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
     }
   }
   const get = (id: string) => suppliers.find((supplier) => supplier.id === id)?.allocation ?? 0;
-  return { nodeworksMW: get('nodeworks'), kestrelMW: get('kestrel'), otherMW: get('other') };
+  // A refused counter can move only already allocated flexible demand, and only
+  // into real unused rival capacity. Existing fixed commitments never move here.
+  const redirectedMW=Math.max(0,Math.min(redirectLimitMW,get('nodeworks'),kestrelCapacityMW-get('kestrel')));
+  return { nodeworksMW: get('nodeworks')-redirectedMW, kestrelMW: get('kestrel')+redirectedMW, otherMW: get('other'),redirectedMW };
 }
 /**
  * Advances independent actors after the current quarter's operating report.
@@ -338,11 +341,14 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
 export function advanceAutonomousActors(
   state: GameState,
   serviceSnapshot?: { companyId: string; contracts: ServiceContract[]; fulfilledContracts: FulfilledContract[] },
+  redirectLimitMW=0,
 ): {
   state: GameState;
   actions: ActorAction[];
+  redirectedMW:number;
 } {
   const actions: ActorAction[] = [];
+  let redirectedMW=0;
   let regionalMarkets: RegionalMarketState[] = state.regionalMarkets.map((market) => ({ ...market }));
   const initialFirmHeadroom = regionalMarkets[0]?.immediateFirmPowerHeadroomMW ?? 0;
   const actorState = { ...state, equipmentOrders: state.equipmentOrders.map((order) => ({ ...order })) };
@@ -399,9 +405,10 @@ export function advanceAutonomousActors(
 
   const asterion = actors.find((actor) => actor.organizationId === 'asterion-ai');
   if (asterion && Number.isFinite(asterion.hiddenMetrics.demandMW)) {
-    const baseline = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW);
+    const baseline = allocateAsterionFlexibleDemand(actorState, asterion.hiddenMetrics.demandMW,1,redirectLimitMW);
     const multiplier=outreachMultiplier(actorState);
-    const allocation=multiplier===1?baseline:allocateAsterionFlexibleDemand(actorState,asterion.hiddenMetrics.demandMW,multiplier);
+    const allocation=multiplier===1?baseline:allocateAsterionFlexibleDemand(actorState,asterion.hiddenMetrics.demandMW,multiplier,redirectLimitMW);
+    redirectedMW=allocation.redirectedMW??0;
     if(actorState.marketIntelligence)actorState.marketIntelligence=settleOutreach(actorState,baseline.nodeworksMW,allocation.nodeworksMW)!;
     const customerIndex = actors.findIndex((actor) => actor.organizationId === 'asterion-ai');
     if (customerIndex >= 0) {
@@ -487,5 +494,5 @@ export function advanceAutonomousActors(
   }
 
   const resolvedWorld = { ...state, ...(actorState.strategicIntelligence?{strategicIntelligence:actorState.strategicIntelligence}:{}), ...(actorState.marketIntelligence?{marketIntelligence:actorState.marketIntelligence}:{}), actors, regionalMarkets, operatingCompanies: actorState.operatingCompanies, equipmentOrders: actorState.equipmentOrders };
-  return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions };
+  return { state: { ...resolvedWorld, playerIntelligence: updateRenewalRiskIntelligence(resolvedWorld, actors) }, actions,redirectedMW };
 }

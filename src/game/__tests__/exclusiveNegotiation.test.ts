@@ -4,6 +4,8 @@ import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
 import { EXCLUSIVE_PACKAGES, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import { counterRisk,counterRefused } from '../systems/commercialRisk';
+import { decisionPreview } from '../systems/dilemmaPreview';
 import { validateGameState } from '../domain/invariants';
 import { createCampaignSave } from '../persistence/save';
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
@@ -168,4 +170,71 @@ describe('Asterion preferential exclusivity', () => {
     expect(restored.value.session.advanceMonth(2,3).ok).toBe(true);
     expect(restored.value.session.state.negotiationProgramEnabled).toBe(true);
   });
+});
+
+describe('F8B commercial rules',()=>{
+ function experimental(refused:boolean){
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);state.quarter=2;state.riskProgramEnabled=true;state.negotiationProgramEnabled=true;state.eventRulesVersion=1;state.commercialRulesVersion=1;
+   const event=getDilemma(state);
+   if(event?.family==='exclusive-offer'&&counterRefused(state,1)===refused)return {state,event};
+  }
+  throw Error('Missing negotiation witness');
+ }
+ it('makes refusal possible in round one, conserves demand, and preserves current service',()=>{
+  const {state,event}=experimental(true),before=structuredClone(state);
+  const baseline=resolve(state,response(event,'decline')),refused=resolve(state,response(event,'counter'));
+  const decision=refused.report.dilemmaOutcome!.exclusiveDecision!;
+  expect(decision.outcome).toBe('counter-refused');
+  expect(decision.rejectionPercent).toBe(counterRisk(state,1).rejectionPercent);
+  expect(decision.redirectedMW).toBeGreaterThanOrEqual(0);
+  expect(decision.redirectedMW).toBeLessThanOrEqual(1);
+  expect(refused.state.exclusiveOffer).toBeUndefined();
+  expect(refused.state.exclusiveAgreement).toBeUndefined();
+  expect(refused.report.companies[0]!.operations).toEqual(baseline.report.companies[0]!.operations);
+  expect(customer(baseline.state).nodeworksFlexibleMW!-customer(refused.state).nodeworksFlexibleMW!).toBeCloseTo(decision.redirectedMW!,8);
+  expect(customer(refused.state).kestrelFlexibleMW!-customer(baseline.state).kestrelFlexibleMW!).toBeCloseTo(decision.redirectedMW!,8);
+  expect(customer(refused.state).nodeworksContractMW).toBe(customer(baseline.state).nodeworksContractMW);
+  expect(validateGameState(refused.state)).toEqual([]);
+  expect(resolve(state,response(event,'counter'))).toEqual(refused);
+  expect(state).toEqual(before);
+  const corrupt=structuredClone(refused.state);corrupt.dilemmaHistory!.at(-1)!.exclusiveDecision!.rejectionPercent=80;
+  expect(validateDilemmaHistory(corrupt)).not.toEqual([]);
+ });
+ it('provides a binding next round on success, and a safe binding standard offer',()=>{
+  const {state,event}=experimental(false);
+  const pending=resolve(state,response(event,'counter'));
+  expect(pending.state.exclusiveOffer?.round).toBe(2);
+  expect(pending.report.dilemmaOutcome?.exclusiveDecision?.redirectedMW).toBe(0);
+  const next=getDilemma(pending.state)!;
+  const result=resolve(pending.state,response(next,'counter'));
+  expect(result.report.dilemmaOutcome?.exclusiveDecision?.outcome).toBe(counterRefused(pending.state,2)?'counter-refused':'counter-issued');
+  expect(validateGameState(result.state)).toEqual([]);
+  const accepted=resolve(state,response(event,'accept-standard'));
+  expect(accepted.state.exclusiveAgreement?.packageId).toBe('standard');
+  expect(accepted.report.dilemmaOutcome?.exclusiveDecision?.rejectionPercent).toBeUndefined();
+ });
+ it('uses observed service only for public odds and exposes no hidden roll',()=>{
+  const {state,event}=experimental(false);
+  const good=structuredClone(state);good.characterMemory=[{characterId:'daniel-crow',quarter:1,kind:'service-kept'}];
+  const bad=structuredClone(state);bad.characterMemory=[{characterId:'daniel-crow',quarter:1,kind:'sla-breach'}];
+  expect(counterRisk(good,1).rejectionPercent).toBeLessThan(counterRisk(bad,1).rejectionPercent);
+  const preview=decisionPreview(state,event,'counter');
+  expect(preview?.kind).toBe('counter');
+  expect(preview).not.toHaveProperty('roll');
+  const hidden=structuredClone(state);customer(hidden).relationshipScore=1;
+  expect(decisionPreview(hidden,event,'counter')).toEqual(preview);
+  const standard=decisionPreview(state,event,'accept-standard');
+  if(standard?.kind!=='exclusive')throw Error('Missing forecast');
+  expect(standard.breakEvenExtraMW!*standard.priceCents).toBeCloseTo(standard.discountCostCents!,5);
+ });
+ it('preserves the earlier experimental outage-only campaign history',async()=>{
+  const {state,event}=experimental(true);delete state.commercialRulesVersion;
+  const next=resolve(state,response(event,'counter')).state;
+  expect(next.exclusiveOffer?.round).toBe(2);
+  expect(next.dilemmaHistory!.at(-1)!.exclusiveDecision!.rejectionPercent).toBeUndefined();
+  expect(validateGameState(next)).toEqual([]);
+  const save=await createCampaignSave(next,metadata('outage-only'));
+  expect(save.ok).toBe(true);
+ });
 });

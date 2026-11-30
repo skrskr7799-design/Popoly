@@ -1,4 +1,5 @@
 import type { GameState, ValidationIssue } from '../domain/types';
+import {counterRisk,counterRefused} from './commercialRisk';
 import { moneyFromCents } from '../domain/money';
 
 export const EXCLUSIVE_PACKAGES = {
@@ -16,6 +17,8 @@ export interface ExclusiveDecision {
   packageId: ExclusivePackage; basePriceCents: number; priceCents: number;
   outcome: 'accepted' | 'counter-issued' | 'counter-refused' | 'declined';
   nextPackageId?: ExclusivePackage;
+  rejectionPercent?: number;
+  redirectedMW?: number;
 }
 export interface ExclusiveAgreement {
   packageId: ExclusivePackage; startQuarter: number; endQuarter: number;
@@ -72,32 +75,35 @@ export function settleExclusive(candidate: GameState, opening: GameState, family
       endQuarter: opening.quarter + terms.term, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents };
     return withPrice({ ...next, exclusiveAgreement: agreement }, offer.priceCents);
   }
-  if (choiceId === 'counter' && round < 3) {
+  if (choiceId === 'counter' && round !== 3) {
     const relationship = opening.actors.find((entry) => entry.organizationId === 'asterion-ai')?.hiddenMetrics.relationshipScore ?? 65;
     // A low-trust customer refuses a second concession. No invented agreement.
-    if (round === 2 && relationship < 55) return next;
+    if (opening.commercialRulesVersion===1 ? counterRefused(opening,round) : round === 2 && relationship < 55) return next;
     const id: ExclusivePackage = round === 1 ? (relationship >= 65 ? 'balanced' : 'strict') : 'short';
     const base = offer.basePriceCents;
     return { ...next, exclusiveOffer: { round: round === 1 ? 2 : 3, quarter: opening.quarter + 1, packageId: id, basePriceCents: base, priceCents: priceFor(base, id) } };
   }
   return next;
 }
-export function recordExclusiveDecision(opening: GameState, candidate: GameState, family: string, choiceId: string): ExclusiveDecision | undefined {
+export function recordExclusiveDecision(opening: GameState, candidate: GameState, family: string, choiceId: string, redirectedMW=0): ExclusiveDecision | undefined {
   const round = exclusiveRound(family);
   const offer = round ? exclusiveOfferFor(opening, round) : undefined;
   if (!offer) return undefined;
   const nextOffer = candidate.exclusiveOffer;
   return { packageId: offer.packageId, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents,
     outcome: choiceId.startsWith('accept-') ? 'accepted' : choiceId === 'decline' ? 'declined' : nextOffer ? 'counter-issued' : 'counter-refused',
-    ...(choiceId === 'counter' && nextOffer ? { nextPackageId: nextOffer.packageId } : {}) };
+    ...(choiceId === 'counter' && nextOffer ? { nextPackageId: nextOffer.packageId } : {}),
+    ...(opening.commercialRulesVersion===1&&choiceId==='counter'&&(round===1||round===2)?{rejectionPercent:counterRisk(opening,round).rejectionPercent,redirectedMW:nextOffer?0:redirectedMW}:{}) };
 }
 const record = (value: unknown): value is Record<string,unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const positive = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 export function isExclusiveDecision(value: unknown): value is ExclusiveDecision {
-  return record(value) && Object.keys(value).every((key) => ['packageId','basePriceCents','priceCents','outcome','nextPackageId'].includes(key)) &&
+  return record(value) && Object.keys(value).every((key) => ['packageId','basePriceCents','priceCents','outcome','nextPackageId','rejectionPercent','redirectedMW'].includes(key)) &&
     packageId(value.packageId) && positive(value.basePriceCents) && positive(value.priceCents) &&
     ['accepted','counter-issued','counter-refused','declined'].some((kind) => kind === value.outcome) &&
-    (value.nextPackageId === undefined || packageId(value.nextPackageId));
+    (value.nextPackageId === undefined || packageId(value.nextPackageId)) &&
+    (value.rejectionPercent===undefined||typeof value.rejectionPercent==='number'&&Number.isInteger(value.rejectionPercent)&&value.rejectionPercent>=10&&value.rejectionPercent<=80) &&
+    (value.redirectedMW===undefined||typeof value.redirectedMW==='number'&&Number.isFinite(value.redirectedMW)&&value.redirectedMW>=0&&value.redirectedMW<=1);
 }
 export function validateExclusiveDecision(state: GameState, row: NonNullable<GameState['dilemmaHistory']>[number]): boolean {
   const round = exclusiveRound(row.family), decision = row.exclusiveDecision;
@@ -108,9 +114,13 @@ export function validateExclusiveDecision(state: GameState, row: NonNullable<Gam
     const parent = state.dilemmaHistory?.find((entry) => entry?.eventId === row.parentEventId)?.exclusiveDecision;
     if (!parent || parent.outcome !== 'counter-issued' || parent.nextPackageId !== decision.packageId || parent.basePriceCents !== decision.basePriceCents) return false;
   }
+  const versionedCounter=state.commercialRulesVersion===1&&row.choiceId==='counter'&&round!==3;
+  if(versionedCounter){
+    if(decision.rejectionPercent!==counterRisk(state,round,row.quarter).rejectionPercent||decision.redirectedMW===undefined||counterRefused(state,round,row.quarter)!==(decision.outcome==='counter-refused')||(decision.outcome!=='counter-refused'&&decision.redirectedMW!==0))return false;
+  }else if(decision.rejectionPercent!==undefined||decision.redirectedMW!==undefined)return false;
   if (row.choiceId === 'counter') return round < 3 &&
     (decision.outcome === 'counter-issued' ? (round === 1 ? ['balanced','strict'].includes(decision.nextPackageId ?? '') : decision.nextPackageId === 'short') :
-      round === 2 && decision.outcome === 'counter-refused' && decision.nextPackageId === undefined);
+      (round === 2 || versionedCounter) && decision.outcome === 'counter-refused' && decision.nextPackageId === undefined);
   return decision.nextPackageId === undefined &&
     (row.choiceId === 'decline' ? decision.outcome === 'declined' : row.choiceId === 'accept-' + decision.packageId && decision.outcome === 'accepted');
 }

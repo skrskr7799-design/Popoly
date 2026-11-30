@@ -272,12 +272,12 @@ export function premiumTerms(contract: ServiceContract, effect: Effect): Service
   return { ...contract, priceCentsPerMWQuarter: moneyFromCents(Math.round(contract.priceCentsPerMWQuarter * terms.premium)),
     slaTargetReliability: Math.min(1, (contract.slaTargetReliability ?? 0) + terms.reliability), slaServiceCreditBps: terms.credit };
 }
-export function settleDilemma(candidate: GameState, opening: GameState, response?: DilemmaResponse): { state: GameState; outcome?: DilemmaRecord } {
+export function settleDilemma(candidate: GameState, opening: GameState, response?: DilemmaResponse,redirectedMW=0): { state: GameState; outcome?: DilemmaRecord } {
   const resolved = resolveDilemmaChoice(opening, response);
   if (!resolved) return { state: candidate };
   const { event, selected } = resolved;
   const parent = event.family === 'grid-inspection' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'substation-outage' && entry.choiceId === 'wait' && entry.quarter + 1 === opening.quarter) : event.family === 'quanta-recovery' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === 'quanta-offer' && (entry.choiceId === 'pilot' || entry.choiceId === 'full') && entry.quarter + 1 === opening.quarter) : exclusiveRound(event.family) && event.family !== 'exclusive-offer' ? (opening.dilemmaHistory ?? []).find((entry) => entry.family === (event.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && entry.choiceId === 'counter' && entry.quarter + 1 === opening.quarter) : undefined;
-  const exclusiveDecision = recordExclusiveDecision(opening, candidate, event.family, selected.id);
+  const exclusiveDecision = recordExclusiveDecision(opening, candidate, event.family, selected.id,redirectedMW);
   const outage=resolvedOutage(opening,response)?.outcome;
   const outcome: DilemmaRecord = { ...(outage?{outage}:{}), ...(exclusiveDecision ? { exclusiveDecision } : {}), ...(parent ? { parentEventId: parent.eventId } : {}), eventId: event.id, family: event.family, quarter: event.quarter, targetId: event.targetId,
     choiceId: selected.id, costCents: outage?.actualCostCents??dilemmaChoiceTotal(selected).capital, leadership: dilemmaChoiceTotal(selected).leadership };
@@ -306,7 +306,7 @@ export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
 export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const history = state.dilemmaHistory ?? [];
-  if(state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
+  if((state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)||(state.commercialRulesVersion!==undefined&&(state.commercialRulesVersion!==1||state.eventRulesVersion!==1)))return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
   if (!Array.isArray(history)) return [{ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }];
   let previousQuarter = 1;
   for (const entry of history) {

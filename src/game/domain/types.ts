@@ -303,6 +303,8 @@ export interface GameState {
   characterMemory?: import('../systems/characters').CharacterMemory[];
   /** Absent on classic campaigns; 1 enables the versioned bounded outage rules. */
   eventRulesVersion?: 1;
+  /** Separate opt-in revision; earlier experimental outage saves retain their commercial rules. */
+  commercialRulesVersion?: 1;
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
