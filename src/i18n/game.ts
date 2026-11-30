@@ -1742,7 +1742,7 @@ const ru: Record<string, string> = {
   "8% discount only on delivered volume above the binding baseline; four quarters, first 6 MW priority.": "Скидка 8% только на обслуженный объём сверх зафиксированного порога; четыре квартала, приоритет на первые 6 МВт.",
   "Standard-rate volume threshold": "Порог объёма по обычной цене",
   "Discount applies only above this threshold": "Скидка действует только сверх этого порога",
-  "Q1–Q3: gain 1 MW of effective capacity or record three healthy quarters. Early entry Q5; otherwise Q6.": "В Q1–Q3: увеличьте эффективную мощность на 1 МВт или завершите три устойчивых квартала. Раннее открытие в Q5, иначе Q6.",
+  "First three quarters: gain 1 MW of effective capacity or record three healthy quarters for entry one quarter earlier.": "В первые три квартала увеличьте эффективную мощность на 1 МВт или завершите три устойчивых квартала, чтобы получить доступ на квартал раньше.",
   "Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.": "Vela работает, управление группой открыто, нет активного или только что завершённого тендера и сделки приобретения в текущем квартале.",
   "Regulatory programme introduced.": "Регуляторная программа открыта.",
   "Public procurement introduced.": "Государственные закупки открыты.",
