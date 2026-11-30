@@ -215,6 +215,8 @@ function financeSnapshot(s:GameState){
  const realizableAssetsCents=(s.assets??[]).filter(a=>group.has(a.ownerId)&&a.disposedQuarter===undefined).reduce((n,a)=>n+a.realizableValueCents,0);
  return {holdingCashCents,operatingCashCents,principalCents,interestArrearsCents,principalArrearsCents,payablesCents,bookAssetsCents,realizableAssetsCents,
   cashLessLiabilitiesCents:holdingCashCents+operatingCashCents-principalCents-interestArrearsCents-payablesCents,
+  recordedBookNetAssetsCents:holdingCashCents+operatingCashCents+bookAssetsCents-principalCents-interestArrearsCents-payablesCents,
+  recordedLiquidationNetAssetsCents:holdingCashCents+operatingCashCents+realizableAssetsCents-principalCents-interestArrearsCents-payablesCents,
   effectiveMW:calculateEffectiveCapacityMW(own(s)),equipmentMW:own(s).capacity.commissionedEquipmentMW,plannedMW:own(s).deliveredWorkloadMW,
   reliability:own(s).capacity.reliability,contractMW:own(s).contracts.reduce((n,c)=>n+c.workloadMW,0),status:own(s).status??'operating'};
 }
@@ -303,7 +305,7 @@ describe('F8B long-horizon investment audit',()=>{
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
   for(const seed of seeds)for(const mode of ['growth','disciplined'] as const){
-   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,ambition:'scale'});
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,ambition:'scale'});
    const initial=financeSnapshot(session.state);
    const trace=[];
    for(let n=0;n<40;n++){
@@ -333,7 +335,7 @@ describe('F8B long-horizon investment audit',()=>{
    }
    rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,trace});
   }
-  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  const report={assetLedgerVersion:1,rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
   console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
