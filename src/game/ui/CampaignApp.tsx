@@ -42,12 +42,12 @@ import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
 // Event, strategy and execution workspaces are not needed for the initial command view.
-const QuarterStrategyOverview = lazy(()=>import('./QuarterStrategyOverview').then(m=>({default:m.QuarterStrategyOverview})));
-const ExecutivePlanReview = lazy(()=>import('./ExecutivePlanReview').then(m=>({default:m.ExecutivePlanReview})));
+const QuarterStrategyOverview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterStrategyOverview})));
+const ExecutivePlanReview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExecutivePlanReview})));
 const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
 const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
 const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
-const QuarterPulsePanel = lazy(()=>import('./QuarterPulsePanel').then(m=>({default:m.QuarterPulsePanel})));
+const QuarterPulsePanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
