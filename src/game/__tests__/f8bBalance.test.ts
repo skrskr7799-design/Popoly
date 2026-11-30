@@ -6,6 +6,7 @@ import {getDilemma,type Dilemma} from '../systems/dilemmas';
 import {decisionPreview} from '../systems/dilemmaPreview';
 import {GRID_EXPANSION_COST_CENTS,gridExpansionReason} from '../systems/gridExpansion';
 import {equipmentInvestmentEstimate,pendingEquipmentMW} from '../systems/equipmentInvestment';
+import {rivalPosture,type RivalPosture} from '../systems/rivalStrategy';
 import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {getRenewalOpportunities} from '../systems/renewalOpportunities';
 import {quantaFollowOn} from '../systems/quantaForge';
@@ -481,5 +482,57 @@ describe('F8C early rival finance comparison',()=>{
   expect(rows.every(r=>r.settled===24)).toBe(true);
   expect(rows.some(r=>r.mode==='early'&&r.trace.some(t=>t.quarter<14&&t.settlement?.orderId))).toBe(true);
   expect(rows.filter(r=>r.mode==='early').every(r=>r.trace.every(t=>t.settlement!==null))).toBe(true);
+ },180_000);
+});
+
+
+describe('F8C competitive posture comparison',()=>{
+ it('compares fixed seed postures against their matching opening-finance controls',()=>{
+  const selected:number[]=[];
+  const postures=['scale','capital','technology'] as const;
+  for(const posture of postures){
+   const group=Array.from({length:100},(_,i)=>i+1).filter(seed=>rivalPosture({seed,rivalStrategyVersion:1})===posture).slice(0,6);
+   expect(group).toHaveLength(6);selected.push(...group);
+  }
+  const rows=[],problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}>=[];
+  for(const seed of selected)for(const mode of ['control','posture'] as const){
+   const session=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,...(mode==='posture'?{rivalStrategyVersion:1 as const}:{})});
+   const trace=[];
+   const posture:RivalPosture=rivalPosture({seed,rivalStrategyVersion:1})!;
+   for(let i=0;i<24;i++){
+    let opening=session.state;
+    if(own(opening).status==='liquidated')break;
+    const auction=opening.economicIntegration?.auction;
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===opening.quarter){
+     session.executeIntegrationAuction(opening.quarter,seed%2===0?'medium':'pass');
+     opening=session.state;
+    }
+    // Same publicly observable bottleneck investment rule in both cohorts.
+    if(!gridExpansionReason(opening)&&own(opening).capacity.gridAllocationMW<=Math.min(own(opening).capacity.installedITMW,own(opening).capacity.operationalLimitMW,own(opening).capacity.commissionedEquipmentMW+pendingEquipmentMW(opening))&&cash(opening)>GRID_EXPANSION_COST_CENTS*2){
+     const purchase=session.executeEnergy(opening.quarter,'expand-grid');
+     if(purchase.ok)opening=session.state;
+    }
+    const result=session.advance(disciplinedPlan(opening));
+    if(!result.ok){problems.push({seed,mode,quarter:opening.quarter,codes:result.issues.map(x=>x.code)});break;}
+    const s=result.state,rival=s.actors.find(a=>a.organizationId==='kestrel-compute')!,firm=s.organizations.find(o=>o.id==='kestrel-compute')!,market=s.regionalMarkets[0]!;
+    const customer=s.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+    const issues=validateGameState(s);
+    if(issues.length)problems.push({seed,mode,quarter:s.quarter,codes:issues.map(x=>x.code)});
+    const demand=(customer.nodeworksFlexibleMW??0)+(customer.kestrelFlexibleMW??0)+(customer.otherFlexibleMW??0);
+    if(Math.abs(demand-(customer.flexibleDemandMW??0))>1e-6)problems.push({seed,mode,quarter:s.quarter,codes:['audit.flexible_demand']});
+    const settlement=s.rivalEconomy!.history.at(-1)!;
+    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:s.rivalEconomy!.arrearsCents,settlement,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,reliability:rival.hiddenMetrics.reliability,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),nodeworksFlexibleMW:customer.nodeworksFlexibleMW,kestrelFlexibleMW:customer.kestrelFlexibleMW,auction:s.economicIntegration?.auction??null});
+   }
+   rows.push({seed,mode,posture,settled:trace.length,trace});
+  }
+  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8c-rival-strategy.json',JSON.stringify(report));
+  console.log('F8C_RIVAL_STRATEGY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);
+  expect(rows).toHaveLength(36);
+  expect(rows.every(r=>r.settled===24)).toBe(true);
+  expect(rows.some(r=>r.mode==='posture'&&r.posture==='technology'&&r.trace.some(t=>(t.settlement.maintenanceCostCents??0)>0))).toBe(true);
+  expect(rows.filter(r=>r.mode==='posture'&&r.posture!=='technology').every(r=>r.trace.every(t=>t.settlement.maintenanceCostCents===0))).toBe(true);
  },180_000);
 });
