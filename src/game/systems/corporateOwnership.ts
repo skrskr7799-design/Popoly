@@ -124,29 +124,21 @@ export function validateCorporateHistory(state:GameState):ValidationIssue[]{
     if(resolution&&assemblyRestricted(state,row.quarter))return invalid();
     if(resolution!==Boolean(row.votes.length)||new Set(row.votes.map(v=>v.ownerId)).size!==row.votes.length)return invalid();
     const total=row.transfers.reduce((sum,t)=>sum+t.cents,0);
+    const all=row.votes.reduce((sum,v)=>sum+v.votes,0);
+    if(resolution){
+      const yes=row.votes.filter(v=>v.support).reduce((sum,v)=>sum+v.votes,0);
+      if(row.votes.some(v=>v.votes<=0)||!row.votes.some(v=>v.ownerId===holding&&v.support)||!Number.isSafeInteger(all)||!all||(row.action==='subscribe-equity'?yes*3<all*2:yes*2<=all))return invalid();
+    }
     if(row.action==='distribute-dividend'){
       if(row.shares!==0||total!==DIVIDEND_CENTS||row.transfers.some(t=>t.fromId!==ownId)||new Set(row.transfers.map(t=>t.toId)).size!==row.transfers.length)return invalid();
-      const ordered=row.votes.slice().sort((a,b)=>a.ownerId.localeCompare(b.ownerId));
-      const all=ordered.reduce((sum,v)=>sum+v.votes,0);
-      if(!Number.isSafeInteger(all)||all<=0)return invalid();
-      let allocated=0;
-      for(const [i,v] of ordered.entries()){
-        const expected=i===ordered.length-1?DIVIDEND_CENTS-allocated:Number(BigInt(DIVIDEND_CENTS)*BigInt(v.votes)/BigInt(all));
-        allocated+=expected;
-        if((row.transfers.find(t=>t.toId===v.ownerId)?.cents??0)!==expected)return invalid();
-      }
-      if(row.transfers.some(t=>!ordered.some(v=>v.ownerId===t.toId)))return invalid();
+      const expected=distributionTransfers(ownId,DIVIDEND_CENTS,all,row.votes.map(v=>({ownerId:v.ownerId,shares:v.votes})));
+      if(expected.length!==row.transfers.length||expected.some(e=>row.transfers.find(t=>t.toId===e.toId)?.cents!==e.cents))return invalid();
     }else{
       const expectedFrom=row.action==='sell-fund'?fund:holding;
       const expectedTo=row.action==='buy-founders'?founders:row.action==='buy-fund'?fund:row.action==='sell-fund'?fund:row.action==='buy-halden'?HALDEN_ID:ownId;
       // Secondary sales transfer cash opposite to shares.
       const actualTo=row.action==='sell-fund'?holding:expectedTo;
       if(row.shares!==SHARE_BLOCK||row.transfers.length!==1||total!==row.shares*(row.action==='buy-halden'?HALDEN_EXIT_PRICE:SHARE_PRICE_CENTS)||row.transfers[0]?.fromId!==expectedFrom||row.transfers[0]?.toId!==actualTo)return invalid();
-    }
-    if(resolution){
-      if(row.votes.some(v=>v.votes<=0)||!row.votes.some(v=>v.ownerId===holding&&v.support))return invalid();
-      const all=row.votes.reduce((sum,v)=>sum+v.votes,0),yes=row.votes.filter(v=>v.support).reduce((sum,v)=>sum+v.votes,0);
-      if(!Number.isSafeInteger(all)||!all||(row.action==='subscribe-equity'?yes*3<all*2:yes*2<=all))return invalid();
     }
     last=row.quarter;
   }
