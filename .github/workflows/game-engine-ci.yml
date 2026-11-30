@@ -52,7 +52,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: f8b-balance-evidence
-          path: audit-results/f8b-balance.json
+          path: |
+            audit-results/f8b-balance.json
+            audit-results/f8b-finance.json
           if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
