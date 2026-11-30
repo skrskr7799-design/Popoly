@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import {RIVAL_LOAN_ID,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
-import {rivalOperatingFlows} from '../systems/rivalEconomy';
+import {projectNews} from '../news/projectNews';
+import {intelligenceEvidence} from '../systems/marketIntelligence';
+import {rivalOperatingFlows,rivalPublicSignals} from '../systems/rivalEconomy';
 import {rivalCrisisPhase} from '../systems/rivalCrisis';
 import {describe,it,expect} from 'vitest';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
@@ -734,5 +736,80 @@ describe('F8C distressed capital comparison',()=>{
   expect(groups.some(g=>g.scenario==='persistent-distress'&&g.mode==='disposal'&&g.soldLots>0)).toBe(true);
   expect(groups.filter(g=>g.mode==='credit').every(g=>g.restructurings===0&&g.soldLots===0)).toBe(true);
   expect(groups.filter(g=>g.mode==='restructure').every(g=>g.soldLots===0)).toBe(true);
+ },180_000);
+});
+
+
+describe('F8C final integrated acceptance',()=>{
+ it('compares 72 ordinary market campaigns across rival postures and public-data player policies',async()=>{
+  const selected=(['scale','capital','technology'] as const).flatMap(posture=>Array.from({length:100},(_,i)=>i+1).filter(seed=>rivalPosture({seed,rivalStrategyVersion:1})===posture).slice(0,6));
+  const modes=['legacy-rival','autonomous-rival'] as const;
+  const playerPolicies=['disciplined-growth','resilience'] as const;
+  type Trace={quarter:number;player:ReturnType<typeof financeSnapshot>;rivalCashCents:number;rivalDebtCents:number;rivalCapacityMW:number;rivalWorkloadMW:number;regionalHeadroomMW:number;unservedMW:number;newsCount:number;creditDrawCents:number;restructuredPrincipalCents:number;sold:boolean;phase:ReturnType<typeof rivalCrisisPhase>};
+  type Row={seed:number;posture:RivalPosture;mode:typeof modes[number];policy:typeof playerPolicies[number];settled:number;terminal:string;roundTrips:number;research:number;forecasts:number;trace:Trace[]};
+  const rows:Row[]=[],problems:Array<{seed:number;mode:string;policy:string;quarter:number;codes:string[]}>= [];
+  for(const seed of selected)for(const policy of playerPolicies)for(const mode of modes){
+   const session=CampaignSession.start({seed,ambition:policy==='resilience'?'resilience':'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,...(mode==='autonomous-rival'?{earlyRivalVersion:1 as const,rivalStrategyVersion:1 as const,rivalPowerVersion:1 as const,rivalCrisisVersion:1 as const,rivalCreditVersion:1 as const,rivalRestructureVersion:1 as const,rivalDisposalVersion:1 as const}:{})});
+   const trace:Trace[]=[];
+   let terminal='horizon',roundTrips=0,research=0,forecasts=0;
+   const flag=(quarter:number,codes:string[])=>problems.push({seed,mode,policy,quarter,codes});
+   for(let i=0;i<40;i++){
+    let state=session.state;
+    if(own(state).status==='liquidated'){terminal='liquidated';break;}
+    const auction=state.economicIntegration?.auction;
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===state.quarter){
+     const bid=session.executeIntegrationAuction(state.quarter,policy==='disciplined-growth'?'medium':'pass');
+     if(bid.ok)state=session.state;
+    }
+    if(policy==='disciplined-growth'&&!gridExpansionReason(state)&&cash(state)>GRID_EXPANSION_COST_CENTS*2&&own(state).capacity.gridAllocationMW<=Math.min(own(state).capacity.installedITMW,own(state).capacity.operationalLimitMW,own(state).capacity.commissionedEquipmentMW+pendingEquipmentMW(state))){
+     const result=session.executeEnergy(state.quarter,'expand-grid');
+     if(result.ok)state=session.state;
+    }
+    if(state.quarter%4===0&&cash(state)>100_000_000){
+     if(state.marketIntelligence&&session.executeIntelligence(state.quarter,'research').ok){research++;state=session.state;}
+     if(state.strategicIntelligence&&session.executeStrategicIntel(state.quarter,'forecast').ok){forecasts++;state=session.state;}
+    }
+    const commands=policy==='disciplined-growth'?disciplinedPlan(state):financialPlan(state,'resilience','combined');
+    const result=session.advance(commands);
+    if(!result.ok){flag(state.quarter,result.issues.map(e=>e.code));terminal='invalid';break;}
+    state=result.state;
+    const rival=state.actors.find(a=>a.organizationId==='kestrel-compute')!.hiddenMetrics,firm=state.organizations.find(o=>o.id==='kestrel-compute')!,market=state.regionalMarkets[0]!,customer=state.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+    const issues=validateGameState(state);
+    if(issues.length)flag(state.quarter,issues.map(e=>e.code));
+    const history=state.rivalEconomy?.history??[],row=history.at(-1);
+    const news=projectNews(state),publicSignals=rivalPublicSignals(state),evidence=intelligenceEvidence(state);
+    if(new Set(news.map(n=>n.id)).size!==news.length||news.some(n=>n.evidenceQuarter>n.publishedQuarter||n.publishedQuarter>state.quarter)||[...publicSignals,...evidence].some(e=>e.quarter>state.quarter||Object.keys(e).length!==2))flag(state.quarter,['audit.public_evidence']);
+    if(mode==='autonomous-rival'){
+     const draws=history.reduce((n,x)=>n+(x.creditDrawCents??0),0),paid=history.reduce((n,x)=>n+(x.bankPrincipalPaidCents??0),0);
+     const expectedSales=history.filter(x=>x.soldOrderId&&x.quarter>=state.quarter-31).length;
+     if(firm.debtCents!==draws-paid||news.filter(n=>n.templateId==='rival.equipment-sale').length!==expectedSales||news.filter(n=>n.templateId==='rival.power-release').length!==expectedSales)flag(state.quarter,['audit.rival_balance']);
+     const served=(customer.nodeworksFlexibleMW??0)+(customer.kestrelFlexibleMW??0)+(customer.otherFlexibleMW??0);
+     if(Math.abs(served+(customer.unservedFlexibleMW??0)-(customer.flexibleDemandMW??0))>1e-6||(customer.kestrelFlexibleMW??0)>(rival.effectiveCapacityMW??0)+1e-6)flag(state.quarter,['audit.flexible_capacity']);
+    }
+    trace.push({quarter:state.quarter,player:financeSnapshot(state),rivalCashCents:firm.cashCents,rivalDebtCents:firm.debtCents,rivalCapacityMW:rival.effectiveCapacityMW??0,rivalWorkloadMW:rival.currentWorkloadMW??0,regionalHeadroomMW:market.immediateFirmPowerHeadroomMW,unservedMW:customer.unservedFlexibleMW??Math.max(0,(customer.flexibleDemandMW??0)-(customer.nodeworksFlexibleMW??0)-(customer.kestrelFlexibleMW??0)-(customer.otherFlexibleMW??0)),newsCount:news.length,creditDrawCents:row?.creditDrawCents??0,restructuredPrincipalCents:row?.restructuredPrincipalCents??0,sold:!!row?.soldOrderId,phase:rivalCrisisPhase(state)});
+    if(i===7||i===23||i===39||own(state).status==='liquidated'){
+     const save=await createCampaignSave(state,{campaignId:'final-'+seed+'-'+mode+'-'+policy,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+     if(!save.ok)flag(state.quarter,[save.error.code]);
+     else{
+      const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+      if(!loaded.ok)flag(state.quarter,[loaded.error.code]);
+      else{expect(loaded.value.state).toEqual(state);expect(projectNews(loaded.value.state)).toEqual(news);roundTrips++;}
+     }
+    }
+   }
+   if(own(session.state).status==='liquidated')terminal='liquidated';
+   rows.push({seed,posture:rivalPosture({seed,rivalStrategyVersion:1})!,mode,policy,settled:trace.length,terminal,roundTrips,research,forecasts,trace});
+  }
+  const groups=modes.flatMap(mode=>playerPolicies.map(policy=>{
+   const group=rows.filter(r=>r.mode===mode&&r.policy===policy);
+   return {mode,policy,campaigns:group.length,quarters:group.reduce((n,r)=>n+r.settled,0),liquidations:group.filter(r=>r.terminal==='liquidated').length,roundTrips:group.reduce((n,r)=>n+r.roundTrips,0),research:group.reduce((n,r)=>n+r.research,0),forecasts:group.reduce((n,r)=>n+r.forecasts,0),draws:group.filter(r=>r.trace.some(t=>t.creditDrawCents>0)).length,restructurings:group.filter(r=>r.trace.some(t=>t.restructuredPrincipalCents>0)).length,sales:group.reduce((n,r)=>n+r.trace.filter(t=>t.sold).length,0),closingPlayerCashCents:group.map(r=>(r.trace.at(-1)?.player.holdingCashCents??0)+(r.trace.at(-1)?.player.operatingCashCents??0)),closingPlayerCapacityMW:group.map(r=>r.trace.at(-1)?.player.effectiveMW??0),closingRivalCashCents:group.map(r=>r.trace.at(-1)?.rivalCashCents??0),closingRivalCapacityMW:group.map(r=>r.trace.at(-1)?.rivalCapacityMW??0)};
+  }));
+  const report={rows,groups,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8c-final-acceptance.json',JSON.stringify(report));
+  console.log('F8C_FINAL_ACCEPTANCE',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,groups,problems:problems.slice(0,30)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(72);
+  expect(rows.every(r=>r.settled===40||r.terminal==='liquidated')).toBe(true);
+  expect(rows.every(r=>r.roundTrips>0)).toBe(true);
+  expect(groups.filter(g=>g.mode==='autonomous-rival').every(g=>g.research>0&&g.forecasts>0)).toBe(true);
  },180_000);
 });
