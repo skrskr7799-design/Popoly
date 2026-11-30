@@ -7,6 +7,9 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Strategic promises": "Стратегические обещания",
+  "Compliance": "Соблюдение требований",
+  "NodeWorks won the power auction": "NodeWorks выиграла аукцион мощности",
   "Unresolved compliance setbacks": "Неустранённые нарушения истории соответствия",
   "Experimental autonomous rival economy (F8C)": "Экспериментальная автономная экономика конкурента (F8C)",
   "Supplier confirmed a commissioned equipment sale": "Поставщик подтвердил продажу введённого в эксплуатацию оборудования",

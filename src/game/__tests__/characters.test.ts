@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { advanceAutonomousActors, getRivalRenewalBid } from '../systems/actors';
-import { customerRelationshipDelta, getPublicCharacters, kestrelPolicy, validateCharacterMemory } from '../systems/characters';
+import { customerRelationshipDelta, getPublicCharacters, kestrelPolicy, validateCharacterMemory, reputationDimensions, maraCompetitionQuarter } from '../systems/characters';
 import { moneyFromCents } from '../domain/money';
 import { validateGameState } from '../domain/invariants';
 import { isGameStateShape } from '../persistence/decode';
@@ -116,4 +116,42 @@ describe('character policies and evidence', () => {
     expect(old.value.session.advance().ok).toBe(true);
     expect(old.value.session.state.characterMemory?.length).toBeGreaterThan(0);
   });
+});
+
+
+describe('F8D evidence-derived reputation',()=>{
+ const start=()=>CampaignSession.start({seed:2035,eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,reputationMemoryVersion:1}).state;
+ it('separates service evidence from promises, leaves neutral negotiations neutral and ages out observations',()=>{
+  const state=resolve(start()).state;
+  const crow=reputationDimensions(state,'daniel-crow');
+  expect(crow).toEqual([{label:'Reliability',positive:[{quarter:1,label:'Contracted service delivered'}],negative:[]},{label:'Strategic promises',positive:[],negative:[]}]);
+  const projection=structuredClone(state);
+  projection.characterMemory!.push({characterId:'daniel-crow',quarter:1,kind:'exclusive-declined'});
+  expect(reputationDimensions(projection,'daniel-crow')).toEqual(crow);
+  asterion(projection).hiddenMetrics.relationshipScore=0;
+  expect(reputationDimensions(projection,'daniel-crow')).toEqual(crow);
+  expect(reputationDimensions({...projection,quarter:14},'daniel-crow').every(d=>!d.positive.length&&!d.negative.length)).toBe(true);
+  const legacy=structuredClone(state);delete legacy.reputationMemoryVersion;
+  expect(reputationDimensions(legacy,'daniel-crow')).toEqual([]);
+  expect(getPublicCharacters(legacy).every(d=>!d.dimensions)).toBe(true);
+  expect(validateGameState(state)).toEqual([]);
+ });
+ it('reacts to a settled public power auction only when competing for customers, without reading sealed bids or private player finances',()=>{
+  // Projection-only auction witness; full funded auction settlement is covered by economicIntegration tests.
+  const state=start();state.quarter=14;
+  state.economicIntegration={activatedQuarter:12,shock:{startQuarter:12,endQuarter:13,preShockPriceCents:7200},auction:{openedQuarter:12,closedQuarter:12,releasedHeadroomMW:2,entryCapitalCents:0,playerBidCents:100_000_000,rivalBidCents:60_000_000,winner:'nodeworks',paidCents:100_000_000}};
+  const baseline=structuredClone(state);delete baseline.reputationMemoryVersion;
+  expect(maraCompetitionQuarter(state)).toBe(12);
+  expect(kestrelPolicy(state,kestrel(state)).commercial).toBe('win-customers');
+  expect(kestrelPolicy(state,kestrel(state)).discount).toBeCloseTo(kestrelPolicy(baseline,kestrel(baseline)).discount+.01);
+  const changed=structuredClone(state);changed.economicIntegration!.auction!.playerBidCents=70_000_000;
+  changed.organizations.find(o=>o.id==='nodeworks')!.cashCents=moneyFromCents(0);
+  expect(kestrelPolicy(changed,kestrel(changed))).toEqual(kestrelPolicy(state,kestrel(state)));
+  const full=structuredClone(kestrel(state));full.hiddenMetrics.currentWorkloadMW=24;
+  expect(kestrelPolicy(state,full).discount).toBe(kestrelPolicy(baseline,full).discount);
+  expect(maraCompetitionQuarter({...state,quarter:12})).toBeUndefined();
+  expect(maraCompetitionQuarter({...state,quarter:17})).toBeUndefined();
+  expect(getPublicCharacters(state).find(d=>d.id==='mara-voss')?.memories).toContainEqual({quarter:12,label:'NodeWorks won the power auction'});
+  expect(JSON.stringify(getPublicCharacters(state))).not.toMatch(/playerBidCents|rivalBidCents|relationshipScore/);
+ });
 });

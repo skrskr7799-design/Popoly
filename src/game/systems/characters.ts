@@ -31,6 +31,12 @@ const kinds: readonly MemoryKind[] = ['service-kept','service-shortfall','sla-br
   'shipment-delayed','shipment-rescued','credit-offered','credit-declined','loan-accepted','renewal-accepted',
   'renewal-countered','renewal-rejected','project-completed', 'exclusive-accepted', 'exclusive-countered', 'exclusive-declined'];
 
+/** A completed public auction is a competitive observation, not access to sealed bids. */
+export function maraCompetitionQuarter(s:GameState){
+ const a=s.economicIntegration?.auction;
+ return s.reputationMemoryVersion===1&&a?.winner==='nodeworks'&&a.closedQuarter!==undefined&&a.closedQuarter<s.quarter&&a.closedQuarter>=s.quarter-4?a.closedQuarter:undefined;
+}
+
 /** The rival is given only its own utilization/pipeline, public regional
  * constraints and a scenario market benchmark, never private player prices. */
 export function kestrelPolicy(state: GameState, actor: ActorState) {
@@ -45,7 +51,7 @@ export function kestrelPolicy(state: GameState, actor: ActorState) {
   return {
     commercial, utilization,
     marketPriceCents: Math.round(41_500_000 * energyFactor),
-    discount: strategy?.priceDiscount??(0.035 * traits.pricePressure / 80),
+    discount: (strategy?.priceDiscount??(0.035 * traits.pricePressure / 80))+(commercial==='win-customers'&&maraCompetitionQuarter(state)!==undefined?0.01:0),
     expansionChance: ((market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 0.3 : 0.12) * traits.ambition / 90 * traits.riskTolerance / 70,
     expansion: (actor.hiddenMetrics.expansionPipelineQuarters ?? 0) > 0 ? 'finish-pipeline' :
       (market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 'seek-expansion' : 'constrained-expansion',
@@ -118,10 +124,35 @@ const labels: Record<MemoryKind,string> = {
   'credit-offered':'Issued credit offer', 'credit-declined':'Declined credit request', 'loan-accepted':'Loan agreement accepted',
   'renewal-accepted':'Renewal accepted', 'renewal-countered':'Renewal counteroffer issued', 'renewal-rejected':'Renewal rejected', 'project-completed':'Project completed', 'exclusive-accepted':'Preferential agreement accepted', 'exclusive-countered':'Exclusive counteroffer issued', 'exclusive-declined':'Exclusive negotiations ended',
 };
+export type ReputationEvidence={quarter:number;label:string};
+export interface ReputationDimension{label:string;positive:ReputationEvidence[];negative:ReputationEvidence[]}
+/** Each dimension is a bounded evidence record, never a private trust score.
+ * Neutral transactions and a lack of observations are not failures. */
+export function reputationDimensions(s:GameState,id:CharacterId):ReputationDimension[]{
+ if(s.reputationMemoryVersion!==1)return [];
+ const recent=(quarter:number)=>quarter<s.quarter&&quarter>=s.quarter-12;
+ const memory=(kind:MemoryKind)=> (s.characterMemory??[]).filter(m=>m.characterId===id&&m.kind===kind&&recent(m.quarter)).map(m=>({quarter:m.quarter,label:labels[kind]}));
+ const service=()=>({label:'Reliability',positive:memory('service-kept'),negative:[...memory('sla-breach'),...memory('service-shortfall')]});
+ if(id==='daniel-crow'){
+  const promises=(s.strategicAlliance?.agreement?.observations??[]).filter(o=>recent(o.quarter));
+  return [service(),{label:'Strategic promises',positive:promises.filter(o=>o.kept).map(o=>({quarter:o.quarter,label:'Promise kept'})),negative:promises.filter(o=>!o.kept).map(o=>({quarter:o.quarter,label:'Promise broken'}))}];
+ }
+ if(id==='lena-orlova')return [service()];
+ if(id==='inspector-ramos'){
+  const rows=(s.dilemmaHistory??[]).filter(r=>r.family==='grid-inspection'&&recent(r.quarter));
+  return [{label:'Compliance',positive:rows.filter(r=>r.choiceId==='repair').map(r=>({quarter:r.quarter,label:'Corrective work completed'})),negative:rows.filter(r=>r.choiceId==='defer').map(r=>({quarter:r.quarter,label:'Corrective work deferred'}))}];
+ }
+ if(id==='aurelia-director'){
+  const rows=(s.sovereignCapital?.observations??[]).filter(o=>recent(o.quarter));
+  return [{label:'Strategic promises',positive:rows.filter(o=>o.kept).map(o=>({quarter:o.quarter,label:'Strategic condition fulfilled'})),negative:rows.filter(o=>!o.kept).map(o=>({quarter:o.quarter,label:'Strategic condition breached'}))}];
+ }
+ return [];
+}
 export interface PublicCharacterDossier {
   id: CharacterId; name: string; organizationId: string; role: string; reputation: string; priority: string;
   memories: Array<{ quarter: number; label: string }>;
   signal?: { label: string; confidence: number; observedQuarter: number };
+  dimensions?:ReputationDimension[];
 }
 /** Public dossier never includes traits, actual strategy choice or private
  * relationship score. Signals are explicitly estimates derived from evidence. */
@@ -154,7 +185,10 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
     const policy=entry.id==='inspector-ramos'||entry.id==='anna-lane'?state.politicalInfluence:undefined;
     if(policy?.resolution)observations.push({quarter:policy.resolution.quarter,label:policy.resolution.outcome==='open-access'?'Open access approved':policy.resolution.outcome==='reserve-retained'?'Regional reserve retained':'No policy submission'});
     if(entry.id==='mara-voss')for(const e of state.strategicIntelligence?.exposures??[])if(e.pressureApplied)observations.push({quarter:e.quarter,label:'Additional competitive pressure observed'});
-    return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,
+    const competition=entry.id==='mara-voss'?maraCompetitionQuarter(state):undefined;
+    if(competition!==undefined)observations.push({quarter:competition,label:'NodeWorks won the power auction'});
+    const dimensions=reputationDimensions(state,entry.id);
+    return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,...(dimensions.length?{dimensions}:{}),
       priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });
 }
