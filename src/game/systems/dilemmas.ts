@@ -2,7 +2,7 @@ import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
-import { QUANTA_TERMS, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
+import { QUANTA_TERMS, quantaFollowOn, quantaPurchaseCost, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
 import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
 import { dueRiskProject, riskTerms } from './projectRisk';
 import { moneyFromCents } from '../domain/money';
@@ -166,6 +166,7 @@ const catalog: readonly Definition[] = [
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if(def.family==='quanta-offer'&&quantaFollowOn(state))return def.choices.map(c=>c.id==='full'?{...c,costCents:quantaPurchaseCost(state,'full'),detail:'Exercise the successful pilot supply option: discounted six MW-equivalent lot, normal technical risk and delivery schedule.'}:c);
   if(def.family==='grid-inspection'&&inspectionContext(state))return def.choices.map(c=>c.id==='defer'?{...c,detail:'Defer corrective work under the applicable inspection conditions. Prior compliance and incident severity affect the reliability penalty.'}:c);
   if(def.family==='substation-outage'&&state.eventRulesVersion===1){
     const quote=outageQuote(state,'reserve');
@@ -318,7 +319,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     const targetValid = entry.family === 'sla-premium' || entry.family === 'sla-bargain' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.family === 'project-milestone' ? state.projects.some((project) => project.id === entry.targetId && project.risk && project.startedQuarter + 1 === entry.quarter) : entry.targetId === 'nodeworks';
     if (!def || !selected || !validOutage || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
-      entry.costCents !== (entry.outage?.actualCostCents??dilemmaChoiceTotal(selected).capital) || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
+      entry.costCents !== (entry.outage?.actualCostCents??(entry.family==='quanta-offer'&&entry.choiceId==='full'?quantaPurchaseCost(state,'full',entry.quarter):dilemmaChoiceTotal(selected).capital)) || entry.leadership !== dilemmaChoiceTotal(selected).leadership ||
       (entry.family === 'grid-inspection' ? !history.some((parent) => parent?.family === 'substation-outage' && parent.choiceId === 'wait' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'quanta-recovery' ? !history.some((parent) => parent?.family === 'quanta-offer' && (parent.choiceId === 'pilot' || parent.choiceId === 'full') && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.family === 'exclusive-counter' || entry.family === 'exclusive-final' ? !history.some((parent) => parent?.family === (entry.family === 'exclusive-counter' ? 'exclusive-offer' : 'exclusive-counter') && parent.choiceId === 'counter' && parent.quarter + 1 === entry.quarter && parent.eventId === entry.parentEventId) : entry.parentEventId !== undefined) ||
       history.some((prior) => prior?.family === entry.family && prior.quarter < entry.quarter && entry.quarter - prior.quarter <= def.cooldown)) {
       issues.push({ code: 'dilemma.history_invalid', message: 'Event history contains an invalid response, chronology or cost.', entityId: entry.eventId });
