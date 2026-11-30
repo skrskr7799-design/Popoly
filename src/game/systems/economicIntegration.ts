@@ -1,3 +1,4 @@
+import {rivalReserve,rivalStrategy} from './rivalStrategy';
 import { regulatoryPowerRestricted } from './regulatoryInfluence';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
@@ -19,11 +20,23 @@ const funded=(s:GameState,id:string,n:number)=>(org(s,id)?.cashCents??-1)>=n;
 const available=(s:GameState)=>!!region(s)&&region(s)!.immediateFirmPowerHeadroomMW>=AUCTION_MW&&region(s)!.availablePowerMW-region(s)!.committedPowerMW>=AUCTION_MW;
 export function integrationBid(action:IntegrationAction){return action==='low'?AUCTION_BIDS[0]:action==='medium'?AUCTION_BIDS[1]:action==='high'?AUCTION_BIDS[2]:0;}
 function rivalBid(seed:number,q:number){return 50_000_000+((Math.imul(seed,1664525)^Math.imul(q,1013904223))>>>0)%40_000_001;}
+/** A private bid is bounded by own liquidity, arrears, spare capacity and existing pipeline. */
+export function actualRivalPowerBid(s:GameState,quarter:number){
+ const quote=rivalBid(s.seed,quarter),strategy=rivalStrategy(s);
+ if(!strategy)return quote;
+ const a=rival(s),firm=org(s,KESTREL_ID);
+ if(!a||!firm||!s.rivalEconomy||s.rivalEconomy.arrearsCents>0)return 0;
+ const cap=Math.max(1,a.hiddenMetrics.effectiveCapacityMW??0),work=a.hiddenMetrics.currentWorkloadMW??0;
+ if(work/cap<strategy.expansionUtilization||(a.hiddenMetrics.auctionReservedPowerMW??0)>0)return 0;
+ const equipmentAllowance=(a.hiddenMetrics.expansionPipelineQuarters??0)>0?0:Math.round(60_000_000*(s.resourceEconomy?.quotes.at(-1)?.unitPriceIndexBps??10000)/10000);
+ const amount=Math.min(quote,strategy.auctionCeilingCents);
+ return firm.cashCents-amount-equipmentAllowance>=rivalReserve(s)?amount:0;
+}
 function settle(s:GameState,bid:number):GameState{
- const next=structuredClone(s),a=next.economicIntegration!.auction!,quote=rivalBid(s.seed,a.openedQuarter);
+ const next=structuredClone(s),a=next.economicIntegration!.auction!,quote=actualRivalPowerBid(s,a.openedQuarter);
  const supplier=org(next,'solara-grid');
- const player=eligible(next)&&!regulatoryPowerRestricted(next)&&bid>=quote&&funded(next,'nodeworks',bid);
- const competitor=funded(next,KESTREL_ID,quote)&&!!rival(next);
+ const competitor=(next.rivalStrategyVersion!==1||quote>0)&&funded(next,KESTREL_ID,quote)&&!!rival(next);
+ const player=eligible(next)&&!regulatoryPowerRestricted(next)&&(next.rivalStrategyVersion===1?bid>0&&(!competitor||bid>=quote):bid>=quote)&&funded(next,'nodeworks',bid);
  const winner=available(next)&&supplier&&(player||competitor)?player?'nodeworks':'kestrel':'no-sale';
  const amount=winner==='nodeworks'?bid:winner==='kestrel'?quote:0;
  if(winner!=='no-sale'&&supplier&&Number.isSafeInteger(supplier.cashCents+amount)){
@@ -90,8 +103,9 @@ export function validateEconomicIntegration(s:GameState):ValidationIssue[]{
  if(a.entryCapitalCents!==(s.earlyRivalVersion===1?0:KESTREL_ENTRY_CENTS))return bad();
  if(a.openedQuarter<t.activatedQuarter||a.openedQuarter>s.quarter||!org(s,KESTREL_ID)||!rival(s))return bad();
  if(a.closedQuarter===undefined)return s.quarter!==a.openedQuarter||a.winner!==undefined||a.playerBidCents!==undefined||a.rivalBidCents!==undefined||a.paidCents!==undefined||reserved!==0?bad():[];
- if(a.closedQuarter<a.openedQuarter||a.closedQuarter>a.openedQuarter+1||a.closedQuarter>s.quarter||a.playerBidCents===undefined||![0,...AUCTION_BIDS].some(x=>x===a.playerBidCents)||a.rivalBidCents!==rivalBid(s.seed,a.openedQuarter)||!a.winner)return bad();
+ if(a.closedQuarter<a.openedQuarter||a.closedQuarter>a.openedQuarter+1||a.closedQuarter>s.quarter||a.playerBidCents===undefined||![0,...AUCTION_BIDS].some(x=>x===a.playerBidCents)||a.rivalBidCents===undefined||(s.rivalStrategyVersion===1? ![0,Math.min(rivalBid(s.seed,a.openedQuarter),rivalStrategy(s)!.auctionCeilingCents)].includes(a.rivalBidCents):a.rivalBidCents!==rivalBid(s.seed,a.openedQuarter))||!a.winner)return bad();
  if(a.closedQuarter>a.openedQuarter&&a.playerBidCents!==0)return bad();
+ if(s.rivalStrategyVersion===1&&(a.winner==='kestrel'&&a.rivalBidCents===0||a.winner==='nodeworks'&&a.playerBidCents===0))return bad();
  if(a.winner==='nodeworks'&&(a.playerBidCents<a.rivalBidCents||a.paidCents!==a.playerBidCents)||a.winner==='kestrel'&&a.paidCents!==a.rivalBidCents||a.winner==='no-sale'&&a.paidCents!==0)return bad();
  if(a.winner==='kestrel'?![0,AUCTION_MW].includes(reserved):reserved!==0)return bad();
  return [];

@@ -1,9 +1,12 @@
+import {rivalPosture,rivalReserve,RIVAL_POSTURES,RIVAL_MAINTENANCE_COST_CENTS,type RivalPosture} from '../systems/rivalStrategy';
+import {actualRivalPowerBid} from '../systems/economicIntegration';
 import 'fake-indexeddb/auto';
 import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
 import {advanceQuarter} from '../engine/advanceQuarter';
-import {advanceAutonomousActors,getRivalRenewalBid} from '../systems/actors';
+import {advanceAutonomousActors,getRivalRenewalBid,allocateAsterionFlexibleDemand} from '../systems/actors';
+import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {kestrelPolicy} from '../systems/characters';
 import {advanceResourceEconomy} from '../systems/resourceEconomy';
 import {moneyFromCents} from '../domain/money';
@@ -170,5 +173,82 @@ describe('F8C opening-funded competitor',()=>{
   const restored=await CampaignSession.restore('early-rival',repo);if(!restored.ok)throw Error(restored.error.message);
   expect(restored.value.session.state).toEqual(s);
   expect(restored.value.session.advance()).toEqual(session.advance());
+ });
+});
+
+
+describe('F8C seeded competitive postures',()=>{
+ const seedFor=(posture:RivalPosture)=>{
+  for(let seed=1;seed<1000;seed++)if(rivalPosture({seed,rivalStrategyVersion:1})===posture)return seed;
+  throw Error('No posture seed');
+ };
+ const start=(posture:RivalPosture)=>CampaignSession.start({seed:seedFor(posture),ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1}).state;
+ it('has stable distinct postures and preserves the previous opt-in',()=>{
+  for(const p of ['scale','capital','technology'] as const){
+   const s=start(p);expect(rivalPosture(s)).toBe(p);const later:GameState={...s,quarter:20};expect(rivalPosture(later)).toBe(p);
+   expect(rivalReserve(s)).toBe(RIVAL_POSTURES[p].reserveCents);expect(validateGameState(s)).toEqual([]);
+   const altered=structuredClone(s);org(altered,'nodeworks').cashCents=moneyFromCents(0);
+   expect(kestrelPolicy(s,actor(s))).toEqual(kestrelPolicy(altered,actor(altered)));
+   expect(actualRivalPowerBid(s,12)).toBe(actualRivalPowerBid(altered,12));
+  }
+  expect(rivalPosture(CampaignSession.start({seed:42,earlyRivalVersion:1}).state)).toBeUndefined();
+  expect(CampaignSession.start({seed:42,rivalStrategyVersion:1}).state.rivalStrategyVersion).toBeUndefined();
+  expect(rivalStance(start('scale'))).toBe('expand');
+  expect(rivalStance(start('capital'))).toBe('hold');
+  expect(rivalStance(start('technology'))).toBe('hold');
+ });
+ it('pays for bounded reliability maintenance without creating capacity or supplier money',()=>{
+  const s=start('technology'),cap=actor(s).hiddenMetrics.effectiveCapacityMW;
+  let next=s;
+  for(let i=0;i<4;i++){
+   const before=next;next=boundary(before);
+   const row=next.rivalEconomy!.history.at(-1)!;
+   expect(row.maintenanceCostCents).toBe(i<3?RIVAL_MAINTENANCE_COST_CENTS:0);
+   expect(total(next)-total(before)).toBe(row.receiptsCents-row.externalCostsPaidCents-(row.maintenanceCostCents??0));
+   expect(actor(next).hiddenMetrics.effectiveCapacityMW).toBe(cap);
+   expect(validateRivalEconomy(next)).toEqual([]);
+  }
+  expect(actor(next).hiddenMetrics.reliability).toBe(.99);
+  const forged=structuredClone(next);actor(forged).hiddenMetrics.reliability=.995;
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+  const wrong=structuredClone(next);wrong.rivalEconomy!.history[0]!.maintenanceCostCents=0;
+  expect(validateRivalEconomy(wrong)).not.toEqual([]);
+ });
+ it('conserves flexible demand when providers saturate without inventing sales',()=>{
+  const s=start('scale'),customer=s.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+  const nw=s.operatingCompanies.find(c=>c.organizationId==='nodeworks')!;
+  const k=actor(s).hiddenMetrics;
+  const fixed=(customer.nodeworksContractMW??0)+(customer.kestrelContractMW??0);
+  const normal=allocateAsterionFlexibleDemand(s,fixed+1);
+  expect(normal.unservedMW).toBeCloseTo(0,8);
+  expect(normal.nodeworksMW+normal.kestrelMW+normal.otherMW).toBeCloseTo(1,8);
+  const high=allocateAsterionFlexibleDemand(s,fixed+100);
+  const nwRoom=Math.max(0,calculateEffectiveCapacityMW(nw)-(customer.nodeworksContractMW??0)-nw.contracts.filter(c=>c.flexibility==='contracted'&&c.customerId!=='asterion-ai').reduce((n,c)=>n+c.workloadMW,0));
+  const kRoom=Math.max(0,(k.effectiveCapacityMW??0)-Math.max(0,(k.currentWorkloadMW??0)-(customer.kestrelFlexibleMW??0)));
+  expect(high.nodeworksMW).toBeCloseTo(nwRoom,8);
+  expect(high.kestrelMW).toBeCloseTo(kRoom,8);
+  expect(high.otherMW).toBeCloseTo(customer.otherProviderCapacityMW??0,8);
+  expect(high.unservedMW).toBeGreaterThan(0);
+  expect(high.nodeworksMW+high.kestrelMW+high.otherMW+high.unservedMW).toBeCloseTo(100,8);
+  const advanced=advanceAutonomousActors(s).state.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+  expect(advanced.unservedFlexibleMW).toBeGreaterThanOrEqual(0);
+  expect((advanced.nodeworksFlexibleMW??0)+(advanced.kestrelFlexibleMW??0)+(advanced.otherFlexibleMW??0)+advanced.unservedFlexibleMW!).toBeCloseTo(advanced.flexibleDemandMW!,8);
+ });
+ it('conserves cash when stressed and only bids with genuine need and reserve',()=>{
+  const s=start('scale');actor(s).hiddenMetrics.currentWorkloadMW=24;
+  expect(actualRivalPowerBid(s,12)).toBeGreaterThan(0);
+  expect(actualRivalPowerBid(s,12)).toBeLessThanOrEqual(RIVAL_POSTURES.scale.auctionCeilingCents);
+  const limited=structuredClone(s);org(limited,RIVAL_ID).cashCents=moneyFromCents(rivalReserve(limited));
+  expect(actualRivalPowerBid(limited,12)).toBe(0);
+  const idle=structuredClone(s);actor(idle).hiddenMetrics.currentWorkloadMW=5;
+  expect(actualRivalPowerBid(idle,12)).toBe(0);
+  const distressed=start('technology');distressed.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(100_000);
+  const next=boundary(distressed);
+  expect(next.rivalEconomy!.arrearsCents).toBeGreaterThan(0);
+  expect(next.rivalEconomy!.history[0]!.maintenanceCostCents).toBe(0);
+  expect(next.rivalEconomy!.history[0]!.equipmentCostCents).toBe(0);
+  expect(actualRivalPowerBid(next,12)).toBe(0);
+  expect(kestrelPolicy(next,actor(next)).commercial).toBe('protect-margin');
+  expect(validateRivalEconomy(next)).toEqual([]);
  });
 });

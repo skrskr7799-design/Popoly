@@ -1,3 +1,4 @@
+import {rivalStrategy} from './rivalStrategy';
 import {demandGrowth,energyPriceFactor} from './scenarioVariation';
 import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
 import { livingWorldWeights } from './livingWorld';
@@ -265,7 +266,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
   if (capacity - fixedWorkload + 1e-9 < contract.workloadMW) return undefined;
   const roll = actorRandom(state, `kestrel-renewal-${contract.id}`);
-  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : 0.04 + roll * 0.025;
+  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : (rivalStrategy(state)?.renewalDiscount??0.04) + roll * 0.025;
   return {
     providerId: 'kestrel-compute',
     offeredPriceCentsPerMWQuarter: Math.round(kestrelTenderBenchmark(contract) * (1 - discount)),
@@ -273,14 +274,14 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   };
 }
 
-interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; redirectedMW?:number; }
+interface FlexibleAllocation { nodeworksMW: number; kestrelMW: number; otherMW: number; unservedMW:number; redirectedMW?:number; }
 
 /** Allocate uncommitted customer demand without changing fixed contracts. */
-function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1, redirectLimitMW=0): FlexibleAllocation {
+export function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outreach=1, redirectLimitMW=0): FlexibleAllocation {
   const customer = state.actors.find((actor) => actor.organizationId === 'asterion-ai');
   const kestrel = state.actors.find((actor) => actor.organizationId === 'kestrel-compute');
   const nodeworks = state.operatingCompanies.find((company) => company.organizationId === 'nodeworks');
-  if (!customer || !kestrel || !nodeworks) return { nodeworksMW: 0, kestrelMW: 0, otherMW: 0 };
+  if (!customer || !kestrel || !nodeworks) return { nodeworksMW: 0, kestrelMW: 0, otherMW: 0, unservedMW:Math.max(0,demandMW-(customer?.hiddenMetrics.nodeworksContractMW??0)-(customer?.hiddenMetrics.kestrelContractMW??0)) };
   const nodeworksFixedMW = customer.hiddenMetrics.nodeworksContractMW ?? 0;
   const kestrelFixedMW = customer.hiddenMetrics.kestrelContractMW ?? 0;
   const flexibleMW = Math.max(0, demandMW - nodeworksFixedMW - kestrelFixedMW);
@@ -332,7 +333,7 @@ function allocateAsterionFlexibleDemand(state: GameState, demandMW: number, outr
   // A refused counter can move only already allocated flexible demand, and only
   // into real unused rival capacity. Existing fixed commitments never move here.
   const redirectedMW=Math.max(0,Math.min(redirectLimitMW,get('nodeworks'),kestrelCapacityMW-get('kestrel')));
-  return { nodeworksMW: get('nodeworks')-redirectedMW, kestrelMW: get('kestrel')+redirectedMW, otherMW: get('other'),redirectedMW };
+  return { nodeworksMW: get('nodeworks')-redirectedMW, kestrelMW: get('kestrel')+redirectedMW, otherMW: get('other'),unservedMW:Math.max(0,remaining),redirectedMW };
 }
 /**
  * Advances independent actors after the current quarter's operating report.
@@ -420,6 +421,7 @@ export function advanceAutonomousActors(
         nodeworksFlexibleMW: allocation.nodeworksMW,
         kestrelFlexibleMW: allocation.kestrelMW,
         otherFlexibleMW: allocation.otherMW,
+        ...(state.rivalStrategyVersion===1?{unservedFlexibleMW:allocation.unservedMW}:{}),
       } };
     }
     const kestrelIndex = actors.findIndex((actor) => actor.organizationId === 'kestrel-compute');
