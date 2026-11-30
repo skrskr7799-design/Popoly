@@ -10,6 +10,8 @@ import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {createCampaignSave} from '../persistence/save';
 import {openAdministration,liquidateAdministration} from '../systems/administration';
+import {counterRisk,counterRefused} from '../systems/commercialRisk';
+import {eventInt} from '../systems/eventSeed';
 import {getPublicCharacters} from '../systems/characters';
 import {advanceAlliance,signAlliance,validateAlliance,ALLIANCE_DEPOSIT,ESCROW_ID} from '../systems/strategicAlliance';
 import type {GameState} from '../domain/types';
@@ -98,5 +100,41 @@ describe('strategic service alliance',()=>{
   expect((await session.save()).ok).toBe(true);
   const again=await CampaignSession.restore('alliance',repo);if(!again.ok)throw Error(again.error.message);
   expect(again.value.session.state).toEqual(session.state);expect(again.value.session.quarterPulse).toEqual(session.quarterPulse);
+ });
+});
+
+
+describe('F8D contextual customer memory',()=>{
+ it('uses actual fulfilled and broken flexible service promises in future counteroffers, never the act of signing',async()=>{
+  const s=signed();
+  Object.assign(s,{eventRulesVersion:1,commercialRulesVersion:1,scenarioRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,reputationMemoryVersion:1});
+  const initial=counterRisk(s,1);
+  expect(initial).toMatchObject({rejectionPercent:25,promisesKept:0,promisesBroken:0});
+  const kept=boundary(s),failed=structuredClone(s);node(failed).deliveredWorkloadMW=13;
+  const broken=boundary(failed);
+  expect(kept.strategicAlliance?.agreement?.observations[0]?.kept).toBe(true);
+  expect(broken.strategicAlliance?.agreement?.observations[0]?.kept).toBe(false);
+  expect(counterRisk(kept,1)).toMatchObject({rejectionPercent:22,promisesKept:1,promisesBroken:0});
+  expect(counterRisk(broken,1)).toMatchObject({rejectionPercent:35,promisesKept:0,promisesBroken:1});
+  expect(counterRisk(broken,2).rejectionPercent).toBe(55);
+  expect(counterRisk(broken,1,19)).toEqual(initial);
+  expect(counterRisk(kept,1,24).rejectionPercent).toBe(25);
+  const classic=structuredClone(broken);delete classic.reputationMemoryVersion;
+  expect(counterRisk(classic,1)).toEqual({rejectionPercent:25,setbacks:0,kept:0,maximumRedirectMW:1});
+  const privateChange=structuredClone(kept);customer(privateChange).hiddenMetrics.relationshipScore=0;
+  expect(counterRisk(privateChange,1)).toEqual(counterRisk(kept,1));
+  const decline=structuredClone(kept);decline.characterMemory=[{characterId:'daniel-crow',quarter:19,kind:'exclusive-declined'}];
+  expect(counterRisk(decline,1)).toEqual(counterRisk(kept,1));
+  const draw=eventInt(broken.seed,broken.quarter,'exclusive-response-v1','asterion-round-1',0,99);
+  expect(counterRefused(broken,1)).toBe(draw<35);
+  expect(validateGameState(kept)).toEqual([]);expect(validateGameState(broken)).toEqual([]);
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'f8d-customer'});
+  const save=await createCampaignSave(broken,{campaignId:'f8d-customer',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  if(!save.ok)throw Error(save.error.message);
+  expect((await repo.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('f8d-customer',repo);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(counterRisk(restored.value.session.state,1)).toEqual(counterRisk(broken,1));
+  expect(counterRefused(restored.value.session.state,1)).toBe(counterRefused(broken,1));
  });
 });

@@ -11,11 +11,14 @@ export function inspectionContext(state:GameState){
  const repaired=recent.filter(r=>r.choiceId==='repair').length;
  const deferred=recent.filter(r=>r.choiceId==='defer').length;
  const severe=incident.outage.weeks>=5;
- const standing=deferred>0?'strained':repaired>0?'established':'unproven';
+ // Later completed corrective work can rebuild standing, never erase earlier records.
+ let unresolved=deferred;
+ if(state.reputationMemoryVersion===1){unresolved=0;for(const row of recent){if(row.choiceId==='defer')unresolved++;else if(row.choiceId==='repair')unresolved=Math.max(0,unresolved-1);}}
+ const standing=unresolved>0?'strained':repaired>0?'established':'unproven';
  const tuned=state.outageBalanceVersion===1;
- const penaltyBps=tuned?(severe?(deferred>0?200:150):deferred>0?150:repaired>0?50:100):(severe?(deferred>0?150:100):deferred>0?100:repaired>0?25:50);
- const durationQuarters=tuned?(severe||deferred>0?3:2):1;
- return {standing,severe,repaired,deferred,penaltyBps,durationQuarters,incidentWeeks:incident.outage.weeks} as const;
+ const penaltyBps=tuned?(severe?(unresolved>0?200:150):unresolved>0?150:repaired>0?50:100):(severe?(unresolved>0?150:100):unresolved>0?100:repaired>0?25:50);
+ const durationQuarters=tuned?(severe||unresolved>0?3:2):1;
+ return {standing,severe,repaired,deferred,...(state.reputationMemoryVersion===1?{unresolved}:{}),penaltyBps,durationQuarters,incidentWeeks:incident.outage.weeks} as const;
 }
 
 /** Continuing technical restrictions after a recorded deferral. No permanent capacity mutation. */

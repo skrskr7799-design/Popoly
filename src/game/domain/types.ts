@@ -324,6 +324,7 @@ export interface GameState {
   rivalRestructureVersion?: 1;
   /** Distressed disposal of commissioned expansion equipment and firm rights. */
   rivalDisposalVersion?: 1;
+  reputationMemoryVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
