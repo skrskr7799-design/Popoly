@@ -2,7 +2,7 @@ import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue, ServiceContract } from '../domain/types';
 import type { QuarterCommands } from '../engine/advanceQuarter';
 import { getInitiativeDefinition } from '../scenario/initiatives';
-import { QUANTA_TERMS, quantaFollowOn, quantaPurchaseCost, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
+import { QUANTA_TERMS, quantaSalvageCost, quantaFollowOn, quantaPurchaseCost, getQuantaRecovery, hasActiveQuanta, startQuantaProject } from './quantaForge';
 import { exclusiveOpeningEligible, exclusiveOfferFor, exclusiveRound, isExclusiveDecision, recordExclusiveDecision, validateExclusiveDecision, type ExclusiveDecision } from './exclusiveNegotiation';
 import { dueRiskProject, riskTerms } from './projectRisk';
 import { moneyFromCents } from '../domain/money';
@@ -166,6 +166,7 @@ const catalog: readonly Definition[] = [
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
+  if(def.family==='exclusive-counter'&&state.decisionBalanceVersion===1)return def.choices.map(c=>c.id==='accept-strict'?{...c,detail:'8% discount, four quarters, first 6 MW of incremental demand.'}:c);
   if(def.family==='quanta-offer'&&quantaFollowOn(state))return def.choices.map(c=>c.id==='full'?{...c,costCents:quantaPurchaseCost(state,'full'),detail:'Exercise the successful pilot supply option: discounted six MW-equivalent lot, normal technical risk and delivery schedule.'}:c);
   if(def.family==='grid-inspection'&&inspectionContext(state))return def.choices.map(c=>c.id==='defer'?{...c,detail:'Defer corrective work under the applicable inspection conditions. Prior compliance and incident severity affect the reliability penalty.'}:c);
   if(def.family==='substation-outage'&&state.eventRulesVersion===1){
@@ -180,7 +181,7 @@ function choicesFor(def: Definition, state: GameState, targetId: string): readon
   if (def.family !== 'quanta-recovery') return def.choices;
   const project = state.quantaProjects?.find((entry) => entry.id === targetId);
   if (!project) return def.choices;
-  return def.choices.map((entry) => entry.id === 'rework' ? { ...entry, costCents: QUANTA_TERMS[project.mode].recoveryCostCents } : entry);
+  return def.choices.map((entry) => entry.id === 'rework' ? { ...entry, costCents: QUANTA_TERMS[project.mode].recoveryCostCents } : entry.id==='salvage'&&state.decisionBalanceVersion===1?{...entry,costCents:quantaSalvageCost(state,project.mode),detail:'Pay for recertification and installation of half the original lot on the original delivery date.'}:entry);
 }
 
 export interface Dilemma {
@@ -217,7 +218,7 @@ export function getDilemma(state: GameState): Dilemma | undefined {
   if (!selected) return undefined;
   const { def, target } = selected;
   return { id: eventId(def.family, state.quarter, target), family: def.family, title: def.title,
-    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.defaultChoice, choices: choicesFor(def, state, target).filter((entry) => !exclusiveRound(def.family) || !entry.id.startsWith('accept-') || entry.id === 'accept-' + exclusiveOfferFor(state, exclusiveRound(def.family)!)?.packageId) };
+    description: def.description, quarter: state.quarter, targetId: target, defaultChoice: def.family==='quanta-recovery'&&state.decisionBalanceVersion===1?'abandon':def.defaultChoice, choices: choicesFor(def, state, target).filter((entry) => !exclusiveRound(def.family) || !entry.id.startsWith('accept-') || entry.id === 'accept-' + exclusiveOfferFor(state, exclusiveRound(def.family)!)?.packageId) };
 }
 export function resolveDilemmaChoice(state: GameState, response?: DilemmaResponse) {
   const event = response ? getDilemma(state) : undefined;
@@ -292,7 +293,7 @@ export function settleDilemma(candidate: GameState, opening: GameState, response
 export function dilemmaDescription(entry: DilemmaRecord) {
   const def = catalog.find((item) => item.family === entry.family);
   const selected = def?.choices.find((item) => item.id === entry.choiceId);
-  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: entry.outage?'Temporary grid interruption settled.':entry.family==='grid-inspection'&&entry.choiceId==='defer'?'Corrective work deferred; applicable inspection conditions were applied.':selected?.detail ?? '' };
+  return { title: def?.title ?? entry.family, label: selected?.label ?? entry.choiceId, detail: entry.family==='exclusive-counter'&&entry.choiceId==='accept-strict'?'Binding counteroffer accepted at the recorded price.':entry.family==='quanta-recovery'&&entry.choiceId==='salvage'&&entry.costCents>0?'Partial delivery accepted with recertification cost.':entry.outage?'Temporary grid interruption settled.':entry.family==='grid-inspection'&&entry.choiceId==='defer'?'Corrective work deferred; applicable inspection conditions were applied.':selected?.detail ?? '' };
 }
 export function isDilemmaRecord(value: unknown): value is DilemmaRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
