@@ -210,6 +210,7 @@ export function liquidateAdministration(
   };
   const nextState: GameState = {
     ...state,
+    ...(entityId==='nodeworks'&&state.gridExpansionProjects?{gridExpansionProjects:state.gridExpansionProjects.map(p=>p.status==='building'?{...p,status:'cancelled' as const,settledQuarter:state.quarter}:p)}:{}),
     organizations,
     debts,
     operatingPayables,
