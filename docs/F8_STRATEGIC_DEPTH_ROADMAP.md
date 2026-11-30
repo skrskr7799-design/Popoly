@@ -1,6 +1,6 @@
 # Popoly — F8: Strategic Depth, Localization & News Expansion
 
-Status: product direction approved by owner after server playtest of simulation 0.35.0; implementation not started. Baseline main da033d1a9581e04709e1021ed0f2c9ca9115b255, cumulative PR #50. This document records approved intent, not completed features. F8A technical contract: [F8A_LOCALIZATION_NEWS_FOUNDATION.md](F8A_LOCALIZATION_NEWS_FOUNDATION.md).
+Status: F7 global redesign merged in PR #50 on 2026-11-29. F8A–F8C accepted; F8C final CI #2245 passed. F8D is the active stage. See [F8C final acceptance](F8C_FINAL_ACCEPTANCE.md) and [F8D contextual memory](F8D_CONTEXTUAL_MEMORY.md). Baseline main da033d1a9581e04709e1021ed0f2c9ca9115b255, cumulative PR #50. This document records approved intent, not completed features. F8A technical contract: [F8A_LOCALIZATION_NEWS_FOUNDATION.md](F8A_LOCALIZATION_NEWS_FOUNDATION.md).
 
 ## Product principles
 
