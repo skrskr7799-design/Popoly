@@ -273,7 +273,7 @@ test('F8E earned market disclosure uses actual entry dates and bilingual prerequ
  await expect(progress.getByTestId('progression-3')).toContainText('Earliest entry · Q4 · 2040');
  await page.getByRole('button',{name:'Change language'}).click();
  await expect(progress.getByTestId('progression-0')).toContainText('Открыто · Q1 · 2036');
- await expect(progress.getByTestId('progression-2')).toContainText('Регуляторная программа открыта.');
+ await expect(progress.getByTestId('progression-2')).toContainText('Требуется открытие регуляторной программы.');
  await page.setViewportSize({width:390,height:844});
  expect(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.setViewportSize({width:1440,height:900});
