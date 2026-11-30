@@ -41,7 +41,7 @@ function ProfileMetrics({ metrics }: { metrics: CampaignMetrics }) {
 function Progression({state}:{state:GameState}){
  const ready=acquisitionReadiness(state);
  const entries=[
-  ['Mergers & acquisitions',state.acquisitionMarket?.introducedQuarter,acquisitionEntryQuarter(state),'Q1–Q3: gain 1 MW of effective capacity or record three healthy quarters. Early entry Q5; otherwise Q6.'],
+  ['Mergers & acquisitions',state.acquisitionMarket?.introducedQuarter,acquisitionEntryQuarter(state),'First three quarters: gain 1 MW of effective capacity or record three healthy quarters for entry one quarter earlier.'],
   ['Capital & equity',state.capitalMarket?.openedQuarter,10,'Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.'],
   ['PUBLIC PROCUREMENT',state.stateProcurement?.openedQuarter,STATE_START,'Regulatory programme introduced.'],
   ['SOVEREIGN CAPITAL',state.sovereignCapital?.openedQuarter,AURELIA_START,'Public procurement introduced.'],
