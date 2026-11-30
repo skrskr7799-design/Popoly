@@ -1,3 +1,4 @@
+import {startGridExpansion,gridExpansionReason} from './gridExpansion';
 import { regulatoryPowerRestricted } from './regulatoryInfluence';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
@@ -5,7 +6,7 @@ import {hasVotingControl} from './corporateOwnership';
 export const POWER_BUYER='boreal-infrastructure',POWER_CAPITAL=150_000_000,POWER_SUPPLIER='solara-grid',POWER_COMPANY='nodeworks';
 export const FIXED_MW=8,FIXED_TERM=4;
 export const POWER_BIDS=[20_000_000,35_000_000,50_000_000] as const;
-export type EnergyAction='fix-price'|'bid-low'|'bid-medium'|'bid-high'|'pass-auction';
+export type EnergyAction='expand-grid'|'fix-price'|'bid-low'|'bid-medium'|'bid-high'|'pass-auction';
 export interface FixedPowerContract {startQuarter:number;endQuarter:number;spotAtSigningCents:number;fixedPriceCents:number}
 export interface PowerAuction {openedQuarter:number;closedQuarter?:number;playerBidCents?:number;rivalBidCents?:number;winner?:'nodeworks'|'boreal'|'no-sale';paidCents?:number}
 export interface EnergyMarket {activatedQuarter:number;contracts:FixedPowerContract[];auction?:PowerAuction;entryCapitalCents?:number}
@@ -57,6 +58,7 @@ export function advanceEnergyMarket(s:GameState):GameState{
 }
 const fail=(code:string,message:string):EnergyResult=>({ok:false,issues:[{code,message}]});
 export function executeEnergyAction(s:GameState,quarter:number,action:EnergyAction):EnergyResult{
+ if(action==='expand-grid')return startGridExpansion(s,quarter);
  if(!s.energyMarket||quarter!==s.quarter||!eligible(s))return fail('energy.authority','Energy decisions require current control of an operating NodeWorks.');
  if(action==='fix-price'){
   if(fixedPowerContract(s,POWER_COMPANY)||fixedQuote(s)<=0)return fail('energy.contract','A fixed-price agreement is already active or unavailable.');
@@ -72,7 +74,9 @@ export function executeEnergyAction(s:GameState,quarter:number,action:EnergyActi
  return {ok:true,state:settleAuction(s,bid)};
 }
 export function energyOptions(s:GameState){
- return (['fix-price','bid-low','bid-medium','bid-high','pass-auction'] as const).map(action=>{const r=executeEnergyAction(s,s.quarter,action);return {action,available:r.ok,reason:r.ok?'':r.issues[0]?.message??''};});
+ const actions:EnergyAction[]=['fix-price','bid-low','bid-medium','bid-high','pass-auction'];
+ if(s.gridExpansionVersion===1)actions.push('expand-grid');
+ return actions.map(action=>{if(action==='expand-grid'){const reason=gridExpansionReason(s);return {action,available:reason===undefined,reason:reason??''};}const r=executeEnergyAction(s,s.quarter,action);return {action,available:r.ok,reason:r.ok?'':r.issues[0]?.message??''};});
 }
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
