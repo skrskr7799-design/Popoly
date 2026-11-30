@@ -44,9 +44,9 @@ import { getTurnaroundAction } from '../scenario/turnaround';
 // Event, strategy and execution workspaces are not needed for the initial command view.
 const QuarterStrategyOverview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterStrategyOverview})));
 const ExecutivePlanReview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExecutivePlanReview})));
-const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
-const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
-const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
+const EventChronicle = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.EventChronicle})));
+const QuantaProjectsPanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuantaProjectsPanel})));
+const ExclusiveAgreementPanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExclusiveAgreementPanel})));
 const QuarterPulsePanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
@@ -524,24 +524,15 @@ export default function CampaignApp() {
 
   const handleDilemma = (eventId: string, choiceId: string) => {
     if (!pulse) return;
-    const result = session.chooseDilemma(pulse.quarter, eventId, choiceId);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.chooseDilemma(pulse.quarter, eventId, choiceId));
   };
   const handleEmergency = (id: string) => {
     if (!pulse) return;
-    const result = session.chooseEmergency(pulse.quarter, id);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.chooseEmergency(pulse.quarter, id));
   };
   const skipQuietMonths = () => {
     if (!pulse) return;
-    const result = session.skipQuietMonths(pulse.quarter, pulse.month);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.skipQuietMonths(pulse.quarter, pulse.month));
   };
   const planEntries: PlanEntry[] = [
     ...selectedDefinitions.map((item) => ({ id: item.id, label: item.name, detail: `${money(item.upfrontCostCents)} · ${item.leadershipCost} ${gameText('leadership')}`, view: 'strategy' as const })),
