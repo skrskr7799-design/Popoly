@@ -7,7 +7,16 @@ import {pressHeadlines} from '../game/ui/world/worldArt';
 describe('F8A bilingual public messages',()=>{
  it('has unique English source mappings, nonempty distinct translations and stable IDs',()=>{
   const entries=Object.entries(gameMessages);
-  expect(entries).toHaveLength(18);
+  // Protect the actual public message contract, not just its cardinality.
+  const expected:GameMessageId[]=[
+   'actor.demand-growth','actor.terms-tight','actor.terms-competitive',
+   'actor.expansion-completed','actor.equipment-delivery-delayed','actor.expansion-delayed',
+   'actor.expansion-started','actor.equipment-procurement-delayed','actor.contract-expired',
+   'actor.customer-allocation','actor.energy-tight','actor.energy-adjusted','actor.regulatory-review',
+   'press.cyber-incident','press.service-leak','press.supplier-booking','press.grid-payment-delay',
+   'press.factory-expansion','rival.equipment-sale','rival.power-release',
+  ];
+  expect(entries.map(([id])=>id).sort()).toEqual(expected.sort());
   expect(new Set(entries.map(([,m])=>m.en)).size).toBe(entries.length);
   clearMissingGameText();
   for(const [id,m] of entries){
