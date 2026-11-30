@@ -14,7 +14,7 @@ import {validateGameState} from '../domain/invariants';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {createCampaignSave} from '../persistence/save';
-import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID,EARLY_RIVAL_CAPITAL} from '../systems/rivalEconomy';
+import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID,EARLY_RIVAL_CAPITAL,RIVAL_FIRM_POWER_COST_CENTS} from '../systems/rivalEconomy';
 import type {GameState} from '../domain/types';
 const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
 const cash=(s:GameState,id:string)=>org(s,id).cashCents;
@@ -249,6 +249,74 @@ describe('F8C seeded competitive postures',()=>{
   expect(next.rivalEconomy!.history[0]!.equipmentCostCents).toBe(0);
   expect(actualRivalPowerBid(next,12)).toBe(0);
   expect(kestrelPolicy(next,actor(next)).commercial).toBe('protect-margin');
+  expect(validateRivalEconomy(next)).toEqual([]);
+ });
+});
+
+
+describe('F8C paid firm-power rights',()=>{
+ const start=()=>{
+  let seed=1;while(rivalPosture({seed,rivalStrategyVersion:1})!=='scale')seed++;
+  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1});
+ };
+ it('funds the two complementary resources atomically and preserves the public power pool',()=>{
+  const s=start().state;actor(s).hiddenMetrics.currentWorkloadMW=24;
+  const next=boundary(s),row=next.rivalEconomy!.history[0]!;
+  expect(row.orderId).toBe('kestrel-equipment-q2');
+  expect(row.firmPowerCostCents).toBe(RIVAL_FIRM_POWER_COST_CENTS);
+  expect(cash(next,'solara-grid')-cash(s,'solara-grid')).toBe(row.energyPaidCents+RIVAL_FIRM_POWER_COST_CENTS);
+  expect(cash(next,'silicon-vein')-cash(s,'silicon-vein')).toBe(row.equipmentCostCents);
+  expect(total(next)-total(s)).toBe(row.receiptsCents-row.externalCostsPaidCents);
+  expect(next.regionalMarkets[0]!.immediateFirmPowerHeadroomMW).toBe(s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW-2);
+  expect(next.regionalMarkets[0]!.committedPowerMW).toBe(s.regionalMarkets[0]!.committedPowerMW+2);
+  expect(next.regionalMarkets[0]!.availablePowerMW).toBe(s.regionalMarkets[0]!.availablePowerMW);
+  expect(actor(next).hiddenMetrics.paidReservedPowerMW).toBe(2);
+  expect(actor(next).hiddenMetrics.effectiveCapacityMW).toBe(24);
+  expect(actualRivalPowerBid(next,12)).toBe(0);
+  expect(validateRivalEconomy(next)).toEqual([]);
+  const forged=structuredClone(next);forged.rivalEconomy!.history[0]!.firmPowerCostCents=0;
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+  const missing=structuredClone(next);actor(missing).hiddenMetrics.paidReservedPowerMW=0;
+  expect(validateRivalEconomy(missing)).not.toEqual([]);
+  const noPower=start().state;actor(noPower).hiddenMetrics.currentWorkloadMW=24;
+  noPower.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=1;
+  const blocked=boundary(noPower);expect(blocked.rivalEconomy!.history[0]!.orderId).toBeUndefined();
+  expect(blocked.rivalEconomy!.history[0]!.firmPowerCostCents).toBe(0);
+  expect(blocked.regionalMarkets).toEqual(noPower.regionalMarkets);
+ });
+ it('requires delivered equipment and does not consume headroom twice at commissioning',()=>{
+  const s=start().state;actor(s).hiddenMetrics.currentWorkloadMW=24;
+  const ordered=boundary(s),m=ordered.regionalMarkets[0]!;
+  const ready=structuredClone(ordered);
+  actor(ready).hiddenMetrics.expansionPipelineQuarters=1;
+  const delayed=advanceAutonomousActors(ready).state;
+  expect(actor(delayed).hiddenMetrics.effectiveCapacityMW).toBe(24);
+  expect(actor(delayed).hiddenMetrics.paidReservedPowerMW).toBe(2);
+  ready.equipmentOrders.find(o=>o.id==='kestrel-equipment-q2')!.status='delivered';
+  const commissioned=advanceAutonomousActors(ready).state;
+  expect(actor(commissioned).hiddenMetrics.effectiveCapacityMW).toBe(26);
+  expect(actor(commissioned).hiddenMetrics.paidReservedPowerMW).toBe(0);
+  expect(commissioned.regionalMarkets[0]!.committedPowerMW).toBe(m.committedPowerMW);
+  expect(commissioned.regionalMarkets[0]!.immediateFirmPowerHeadroomMW).toBe(m.immediateFirmPowerHeadroomMW);
+  expect(validateRivalEconomy(commissioned)).toEqual([]);
+  expect(actor(advanceAutonomousActors(commissioned).state).hiddenMetrics.effectiveCapacityMW).toBe(26);
+ });
+ it('uses a previously acquired auction right without paying twice',()=>{
+  // Isolated settlement fixture: the auction has already transferred payment.
+  const s=start().state;actor(s).hiddenMetrics.currentWorkloadMW=24;
+  s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=0;
+  actor(s).hiddenMetrics.auctionReservedPowerMW=2;
+  const quote=actualRivalPowerBid({...s,actors:s.actors.map(a=>a.organizationId===RIVAL_ID?{...a,hiddenMetrics:{...a.hiddenMetrics,auctionReservedPowerMW:0}}:a)},1);
+  expect(quote).toBeGreaterThan(0);
+  org(s,RIVAL_ID).cashCents=moneyFromCents(cash(s,RIVAL_ID)-quote);
+  org(s,'solara-grid').cashCents=moneyFromCents(cash(s,'solara-grid')+quote);
+  s.economicIntegration={activatedQuarter:1,shock:{startQuarter:1,endQuarter:2,preShockPriceCents:7200},auction:{openedQuarter:1,closedQuarter:1,releasedHeadroomMW:0,entryCapitalCents:0,winner:'kestrel',paidCents:quote,playerBidCents:0,rivalBidCents:quote}};
+  const next=boundary(s),row=next.rivalEconomy!.history[0]!;
+  expect(row.orderId).toBeDefined();
+  expect(row.auctionCostCents).toBe(quote);
+  expect(row.firmPowerCostCents).toBe(0);
+  expect(cash(next,'solara-grid')-cash(s,'solara-grid')).toBe(row.energyPaidCents);
+  expect(actor(next).hiddenMetrics.auctionReservedPowerMW).toBe(2);
   expect(validateRivalEconomy(next)).toEqual([]);
  });
 });
