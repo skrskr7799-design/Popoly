@@ -5,7 +5,8 @@ import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
 import {advanceQuarter} from '../engine/advanceQuarter';
-import {advanceAutonomousActors,getRivalRenewalBid} from '../systems/actors';
+import {advanceAutonomousActors,getRivalRenewalBid,allocateAsterionFlexibleDemand} from '../systems/actors';
+import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {kestrelPolicy} from '../systems/characters';
 import {advanceResourceEconomy} from '../systems/resourceEconomy';
 import {moneyFromCents} from '../domain/money';
@@ -212,6 +213,26 @@ describe('F8C seeded competitive postures',()=>{
   expect(validateRivalEconomy(forged)).not.toEqual([]);
   const wrong=structuredClone(next);wrong.rivalEconomy!.history[0]!.maintenanceCostCents=0;
   expect(validateRivalEconomy(wrong)).not.toEqual([]);
+ });
+ it('conserves flexible demand when providers saturate without inventing sales',()=>{
+  const s=start('scale'),customer=s.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+  const nw=s.operatingCompanies.find(c=>c.organizationId==='nodeworks')!;
+  const k=actor(s).hiddenMetrics;
+  const fixed=(customer.nodeworksContractMW??0)+(customer.kestrelContractMW??0);
+  const normal=allocateAsterionFlexibleDemand(s,fixed+1);
+  expect(normal.unservedMW).toBeCloseTo(0,8);
+  expect(normal.nodeworksMW+normal.kestrelMW+normal.otherMW).toBeCloseTo(1,8);
+  const high=allocateAsterionFlexibleDemand(s,fixed+100);
+  const nwRoom=Math.max(0,calculateEffectiveCapacityMW(nw)-(customer.nodeworksContractMW??0)-nw.contracts.filter(c=>c.flexibility==='contracted'&&c.customerId!=='asterion-ai').reduce((n,c)=>n+c.workloadMW,0));
+  const kRoom=Math.max(0,(k.effectiveCapacityMW??0)-Math.max(0,(k.currentWorkloadMW??0)-(customer.kestrelFlexibleMW??0)));
+  expect(high.nodeworksMW).toBeCloseTo(nwRoom,8);
+  expect(high.kestrelMW).toBeCloseTo(kRoom,8);
+  expect(high.otherMW).toBeCloseTo(customer.otherProviderCapacityMW??0,8);
+  expect(high.unservedMW).toBeGreaterThan(0);
+  expect(high.nodeworksMW+high.kestrelMW+high.otherMW+high.unservedMW).toBeCloseTo(100,8);
+  const advanced=advanceAutonomousActors(s).state.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
+  expect(advanced.unservedFlexibleMW).toBeGreaterThanOrEqual(0);
+  expect((advanced.nodeworksFlexibleMW??0)+(advanced.kestrelFlexibleMW??0)+(advanced.otherFlexibleMW??0)+advanced.unservedFlexibleMW!).toBeCloseTo(advanced.flexibleDemandMW!,8);
  });
  it('conserves cash when stressed and only bids with genuine need and reserve',()=>{
   const s=start('scale');actor(s).hiddenMetrics.currentWorkloadMW=24;
