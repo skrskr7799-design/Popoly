@@ -23,6 +23,13 @@ export const velaControl=(s:GameState)=>!!company(s)&&(stake(s,s.holding.organiz
 /** Reveal a previously external operating business, with disclosed opening
  * balances and existing grid allocation drawn from the background market.
  * This does not grant Meridian assets, cash, or additional regional power. */
+/** The Q5 entry is earned by Q1–Q3 settled evidence; Q6 remains the ordinary opening. */
+export function acquisitionEntryQuarter(s:GameState){
+ const i=s.campaignIdentity;
+ if(s.progressionVersion!==1||i?.startedQuarter!==1)return 6;
+ const rows=i.quarters.filter(r=>r.quarter<=3);
+ return rows.length===3&&(rows.some(r=>r.effectiveMW>=i.baseline.effectiveMW+1)||rows.every(r=>r.status==='operating'&&r.operatingContributionCents>0&&r.serviceCreditCents===0&&r.arrearsCents===0&&r.payablesCents===0&&r.covenantBreaches===0))?5:6;
+}
 export function introduceAcquisitionMarket(s:GameState):GameState{
   if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<6)return s;
   const next=structuredClone(s);
