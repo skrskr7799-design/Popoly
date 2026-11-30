@@ -2,11 +2,11 @@
 
 **Status:** Principles approved; concrete architecture follows the code audit and game-design specification.
 
-## 1. Current prototype
+## 1. Current application
 
 The repository currently uses Vite, React 19, TypeScript, Zustand, Tailwind CSS v4, Framer Motion, and lucide-react.
 
-This describes the current frontend prototype, not a final commitment to every future technical choice.
+The maintained application is Tech Dominion, mounted by src/main.tsx through CampaignApp. The original share-market prototype is retired; the simulation, campaign and persistence layers are separate.
 
 ## 2. Architectural goals
 

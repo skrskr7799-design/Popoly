@@ -7,6 +7,8 @@
 **Target branch:** `main`
 **Draft PR:** [#1 — Migrate Popoly Tech Dominion foundation](https://github.com/skrskr7799-design/Popoly/pull/1)
 
+> **Later cleanup:** the owner approved deleting the duplicate legacy application and its archived copy from the live tree. The original commit and pre-cleanup snapshot remain in Git. See [LEGACY_CLEANUP.md](LEGACY_CLEANUP.md). The historical checklist below is not a current instruction to preserve those copies.
+
 ## 1. Repository snapshot
 
 - Target `main` HEAD: `3c8c1183490562111f820dafd602eca18826df11`.
