@@ -337,3 +337,40 @@ test('F8E fresh progression opt-in discloses pending paths and persists independ
  await page.getByRole('button',{name:'Change language'}).click();
  await expect(entry).toContainText('Устойчивые кварталы');
 });
+
+
+test('F8F shareholder mandate ballot and settled history survive locale and save reload',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8f-browser-mandate.json');
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('jump-empire-ownership').click();
+ const panel=page.getByTestId('corporate-mandates');
+ await expect(panel).toBeVisible();
+ await expect(panel.getByTestId('mandate-2')).toContainText('Mandate fulfilled');
+ await panel.getByRole('button',{name:'Stability mandate',exact:true}).click();
+ await expect(panel).toContainText('Close both quarters with positive operating contribution');
+ await panel.getByTestId('confirm-mandate').click();
+ await expect(panel.getByTestId('mandate-4')).toContainText('Mandate active');
+ await expect(panel.getByTestId('confirm-mandate')).toHaveCount(0);
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(panel.getByTestId('mandate-4')).toContainText('Мандат действует');
+ await page.setViewportSize({width:390,height:844});
+ expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Export',exact:true}).click();
+ const download=await pending;
+ const save=JSON.parse(readFileSync(await download.path(),'utf8'));
+ expect(save.state.mandateHistory.map(r=>r.mandate)).toEqual(['distribution','stability']);
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('jump-empire-ownership').click();
+ await expect(panel.getByTestId('mandate-4')).toContainText('Mandate active');
+});
