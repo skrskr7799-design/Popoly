@@ -495,8 +495,8 @@ describe('F8C competitive posture comparison',()=>{
    expect(group).toHaveLength(6);selected.push(...group);
   }
   const rows=[],problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}>=[];
-  for(const seed of selected)for(const mode of ['control','posture'] as const){
-   const session=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,...(mode==='posture'?{rivalStrategyVersion:1 as const}:{})});
+  for(const seed of selected)for(const mode of ['control','posture','paid-power'] as const){
+   const session=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,...(mode!=='control'?{rivalStrategyVersion:1 as const}:{}),...(mode==='paid-power'?{rivalPowerVersion:1 as const}:{})});
    const trace=[];
    const posture:RivalPosture=rivalPosture({seed,rivalStrategyVersion:1})!;
    for(let i=0;i<24;i++){
@@ -523,10 +523,10 @@ describe('F8C competitive posture comparison',()=>{
     const served=allocated.reduce((n,mw)=>n+mw,0);
     // Controls have no explicit shortage field; reconstruct their unmet demand.
     // Revised allocation independently records the residual from its dispatch loop.
-    const unserved=mode==='posture'?customer.unservedFlexibleMW:Math.max(0,demand-served);
+    const unserved=mode!=='control'?customer.unservedFlexibleMW:Math.max(0,demand-served);
     if(unserved===undefined||!Number.isFinite(unserved)||unserved<0||allocated.some(mw=>!Number.isFinite(mw)||mw<0)||Math.abs(served+unserved-demand)>1e-6||allocated[2]!>(customer.otherProviderCapacityMW??0)+1e-6||allocated[1]!>(rival.hiddenMetrics.effectiveCapacityMW??0)+1e-6)problems.push({seed,mode,quarter:s.quarter,codes:['audit.flexible_demand']});
     const settlement=s.rivalEconomy!.history.at(-1)!;
-    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:s.rivalEconomy!.arrearsCents,settlement,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,reliability:rival.hiddenMetrics.reliability,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),nodeworksFlexibleMW:customer.nodeworksFlexibleMW,kestrelFlexibleMW:customer.kestrelFlexibleMW,otherFlexibleMW:customer.otherFlexibleMW,flexibleDemandMW:demand,unservedFlexibleMW:unserved,auction:s.economicIntegration?.auction??null});
+    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:s.rivalEconomy!.arrearsCents,settlement,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,reliability:rival.hiddenMetrics.reliability,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),nodeworksFlexibleMW:customer.nodeworksFlexibleMW,kestrelFlexibleMW:customer.kestrelFlexibleMW,otherFlexibleMW:customer.otherFlexibleMW,flexibleDemandMW:demand,unservedFlexibleMW:unserved,paidReservedPowerMW:rival.hiddenMetrics.paidReservedPowerMW??0,auctionReservedPowerMW:rival.hiddenMetrics.auctionReservedPowerMW??0,auction:s.economicIntegration?.auction??null});
    }
    rows.push({seed,mode,posture,settled:trace.length,trace});
   }
@@ -535,9 +535,11 @@ describe('F8C competitive posture comparison',()=>{
   writeFileSync('audit-results/f8c-rival-strategy.json',JSON.stringify(report));
   console.log('F8C_RIVAL_STRATEGY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
   expect(problems).toEqual([]);
-  expect(rows).toHaveLength(36);
+  expect(rows).toHaveLength(54);
   expect(rows.every(r=>r.settled===24)).toBe(true);
   expect(rows.some(r=>r.mode==='posture'&&r.posture==='technology'&&r.trace.some(t=>(t.settlement.maintenanceCostCents??0)>0))).toBe(true);
-  expect(rows.filter(r=>r.mode==='posture'&&r.posture!=='technology').every(r=>r.trace.every(t=>t.settlement.maintenanceCostCents===0))).toBe(true);
+  expect(rows.filter(r=>r.mode!=='control'&&r.posture!=='technology').every(r=>r.trace.every(t=>t.settlement.maintenanceCostCents===0))).toBe(true);
+  expect(rows.some(r=>r.mode==='paid-power'&&r.trace.some(t=>(t.settlement.firmPowerCostCents??0)>0))).toBe(true);
+  expect(rows.filter(r=>r.mode==='paid-power').every(r=>r.trace.every(t=>t.settlement.firmPowerCostCents!==undefined))).toBe(true);
  },180_000);
 });
