@@ -3,7 +3,7 @@ import {SceneArt} from '../art/SceneArt';
 import './world/world-desk.css';
 import {NegotiationScene} from './characters/NegotiationScene';
 import {dilemmaArt} from './characters/characterArt';
-import { EXCLUSIVE_PACKAGES, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
+import { exclusiveTerms, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
 import { getInitiativeDefinition } from '../scenario/initiatives';
 import { QUANTA_TERMS, quantaFollowOn, quantaPurchaseCost } from '../systems/quantaForge';
 import { gameText } from '../../i18n/game';
@@ -35,7 +35,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     </div>}
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
-    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(EXCLUSIVE_PACKAGES[offer.packageId].priorityMW)} · {gameText('New term')}: {formatTerm(EXCLUSIVE_PACKAGES[offer.packageId].term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
+    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(exclusiveTerms(state,offer.packageId).priorityMW)} · {gameText('New term')}: {formatTerm(exclusiveTerms(state,offer.packageId).term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
     <div className="pop-dilemma-choices">
       {event.choices.map((choice) => {
         const response = { eventId: event.id, choiceId: choice.id };
@@ -102,7 +102,7 @@ export function ExclusiveAgreementPanel({ state }: { state: GameState }) {
   const agreement = state.exclusiveAgreement;
   const offer = state.exclusiveOffer;
   if (!agreement && !offer) return null;
-  const terms = EXCLUSIVE_PACKAGES[(agreement ?? offer)!.packageId];
+  const terms = exclusiveTerms(state,(agreement ?? offer)!.packageId);
   return <section className="pop-panel pop-dilemma" data-testid="exclusive-commercial-status" id="exclusive-commercial-status">
     <NegotiationScene art="negotiations" kicker="ASTERION AI" title={gameText(agreement ? 'Active preferential agreement' : 'Pending binding counteroffer')}/>
     <div className="pop-contract-metrics">
