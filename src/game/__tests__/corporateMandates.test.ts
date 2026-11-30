@@ -1,0 +1,64 @@
+/// <reference types="node" />
+import {mkdirSync,writeFileSync} from 'node:fs';
+import 'fake-indexeddb/auto';
+import {describe,it,expect} from 'vitest';
+import {exportCampaignChronicle} from '../campaign/identity';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
+import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
+import {validateGameState} from '../domain/invariants';
+import {mandateBallot,mandateStatus,validateMandates,proposeMandate} from '../systems/corporateMandates';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
+import {isGameStateShape} from '../persistence/decode';
+const start=(repository?:IndexedDbCampaignSaveRepository)=>CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,assemblyVersion:1,repository,campaignId:'mandates'});
+function close(s:CampaignSession){const r=s.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));expect(validateGameState(r.state)).toEqual([]);}
+describe('F8F corporate mandates',()=>{
+ it('records actual owner votes separately from paid ordinary resolutions and restores evidence',async()=>{
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'f8f-mandates'}),s=start(repo);
+  expect(s.executeMandate(1,'distribution').ok).toBe(false);close(s);
+  const before=s.state,votes=mandateBallot(before,'distribution');
+  const adopted=s.executeMandate(2,'distribution');
+  if(!adopted.ok)throw Error(JSON.stringify(adopted.issues));
+  expect(adopted.record.votes).toEqual(votes);
+  expect(adopted.record.votes.reduce((n,v)=>n+v.votes,0)).toBe(before.operatingCompanies[0]!.issuedShares);
+  expect(adopted.record.votes.find(v=>v.ownerId==='founders-employees')?.support).toBe(false);
+  expect(adopted.record.votes.find(v=>v.ownerId==='regional-infrastructure-fund')?.support).toBe(true);
+  expect(adopted.state.organizations).toEqual(before.organizations);
+  expect(adopted.state.ownership).toEqual(before.ownership);
+  expect(s.executeMandate(2,'growth').ok).toBe(false);
+  expect(s.executeCorporate(2,'distribute-dividend').ok).toBe(true);
+  expect(mandateStatus(s.state,adopted.record)).toBe('active');
+  close(s);close(s);
+  expect(mandateStatus(s.state,adopted.record)).toBe('fulfilled');
+  const fixture=await createCampaignSave(s.state,{campaignId:'f8f-browser-mandate',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  if(!fixture.ok)throw Error(fixture.error.message);
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8f-browser-mandate.json',serializeCampaignSave(fixture.value));
+  expect(s.executeMandate(4,'growth').ok).toBe(true);
+  expect((await s.save()).ok).toBe(true);
+  const loaded=await CampaignSession.restore('mandates',repo);
+  if(!loaded.ok)throw Error(loaded.error.message);
+  expect(loaded.value.session.state).toEqual(s.state);
+  const chronicle=JSON.parse(exportCampaignChronicle(s.state.campaignIdentity!,s.state));
+  expect(chronicle.shareholderMandates.map((r:{status:string})=>r.status)).toEqual(['fulfilled','active']);
+  const malformed=structuredClone(s.state);malformed.mandateHistory![0]!.votes[0]!.votes++;
+  expect(validateMandates(malformed)).not.toEqual([]);
+  const malformedShape=structuredClone(s.state);malformedShape.mandateHistory![0]!.quarter=3;
+  expect(isGameStateShape(malformedShape)).toBe(false);
+  expect(loaded.value.session.beginQuarter({}).ok).toBe(true);
+  expect(loaded.value.session.executeMandate(4,'stability').ok).toBe(false);
+ });
+ it('assesses actual funded growth and missed distributions without inventing outcomes',()=>{
+  const s=start();close(s);
+  const r=s.executeMandate(2,'growth');if(!r.ok)throw Error(JSON.stringify(r.issues));
+  const result=s.advance({launchInitiatives:['secure-equipment-allocation']});if(!result.ok)throw Error(JSON.stringify(result.issues));
+  expect(mandateStatus(s.state,r.record)).toBe('active');close(s);
+  expect(mandateStatus(s.state,r.record)).toBe('fulfilled');
+  const no=start();close(no);const missed=no.executeMandate(2,'distribution');if(!missed.ok)throw Error(JSON.stringify(missed.issues));
+  close(no);close(no);expect(mandateStatus(no.state,missed.record)).toBe('missed');
+  const stability=no.executeMandate(4,'stability');if(!stability.ok)throw Error(JSON.stringify(stability.issues));
+  close(no);close(no);
+  const rows=no.state.campaignIdentity!.quarters.filter(q=>q.quarter===4||q.quarter===5);
+  expect(mandateStatus(no.state,stability.record)).toBe(rows.every(q=>q.status==='operating'&&q.operatingContributionCents>0&&!q.arrearsCents&&!q.payablesCents&&!q.covenantBreaches)?'fulfilled':'missed');
+  const unflagged=structuredClone(no.state);delete unflagged.assemblyVersion;delete unflagged.mandateHistory;
+  expect(proposeMandate(unflagged,6,'growth').ok).toBe(false);
+ });
+});

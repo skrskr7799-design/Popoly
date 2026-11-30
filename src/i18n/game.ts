@@ -7,6 +7,21 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Distribution mandate": "Дивидендный мандат",
+  "Stability mandate": "Мандат устойчивости",
+  "Fund a capacity, equipment or firm-power initiative within two quarters.": "Профинансируйте проект мощности, оборудования или гарантированного энергоснабжения за два квартала.",
+  "Execute an ordinary NodeWorks dividend within two quarters.": "Выплатите плановые дивиденды NodeWorks за два квартала.",
+  "Close both quarters with positive operating contribution and no arrears, payables or breached covenants.": "Завершите оба квартала с положительным операционным вкладом, без просрочки, неоплаченных счетов и нарушенных ковенантов.",
+  "Mandate active": "Мандат действует",
+  "Mandate fulfilled": "Мандат выполнен",
+  "Mandate missed": "Мандат не выполнен",
+  "Shareholder mandates": "Мандаты акционеров",
+  "One optional strategic mandate per assembly. Ordinary transactions remain separate.": "Один необязательный стратегический мандат на собрание. Обычные сделки проводятся отдельно.",
+  "Adopt mandate": "Принять мандат",
+  "A mandate requires an operating company, voting control and a current assembly.": "Для мандата нужны действующая компания, контроль голосов и текущее собрание.",
+  "A mandate has already been adopted at this assembly.": "На этом собрании уже принят мандат.",
+  "The shareholder mandate was not approved.": "Мандат не получил одобрения акционеров.",
+  "Shareholder mandate history is invalid.": "История мандатов акционеров недействительна.",
   "Shareholder assembly": "Собрание акционеров",
   "Shareholder resolutions require the next even-quarter assembly.": "Решение акционеров возможно на ближайшем собрании в чётном квартале.",
   "Shareholder assemblies require revised decision rules.": "Собрания акционеров требуют обновлённых правил решений.",

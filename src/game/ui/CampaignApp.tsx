@@ -572,6 +572,7 @@ export default function CampaignApp() {
         onExecuteGroup={(quarter,companyId,action) => applyResult(session.executeGroup(quarter,companyId,action))}
         onExecuteAcquisition={(quarter, action) => applyResult(session.executeAcquisition(quarter, action))}
         onExecuteExecutive={(quarter, action) => applyResult(session.executeExecutive(quarter, action))}
+        onMandate={(q,m)=>applyResult(session.executeMandate(q,m))}
         onExecuteCorporate={(quarter, action) => applyResult(session.executeCorporate(quarter, action))}
         onFileAdministration={fileNodeWorksAdministration}
         onReorganizeAdministration={completeNodeWorksReorganization}
