@@ -41,7 +41,7 @@ function plan(state:GameState,policy:Policy):QuarterCommands{
   }
  }
  const cap=own(state).capacity;
- const initiatives=policy==='growth'&&state.quarter<=8?['negotiate-firm-power','capacity-expansion-phase-i','secure-equipment-allocation']:policy==='resilience'&&state.quarter<=12&&cap.reliability<.995?['resilience-security-program']:policy==='cash'?[]:[];
+ const initiatives=policy==='growth'&&state.quarter<=8?['negotiate-firm-power','capacity-expansion-phase-i','secure-equipment-allocation']:policy==='resilience'&&state.quarter<=12&&cap.reliability<.995?['resilience-security-program']:[];
  for(const id of initiatives){
   if(id==='negotiate-firm-power'&&(state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW??0)<2)continue;
   if(id==='capacity-expansion-phase-i'&&cap.installedITMW>=30)continue;
@@ -70,8 +70,8 @@ function choices(state:GameState,event:Dilemma,policy:Policy):string[]{
  if(event.family==='equipment-window')return policy==='growth'?['reserve','decline']:['decline'];
  return [event.defaultChoice];
 }
-interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number}
-interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number;cashWitness?:Observation;deliveryWitness?:Observation}
+interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number; followUpQuarters:number; fourQuarterCashCents:number; equipmentMW:number; fixedWorkloadMW:number}
+interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number; longCashWins:number; equipmentWins:number;cashWitness?:Observation;deliveryWitness?:Observation;longCashWitness?:Observation;equipmentWitness?:Observation}
 const observations:Record<string,Witness>={};
 const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=[];
 let branchCount=0;
@@ -79,7 +79,7 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma){
  const candidates:Observation[]=[];
  for(const choice of event.choices){
   const key=event.family+':'+choice.id;
-  const counter=observations[key]??(observations[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0});
+  const counter=observations[key]??(observations[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0,longCashWins:0,equipmentWins:0});
   counter.seen++;
   const commands={dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
   if(validateCommands(state,commands).length)continue;
@@ -87,7 +87,16 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma){
   branchCount++;
   if(!result.ok){failures.push({seed:state.seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});continue;}
   counter.feasible++;
-  candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state)});
+  let follow=result.state,followUpQuarters=0;
+  // Same public-data policy for the next three quarters; delayed investment
+  // effects are not assessed solely from the initial quarter's cash expense.
+  for(let i=0;i<3;i++){
+   if(own(follow).status==='liquidated')break;
+   const next=advanceQuarter(follow,plan(follow,policy));
+   if(!next.ok)break;
+   follow=next.state;followUpQuarters++;
+  }
+  candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
  }
  for(const row of candidates){
   const item=observations[event.family+':'+row.choice]!;
@@ -95,6 +104,10 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma){
   if(!rivals.length)continue;
   if(rivals.every(c=>row.cashScore>c.cashScore)){item.cashWins++;item.cashWitness??=row;}
   if(rivals.every(c=>row.deliveryMW>c.deliveryMW+1e-7)){item.deliveryWins++;item.deliveryWitness??=row;}
+  if(row.followUpQuarters===3&&rivals.every(c=>c.followUpQuarters===3)){
+   if(rivals.every(c=>row.fourQuarterCashCents>c.fourQuarterCashCents)){item.longCashWins++;item.longCashWitness??=row;}
+   if(rivals.every(c=>row.equipmentMW>c.equipmentMW+1e-7)){item.equipmentWins++;item.equipmentWitness??=row;}
+  }
   if(!rivals.some(c=>c.cashScore>=row.cashScore&&c.deliveryMW>=row.deliveryMW-1e-7&&c.creditsCents<=row.creditsCents&&c.leadership<=row.leadership&&
    (c.cashScore>row.cashScore||c.deliveryMW>row.deliveryMW+1e-7||c.creditsCents<row.creditsCents||c.leadership<row.leadership)))item.pareto++;
  }
@@ -143,7 +156,7 @@ describe('F8B campaign balance audit',()=>{
   const report={seeds,policies,horizon,rows,settledQuarters:rows.reduce((n,r)=>n+r.settled,0),branchCount,observations,failures};
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-balance.json',JSON.stringify(report,null,2));
-  console.log('F8B_BALANCE_SUMMARY',JSON.stringify(report));
+  console.log('F8B_BALANCE_SUMMARY',JSON.stringify({settledQuarters:report.settledQuarters,branchCount,failures,choices:Object.keys(observations).length}));
   expect(failures).toEqual([]);
   expect(rows.reduce((n,r)=>n+r.settled,0)).toBeGreaterThanOrEqual(36*8);
   expect(branchCount).toBeGreaterThan(0);
