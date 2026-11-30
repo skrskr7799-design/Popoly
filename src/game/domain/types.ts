@@ -318,6 +318,8 @@ export interface GameState {
   rivalPowerVersion?: 1;
   /** Arrears-driven operating workout and disciplined recovery. */
   rivalCrisisVersion?: 1;
+  /** Autonomous expansion credit serviced by the shared debt engine. */
+  rivalCreditVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
