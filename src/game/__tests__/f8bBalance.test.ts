@@ -282,8 +282,9 @@ function disciplinedPlan(state:GameState):QuarterCommands{
  const estimate=equipmentInvestmentEstimate(state,6,120_000_000);
  const gap=estimate?.remainingEquipmentGapMW??0;
  if(event?.family==='quanta-offer'||event?.family==='equipment-window'){
-  const selected=event.family==='equipment-window'?(gap>0&&estimate?.incrementalContributionCents&&estimate.incrementalContributionCents>0?'reserve':'decline'):
-   gap<=0?'decline':gap<=2?'pilot':'full';
+  const worthwhile=gap>0&&(estimate?.incrementalContributionCents??0)>0;
+  const selected=event.family==='equipment-window'?(worthwhile?'reserve':'decline'):
+   !worthwhile?'decline':gap<=2?'pilot':'full';
   for(const choiceId of [selected,'decline']){
    const next={...commands,dilemmaResponse:{eventId:event.id,choiceId}};
    if(event.choices.some(c=>c.id===choiceId)&&!validateCommands(state,next).length){commands=next;break;}
@@ -300,7 +301,7 @@ function disciplinedPlan(state:GameState):QuarterCommands{
 describe('F8B long-horizon investment audit',()=>{
  it('compares matched 40-quarter growth trajectories with and without investment discipline',()=>{
   const rows=[];
-  const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]} >=[];
+  const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
   for(const seed of seeds)for(const mode of ['growth','disciplined'] as const){
    const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,ambition:'scale'});
    const initial=financeSnapshot(session.state);
