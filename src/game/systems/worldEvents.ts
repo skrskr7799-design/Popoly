@@ -1,3 +1,4 @@
+import {shipmentInterrupted} from './scenarioVariation';
 import type { EquipmentOrderState, GameState, ValidationIssue } from '../domain/types';
 
 export const EXPEDITE_COST_CENTS = 30_000_000;
@@ -16,7 +17,7 @@ export function announceWorldEvents(state: GameState): GameState {
         order.deliveryQuarter !== state.quarter || !matchingProject(state, order)) return order;
     let hash = state.seed >>> 0;
     for (const char of order.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-    if (hash % 3 !== 0) return order;
+    if (!shipmentInterrupted(state,order.id,hash)) return order;
     return { ...order, disruption: { announcedQuarter: state.quarter, response: 'pending', arrivalQuarter: state.quarter } };
   }) };
 }
