@@ -10,3 +10,6 @@ FAST #2278 confirmed that isolating prototype translations reduced aggregate gzi
 
 ## Acceptance
 Full CI (all engine and balance tests, Chromium and WebKit, Docker smoke, locked dependency audit, original payload and localization gates). Confirm no remaining imports from removed modules via complete TypeScript build. Only prototype-specific adapter test retired; all modern tests retained. Historical documentation amended, active implementation and saves retained. No main merge without owner approval; F8F.2 only after green.
+
+## Verified full acceptance
+Exact cleanup head 263b8a88686549af787258195b8102bcde37d2cb passed [FULL #2280](https://github.com/skrskr7799-design/Popoly/actions/runs/46476237286). All six jobs succeeded: 545 unit tests passed, one skipped; 51 Chromium and 12 WebKit tests passed; balance shards, Docker smoke and dependency audit passed. Entry gzip 260275, aggregate 320687/330000 (9313 bytes headroom), zero missing literal translations. Cleanup accepted; modern campaign and old campaign-save compatibility retained. Main unchanged.
