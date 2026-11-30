@@ -74,8 +74,8 @@ function choices(state:GameState,event:Dilemma,policy:Policy):string[]{
  if(event.family==='equipment-window')return policy==='growth'?['reserve','decline']:['decline'];
  return [event.defaultChoice];
 }
-interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number; followUpQuarters:number; fourQuarterCashCents:number; equipmentMW:number; fixedWorkloadMW:number}
-interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number; longCashWins:number; equipmentWins:number;cashWitness?:Observation;deliveryWitness?:Observation;longCashWitness?:Observation;equipmentWitness?:Observation}
+interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number; followUpQuarters:number; fourQuarterCashCents:number; equipmentMW:number; fixedWorkloadMW:number; extended?:{quarters:number; cashCents:number; recordedBookNetAssetsCents:number; effectiveMW:number}}
+interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number; longCashWins:number; equipmentWins:number;cashWitness?:Observation;deliveryWitness?:Observation;longCashWitness?:Observation;equipmentWitness?:Observation; eightQuarterCashWins?:number; eightQuarterAssetWins?:number; eightQuarterCapacityWins?:number; eightQuarterWitness?:Observation}
 const observations:Record<string,Witness>={};
 const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=[];
 let branchCount=0;
@@ -107,7 +107,19 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=fals
    if(!next.ok){if(strictFollowUp)failures.push({seed:state.seed,policy,quarter:follow.quarter,codes:next.issues.map(x=>x.code)});break;}
    follow=next.state;followUpQuarters++;
   }
-  candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
+  let extended:Observation['extended'];
+  if(strictFollowUp&&(event.family==='quanta-offer'||event.family==='quanta-recovery'||event.family==='equipment-window')&&followUpQuarters===3){
+   let later=follow,quarters=4;
+   for(let i=0;i<4;i++){
+    if(own(later).status==='liquidated')break;
+    const next=advanceQuarter(later,disciplinedPlan(later));
+    if(!next.ok){failures.push({seed:state.seed,policy,quarter:later.quarter,codes:next.issues.map(x=>x.code)});break;}
+    later=next.state;quarters++;
+   }
+   const value=financeSnapshot(later);
+   extended={quarters,cashCents:cash(later),recordedBookNetAssetsCents:value.recordedBookNetAssetsCents,effectiveMW:value.effectiveMW};
+  }
+  candidates.push({extended,seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
  }
  for(const row of candidates){
   const item=stats[event.family+':'+row.choice]!;
@@ -118,6 +130,12 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=fals
   if(row.followUpQuarters===3&&rivals.every(c=>c.followUpQuarters===3)){
    if(rivals.every(c=>row.fourQuarterCashCents>c.fourQuarterCashCents)){item.longCashWins++;item.longCashWitness??=row;}
    if(rivals.every(c=>row.equipmentMW>c.equipmentMW+1e-7)){item.equipmentWins++;item.equipmentWitness??=row;}
+  }
+  if(row.extended?.quarters===8&&rivals.every(c=>c.extended?.quarters===8)){
+   const x=row.extended;
+   if(rivals.every(c=>x.cashCents>c.extended!.cashCents)){item.eightQuarterCashWins=(item.eightQuarterCashWins??0)+1;item.eightQuarterWitness??=row;}
+   if(rivals.every(c=>x.recordedBookNetAssetsCents>c.extended!.recordedBookNetAssetsCents)){item.eightQuarterAssetWins=(item.eightQuarterAssetWins??0)+1;item.eightQuarterWitness??=row;}
+   if(rivals.every(c=>x.effectiveMW>c.extended!.effectiveMW+1e-7)){item.eightQuarterCapacityWins=(item.eightQuarterCapacityWins??0)+1;item.eightQuarterWitness??=row;}
   }
   if(!rivals.some(c=>c.cashScore>=row.cashScore&&c.deliveryMW>=row.deliveryMW-1e-7&&c.creditsCents<=row.creditsCents&&c.leadership<=row.leadership&&
    (c.cashScore>row.cashScore||c.deliveryMW>row.deliveryMW+1e-7||c.creditsCents<row.creditsCents||c.leadership<row.leadership)))item.pareto++;
@@ -306,7 +324,7 @@ async function investmentMatrix(seedSet:readonly number[],expanded=false){
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
   for(const seed of seedSet)for(const mode of investmentModes){
-   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(expanded?{decisionBalanceVersion:1 as const}:{}),...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
    const initial=financeSnapshot(session.state);
    const trace=[];
    const sampledFamilies=new Set<string>();
@@ -344,7 +362,12 @@ async function investmentMatrix(seedSet:readonly number[],expanded=false){
     // Keep the sample bounded; choice comparisons remain four-quarter estimates.
     if(expanded&&mode==='grid-disciplined'){
      const event=getDilemma(opening);
-     if(event&&!sampledFamilies.has(event.family)){sampledFamilies.add(event.family);auditChoices(opening,'growth',event,true,true);}
+     if(event){
+      const tech=event.family==='quanta-offer'||event.family==='equipment-window';
+      const useful=tech&&(equipmentInvestmentEstimate(opening,6,85_000_000)?.incrementalContributionCents??0)>0;
+      const key=event.family+(event.family==='exclusive-counter'?':'+(opening.exclusiveOffer?.packageId??'unknown'):tech?(useful?':useful':':constrained'):'');
+      if(!sampledFamilies.has(key)){sampledFamilies.add(key);auditChoices(opening,'growth',event,true,true);}
+     }
     }
     const commands=mode!=='growth'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
     const r=session.advance(commands);
@@ -407,7 +430,7 @@ it.skipIf(shardText===undefined)('expanded acceptance shard',async()=>{
   const key=t.event+':'+t.choice;
   eventCounts[key]=(eventCounts[key]??0)+1;
  }
- const evidence={...report,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
+ const evidence={...report,decisionBalanceVersion:1,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
   sampledChoices:tunedObservations,sampledBranches:tunedBranchCount,branchFailures:failures};
  mkdirSync('audit-results',{recursive:true});
  writeFileSync('audit-results/f8b-acceptance-'+shard+'.json',JSON.stringify(evidence));
