@@ -311,6 +311,8 @@ export interface GameState {
   outageBalanceVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
+  gridExpansionVersion?: 1;
+  gridExpansionProjects?: import('../systems/gridExpansion').GridExpansionProject[];
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
