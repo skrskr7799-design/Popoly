@@ -23,8 +23,15 @@ export const velaControl=(s:GameState)=>!!company(s)&&(stake(s,s.holding.organiz
 /** Reveal a previously external operating business, with disclosed opening
  * balances and existing grid allocation drawn from the background market.
  * This does not grant Meridian assets, cash, or additional regional power. */
+/** The Q5 entry is earned by Q1–Q3 settled evidence; Q6 remains the ordinary opening. */
+export function acquisitionEntryQuarter(s:GameState){
+ const i=s.campaignIdentity;
+ if(s.progressionVersion!==1||i?.startedQuarter!==1)return 6;
+ const rows=i.quarters.filter(r=>r.quarter<=3);
+ return rows.length===3&&(rows.some(r=>r.effectiveMW>=i.baseline.effectiveMW+1)||rows.every(r=>r.status==='operating'&&r.operatingContributionCents>0&&r.serviceCreditCents===0&&r.arrearsCents===0&&r.payablesCents===0&&r.covenantBreaches===0))?5:6;
+}
 export function introduceAcquisitionMarket(s:GameState):GameState{
-  if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<6)return s;
+  if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<acquisitionEntryQuarter(s))return s;
   const next=structuredClone(s);
   next.organizations.push(
     {id:VELA_ID,name:'Vela Edge Systems',kind:'operating_company',cashCents:moneyFromCents(VELA_ENTRY_CASH),debtCents:moneyFromCents(0),reputation:65},
@@ -71,7 +78,7 @@ export function acquisitionOptions(s:GameState){
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export function isAcquisitionMarket(v:unknown):v is AcquisitionMarket{
- return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=6&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
+ return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=5&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
 }
 export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSale | EquityTrade)[]{
  const sale=s.competitiveTender?.sale;
@@ -80,7 +87,7 @@ export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSa
 export function validateAcquisitionMarket(s:GameState):ValidationIssue[]{
  const m=s.acquisitionMarket,c=company(s),invalid=():ValidationIssue[]=>[{code:'acquisition.history_invalid',message:'Acquisition history or ownership is invalid.'}];
  if(!m)return c||[VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].some(id=>org(s,id))?invalid():[];
- if(!isAcquisitionMarket(m)||m.introducedQuarter>s.quarter||!c||c.issuedShares!==VELA_SHARES||![VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].every(id=>org(s,id)))return invalid();
+ if(!isAcquisitionMarket(m)||m.introducedQuarter<acquisitionEntryQuarter(s)||m.introducedQuarter>s.quarter||!c||c.issuedShares!==VELA_SHARES||![VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].every(id=>org(s,id)))return invalid();
  const holding=s.holding.organizationId, balances=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0],[BIDDER_ID,0],[ATLAS_ID,0]]);
  let last=m.introducedQuarter-1;
  for(const row of acquisitionTransfers(s)){

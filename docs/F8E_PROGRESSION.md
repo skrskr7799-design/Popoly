@@ -1,0 +1,12 @@
+# F8E.1 — Earned market entry
+
+Baseline PR #76 exact head 83f3fa0484edf0cc64fbe34a0e9df47d92646f55, [FULL CI #2267](https://github.com/skrskr7799-design/Popoly/actions/runs/46453948466): 6/6 jobs, 539 unit tests, 59 browser tests, 48 completed eight-year trajectories and 144 round-trips. F8D accepted. Full routing verified. Parent JS gzip headroom 272 bytes; original budget unchanged.
+
+## First milestone
+F8E opt-in progressionVersion 1 requires revised decision rules. API option only in this pass; no default activation or migration. For a fresh campaign tracked since Q1, three settled Q1–Q3 records can earn Vela acquisition-market entry at Q5 instead of Q6. Either at least one record with effective capacity at least 1 MW above baseline OR all three quarters operating with positive operating contribution, zero service credits, debt arrears, operating payables and covenant breaches. No requirement to select a particular ambition. No inferred historical progress from partial legacy chronicle. Q4 and later records cannot retroactively qualify. Q6 ordinary entry remains even when neither path is achieved. No loss of already available controls, no free player cash/assets/grid capacity, no change to acquisition consideration, ownership checks, tender or equity opening dates. The existing introduction transaction and command notification are reused. Early entry is validated against the historical rule; without flag or evidence Q5 state is invalid.
+
+## Tests
+Actual paired campaigns on fixed seeds, early market entry versus legacy timing, same player cash and regional market at entry, actual funded minority purchase, save/reload and deterministic continuation. Controlled projection fixtures check alternative growth path, failed readiness, Q6 fallback and exclusion of later evidence. Natural incidence and thresholds remain provisional pending matched F8E acceptance. No new tests added to the heavyweight matrix for this development pass.
+
+## Next
+F8E.2: staged disclosure in the existing command/market interfaces, precise prerequisites and dated entry moments; evaluate equity, public procurement and sovereign capital alternate paths against real scenario evidence without changing their deadlines prematurely. F8E.3: full acceptance, balanced trajectories and explicit opt-in UI. Retain all existing essential controls and legacy campaign behavior. F8F corporate power follows. No global redesign (F7 completed), no main merge. FAST CI pending.

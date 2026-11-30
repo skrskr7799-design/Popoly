@@ -8,7 +8,7 @@ import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbReposit
 import { createCampaignSave } from '../persistence/save';
 import { moneyFromCents } from '../domain/money';
 import { validateGameState } from '../domain/invariants';
-import { executeAcquisition, introduceAcquisitionMarket, velaControl, validateAcquisitionMarket, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_ENTRY_CASH, type AcquisitionAction } from '../systems/acquisitions';
+import { executeAcquisition, introduceAcquisitionMarket, acquisitionEntryQuarter, velaControl, validateAcquisitionMarket, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_ENTRY_CASH, type AcquisitionAction } from '../systems/acquisitions';
 import type { GameState } from '../domain/types';
 
 const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
@@ -132,5 +132,65 @@ describe('mergers and acquisitions',()=>{
    expect(restored.value.session.state).toEqual(session.state);
    expect(restored.value.session.quarterPulse).toEqual(session.quarterPulse);
    expect(velaControl(restored.value.session.state)).toBe(true);
+ });
+});
+
+
+describe('F8E earned acquisition entry',()=>{
+ const start=(seed:number,enabled:boolean)=>CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,...(enabled?{progressionVersion:1 as const}:{})});
+ const close=(session:CampaignSession)=>{const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));expect(validateGameState(r.state)).toEqual([]);};
+ it('earns real Q5 entry from settled operating evidence and preserves a matched Q6 legacy opening',async()=>{
+  let pair:{early:CampaignSession;control:CampaignSession}|undefined;
+  for(const seed of [2035,1,7,11,19,42,73,99,127,255,511,1024]){
+   const early=start(seed,true),control=start(seed,false);
+   for(let q=1;q<=4;q++){close(early);close(control);}
+   if(acquisitionEntryQuarter(early.state)===5){pair={early,control};break;}
+  }
+  if(!pair)throw Error('No real earned Q5 entry in the fixed seed set');
+  const {early,control}=pair,a=early.state,b=control.state;
+  expect(a.quarter).toBe(5);expect(a.acquisitionMarket?.introducedQuarter).toBe(5);
+  expect(b.acquisitionMarket).toBeUndefined();
+  expect(cash(a,'meridian-group')).toBe(cash(b,'meridian-group'));
+  expect(cash(a,'nodeworks')).toBe(cash(b,'nodeworks'));
+  expect(a.regionalMarkets).toEqual(b.regionalMarkets);
+  expect(cash(a,VELA_ID)).toBe(VELA_ENTRY_CASH);
+  expect(introduceAcquisitionMarket(a)).toEqual(a);
+  const forged=structuredClone(a);delete forged.progressionVersion;
+  expect(validateAcquisitionMarket(forged)).not.toEqual([]);
+  close(control);expect(control.state.acquisitionMarket?.introducedQuarter).toBe(6);
+  const transaction=early.executeAcquisition(5,'minority-block');
+  if(!transaction.ok)throw Error(JSON.stringify(transaction.issues));
+  expect(transaction.record.costCents).toBe(100_000_000);
+  expect(total(transaction.state)).toBe(total(a));
+  expect(validateGameState(transaction.state)).toEqual([]);
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'f8e-early-market'});
+  const save=await createCampaignSave(early.state,{campaignId:'f8e-entry',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  if(!save.ok)throw Error(save.error.message);
+  expect((await repo.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('f8e-entry',repo);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(early.state);
+  expect(acquisitionEntryQuarter(restored.value.session.state)).toBe(5);
+  close(restored.value.session);close(early);
+  expect(restored.value.session.state).toEqual(early.state);
+ });
+ it('offers alternative growth and operating paths, never uses later observations and retains fallback',()=>{
+  const session=start(2035,true);
+  for(let q=1;q<=3;q++)close(session);
+  // Projection-only controlled history: exercise the independent eligibility predicates.
+  const s=structuredClone(session.state),i=s.campaignIdentity!;
+  for(const r of i.quarters){r.effectiveMW=i.baseline.effectiveMW;r.operatingContributionCents=1;r.status='operating';r.serviceCreditCents=0;r.arrearsCents=0;r.payablesCents=0;r.covenantBreaches=0;}
+  expect(acquisitionEntryQuarter(s)).toBe(5);
+  i.quarters[0]!.serviceCreditCents=1;
+  expect(acquisitionEntryQuarter(s)).toBe(6);
+  i.quarters[1]!.effectiveMW=i.baseline.effectiveMW+1;
+  expect(acquisitionEntryQuarter(s)).toBe(5);
+  i.quarters[1]!.effectiveMW=i.baseline.effectiveMW;
+  i.quarters.push({...i.quarters[2]!,quarter:4,effectiveMW:i.baseline.effectiveMW+10});
+  expect(acquisitionEntryQuarter(s)).toBe(6);
+  expect(introduceAcquisitionMarket({...s,quarter:5}).acquisitionMarket).toBeUndefined();
+  expect(introduceAcquisitionMarket({...s,quarter:6}).acquisitionMarket?.introducedQuarter).toBe(6);
+  expect(CampaignSession.start({seed:42,progressionVersion:1}).state.progressionVersion).toBeUndefined();
+  expect(start(42,false).state.progressionVersion).toBeUndefined();
  });
 });
