@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {projectNews} from '../news/projectNews';
 import {editorialHeadlines} from '../news/editorial';
 import {formatGameMessage} from '../../i18n/gameMessages';
@@ -19,7 +21,7 @@ import {moneyFromCents} from '../domain/money';
 import {validateGameState} from '../domain/invariants';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
-import {createCampaignSave} from '../persistence/save';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
 import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID,EARLY_RIVAL_CAPITAL,RIVAL_FIRM_POWER_COST_CENTS} from '../systems/rivalEconomy';
 import type {GameState} from '../domain/types';
 const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
@@ -604,6 +606,11 @@ describe('F8C autonomous credit',()=>{
    expect(validateRivalEconomy(forgedTitle)).not.toEqual([]);
    const save=await createCampaignSave(s,{campaignId:'f8c-disposal',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
    if(!save.ok)throw Error(save.error.message);
+   // Browser acceptance imports the checksum-verified actual settlement.
+   mkdirSync('audit-results',{recursive:true});
+   writeFileSync('audit-results/f8c-browser-sale.json',serializeCampaignSave(save.value));
+   const old=await createCampaignSave(s,{campaignId:'f8c-legacy-rejected',simulationVersion:'0.36.0',createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+   expect(old.ok).toBe(false);
    const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-disposal'});
    expect((await repository.commit(save.value)).ok).toBe(true);
    const restored=await CampaignSession.restore('f8c-disposal',repository);
