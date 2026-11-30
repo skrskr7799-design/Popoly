@@ -73,11 +73,12 @@ function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: strin
   </div>;
 }
 
-function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition, boundedEvents: boolean, seed: number, autonomousRival:boolean,reputation:boolean) => void; onOpenArchive: () => void }) {
+function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambition, boundedEvents: boolean, seed: number, autonomousRival:boolean,reputation:boolean,progression:boolean) => void; onOpenArchive: () => void }) {
   const [ambition, setAmbition] = useState<Ambition>('scale');
   const [boundedEvents,setBoundedEvents]=useState(false);
   const [autonomousRival,setAutonomousRival]=useState(false);
   const [reputation,setReputation]=useState(false);
+  const [progression,setProgression]=useState(false);
   const [seedText,setSeedText]=useState('2035');
   const seed=Number(seedText),validSeed=/^\d{1,10}$/.test(seedText)&&Number.isSafeInteger(seed)&&seed>=0&&seed<=4294967295;
   return <main className="pop-opening"><button type="button" className="pop-opening-archive" style={{ position: "absolute", top: 20, right: 20 }} aria-label={gameText("Change language")} onClick={() => useI18n.getState().setLocale(useI18n.getState().locale === "ru" ? "en" : "ru")}>{useI18n.getState().locale === "ru" ? "EN" : "RU"}</button>
@@ -91,9 +92,12 @@ function OpeningScreen({ onStart, onOpenArchive }: { onStart: (ambition: Ambitio
     <AmbitionSelector value={ambition} onChange={setAmbition}/>
     <label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid="bounded-events-opt-in" checked={boundedEvents} onChange={e=>setBoundedEvents(e.target.checked)}/><span>{gameText('Experimental event rules (F8B)')}</span></label>
     {boundedEvents&&<label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span>{gameText('Campaign seed')}</span><input data-testid="campaign-seed" inputMode="numeric" value={seedText} onChange={e=>setSeedText(e.target.value)} aria-invalid={!validSeed}/></label>}
-    {boundedEvents&&<label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid="autonomous-rival-opt-in" checked={autonomousRival} onChange={e=>setAutonomousRival(e.target.checked)}/><span>{gameText('Experimental autonomous rival economy (F8C)')}</span></label>}
-    {boundedEvents&&<label className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid="reputation-opt-in" checked={reputation} onChange={e=>setReputation(e.target.checked)}/><span>{gameText('Experimental contextual reputation (F8D)')}</span></label>}
-    <button data-testid="start-campaign" disabled={boundedEvents&&!validSeed} className="pop-primary pop-start" onClick={() => onStart(ambition,boundedEvents,boundedEvents?seed:2035,boundedEvents&&autonomousRival,boundedEvents&&reputation)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
+    {boundedEvents&&([
+      ['autonomous-rival-opt-in','Experimental autonomous rival economy (F8C)',autonomousRival,setAutonomousRival],
+      ['reputation-opt-in','Experimental contextual reputation (F8D)',reputation,setReputation],
+      ['progression-opt-in','Experimental progression (F8E)',progression,setProgression],
+    ] as const).map(([id,label,checked,setChecked])=><label key={id} className="pop-muted" style={{display:'flex',alignItems:'center',gap:8,textAlign:'left'}}><input type="checkbox" data-testid={id} checked={checked} onChange={e=>setChecked(e.target.checked)}/><span>{gameText(label)}</span></label>)}
+    <button data-testid="start-campaign" disabled={boundedEvents&&!validSeed} className="pop-primary pop-start" onClick={() => onStart(ambition,boundedEvents,boundedEvents?seed:2035,boundedEvents&&autonomousRival,boundedEvents&&reputation,boundedEvents&&progression)}>{gameText("Establish command")} <ChevronRight size={17} /></button>
     <button className="pop-opening-archive" onClick={onOpenArchive}><FolderOpen size={15} /> {gameText("Resume a saved campaign")}</button>
     <small className="pop-muted">{boundedEvents?gameText('Experimental market variation · Reference seed 2035'):gameText("New campaign · Seed 2035 · Eight-quarter opening")}</small>
   </main>;
@@ -231,8 +235,8 @@ export default function CampaignApp() {
     setIssues([]);setRevision(v=>v+1);
   };
 
-  const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number,autonomousRival:boolean,reputation:boolean) => {
-    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const}:{}) ,...(autonomousRival?{earlyRivalVersion:1 as const,rivalStrategyVersion:1 as const,rivalPowerVersion:1 as const,rivalCrisisVersion:1 as const,rivalCreditVersion:1 as const,rivalRestructureVersion:1 as const,rivalDisposalVersion:1 as const}:{}) ,...(reputation?{reputationMemoryVersion:1 as const}:{}) });
+  const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number,autonomousRival:boolean,reputation:boolean,progression:boolean) => {
+    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const}:{}) ,...(autonomousRival?{earlyRivalVersion:1 as const,rivalStrategyVersion:1 as const,rivalPowerVersion:1 as const,rivalCrisisVersion:1 as const,rivalCreditVersion:1 as const,rivalRestructureVersion:1 as const,rivalDisposalVersion:1 as const}:{}) ,...(reputation?{reputationMemoryVersion:1 as const}:{}) ,...(progression?{progressionVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
