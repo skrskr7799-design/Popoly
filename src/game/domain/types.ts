@@ -307,6 +307,8 @@ export interface GameState {
   commercialRulesVersion?: 1;
   /** Technology options and independently varied market streams. */
   scenarioRulesVersion?: 1;
+  /** Revised emergency pricing and bounded corrective-work consequences. */
+  outageBalanceVersion?: 1;
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
