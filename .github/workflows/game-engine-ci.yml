@@ -23,6 +23,15 @@ jobs:
   game-engine:
     runs-on: ubuntu-24.04
     steps:
+      - name: Report selected CI mode
+        run: |
+          case "$POPOLY_FULL_CI" in
+            true) mode="FULL — all economic, browser and release checks" ;;
+            false) mode="FAST — development checks; full acceptance not run" ;;
+            *) echo "Unexpected CI mode: $POPOLY_FULL_CI"; exit 1 ;;
+          esac
+          echo "$mode"
+          echo "## $mode" >> "$GITHUB_STEP_SUMMARY"
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node
