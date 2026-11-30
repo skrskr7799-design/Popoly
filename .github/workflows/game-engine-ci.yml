@@ -158,3 +158,30 @@ jobs:
           name: f8b-acceptance-${{ matrix.shard }}
           path: audit-results/f8b-acceptance-${{ matrix.shard }}.json
           if-no-files-found: warn
+
+
+  f8b-acceptance-summary:
+    runs-on: ubuntu-24.04
+    needs: f8b-acceptance
+    if: always()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect all four acceptance reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: f8b-acceptance-[0-3]
+          path: acceptance-shards
+      - name: Validate and summarize complete acceptance matrix
+        run: node scripts/summarize-f8b-acceptance.mjs
+      - name: Upload consolidated balance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f8b-acceptance-summary
+          path: audit-results/f8b-acceptance-summary.json
+          if-no-files-found: warn
