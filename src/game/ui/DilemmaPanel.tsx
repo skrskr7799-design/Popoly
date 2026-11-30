@@ -35,7 +35,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     </div>}
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
-    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span><small>{gameText('Priority volume')}: {formatMW(exclusiveTerms(state,offer.packageId).priorityMW)} · {gameText('New term')}: {formatTerm(exclusiveTerms(state,offer.packageId).term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
+    {offer && round && <div className="pop-character-signal" data-testid="exclusive-binding-terms"><strong>{gameText('Negotiation round')} {round} / 3 · {gameText('Daniel Crow')}</strong><span>{gameText('Binding price')}: {formatMoney(offer.priceCents)} / {formatUnit('MW-quarter')} · {gameText('Standard price')}: {formatMoney(offer.basePriceCents)}</span>{offer.baselineMW!==undefined&&<small>{gameText('Standard-rate volume threshold')}: {formatMW(offer.baselineMW,2)} · {gameText('Discount applies only above this threshold')}</small>}<small>{gameText('Priority volume')}: {formatMW(exclusiveTerms(state,offer.packageId).priorityMW)} · {gameText('New term')}: {formatTerm(exclusiveTerms(state,offer.packageId).term)} · {gameText('Expires after')}: {formatQuarter(state.quarter)}</small></div>}
     <div className="pop-dilemma-choices">
       {event.choices.map((choice) => {
         const response = { eventId: event.id, choiceId: choice.id };
@@ -111,6 +111,7 @@ export function ExclusiveAgreementPanel({ state }: { state: GameState }) {
       <span><small>{gameText('Priority volume')}</small><strong>{formatMW(terms.priorityMW)}</strong></span>
       <span><small>{gameText('Expires after')}</small><strong>{formatQuarter(agreement?.endQuarter ?? offer!.quarter)}</strong></span>
     </div>
+    {(agreement??offer)?.baselineMW!==undefined&&<p>{gameText('Standard-rate volume threshold')}: {formatMW((agreement??offer)!.baselineMW!,2)} · {gameText('Discount applies only above this threshold')}</p>}
     <p>{gameText(agreement ? 'Existing commitments are preserved. Incremental demand receives priority within available capacity; flexible pricing is locked until expiry.' : 'Open the monthly dilemma to accept or revise the binding counteroffer. No agreement is effective yet.')}</p>
   </section>;
 }
