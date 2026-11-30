@@ -83,7 +83,7 @@ export function validateGridExpansion(s:GameState):ValidationIssue[]{
   if(p.status==='building'){
    if(p.settledQuarter!==undefined||p.dueQuarter<=s.quarter||p!==rows.at(-1)||node(s)?.status==='liquidated')return bad();
   }else{
-   if(p.settledQuarter===undefined||p.settledQuarter>s.quarter||p.settledQuarter<=p.startedQuarter||p.status==='commissioned'&&p.settledQuarter!==p.dueQuarter||p.status==='cancelled'&&(p.settledQuarter>p.dueQuarter||node(s)?.status!=='liquidated'))return bad();
+   if(p.settledQuarter===undefined||p.settledQuarter>s.quarter||p.settledQuarter<p.startedQuarter||p.status==='commissioned'&&p.settledQuarter!==p.dueQuarter||p.status==='cancelled'&&(p.settledQuarter>p.dueQuarter||node(s)?.status!=='liquidated'))return bad();
    nextStart=p.settledQuarter+GRID_EXPANSION_COOLDOWN;
   }
  }
