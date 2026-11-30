@@ -518,10 +518,15 @@ describe('F8C competitive posture comparison',()=>{
     const customer=s.actors.find(a=>a.organizationId==='asterion-ai')!.hiddenMetrics;
     const issues=validateGameState(s);
     if(issues.length)problems.push({seed,mode,quarter:s.quarter,codes:issues.map(x=>x.code)});
-    const demand=(customer.nodeworksFlexibleMW??0)+(customer.kestrelFlexibleMW??0)+(customer.otherFlexibleMW??0);
-    if(Math.abs(demand-(customer.flexibleDemandMW??0))>1e-6)problems.push({seed,mode,quarter:s.quarter,codes:['audit.flexible_demand']});
+    const allocated=[customer.nodeworksFlexibleMW??0,customer.kestrelFlexibleMW??0,customer.otherFlexibleMW??0];
+    const demand=customer.flexibleDemandMW??0;
+    const served=allocated.reduce((n,mw)=>n+mw,0);
+    // Controls have no explicit shortage field; reconstruct their unmet demand.
+    // Revised allocation independently records the residual from its dispatch loop.
+    const unserved=mode==='posture'?customer.unservedFlexibleMW:Math.max(0,demand-served);
+    if(unserved===undefined||!Number.isFinite(unserved)||unserved<0||allocated.some(mw=>!Number.isFinite(mw)||mw<0)||Math.abs(served+unserved-demand)>1e-6||allocated[2]!>(customer.otherProviderCapacityMW??0)+1e-6||allocated[1]!>(rival.hiddenMetrics.effectiveCapacityMW??0)+1e-6)problems.push({seed,mode,quarter:s.quarter,codes:['audit.flexible_demand']});
     const settlement=s.rivalEconomy!.history.at(-1)!;
-    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:s.rivalEconomy!.arrearsCents,settlement,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,reliability:rival.hiddenMetrics.reliability,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),nodeworksFlexibleMW:customer.nodeworksFlexibleMW,kestrelFlexibleMW:customer.kestrelFlexibleMW,auction:s.economicIntegration?.auction??null});
+    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:s.rivalEconomy!.arrearsCents,settlement,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,reliability:rival.hiddenMetrics.reliability,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),nodeworksFlexibleMW:customer.nodeworksFlexibleMW,kestrelFlexibleMW:customer.kestrelFlexibleMW,otherFlexibleMW:customer.otherFlexibleMW,flexibleDemandMW:demand,unservedFlexibleMW:unserved,auction:s.economicIntegration?.auction??null});
    }
    rows.push({seed,mode,posture,settled:trace.length,trace});
   }
