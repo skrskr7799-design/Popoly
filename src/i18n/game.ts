@@ -7,7 +7,6 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
-  "Growth mandate": "Мандат роста",
   "Distribution mandate": "Дивидендный мандат",
   "Stability mandate": "Мандат устойчивости",
   "Fund a capacity, equipment or firm-power initiative within two quarters.": "Профинансируйте проект мощности, оборудования или гарантированного энергоснабжения за два квартала.",
