@@ -177,3 +177,47 @@ describe('F8B.5 scarcity pricing and inspection persistence',()=>{
   expect(CampaignSession.start({seed:42,eventRulesVersion:1,outageBalanceVersion:1}).state.outageBalanceVersion).toBe(1);
  });
 });
+
+
+describe('F8D contextual compliance memory',()=>{
+ it('restores standing through later repairs without erasing history, banking credits or waiving severe restrictions',()=>{
+  const {state}=fixture(),after=resolve(state,'wait').state,incident=after.dilemmaHistory![0]!;
+  // Projection fixture only: compare chronological observations at the same inspection.
+  const terms=(choices:('repair'|'defer')[],weeks:number,versioned=true)=>{
+   const history:NonNullable<GameState['dilemmaHistory']>=choices.map((choiceId,i)=>({eventId:'inspection-'+i,family:'grid-inspection',quarter:3+i*2,targetId:'nodeworks',choiceId,costCents:choiceId==='repair'?18_000_000:0,leadership:choiceId==='repair'?1:0}));
+   history.push({...incident,quarter:11,outage:{...incident.outage!,weeks}});
+   return inspectionContext({...after,quarter:12,commercialRulesVersion:1,scenarioRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,...(versioned?{reputationMemoryVersion:1 as const}:{}),dilemmaHistory:history})!;
+  };
+  expect(terms(['defer','repair'],3)).toMatchObject({standing:'established',repaired:1,deferred:1,unresolved:0,penaltyBps:50,durationQuarters:2});
+  expect(terms(['repair','defer'],3)).toMatchObject({standing:'strained',unresolved:1,penaltyBps:150,durationQuarters:3});
+  expect(terms(['defer','defer','repair'],3)).toMatchObject({standing:'strained',unresolved:1});
+  expect(terms(['repair','repair','defer'],3)).toMatchObject({standing:'strained',unresolved:1});
+  expect(terms(['defer','repair'],6)).toMatchObject({standing:'established',penaltyBps:150,durationQuarters:3});
+  expect(terms(['defer','repair'],3,false)).toMatchObject({standing:'strained',penaltyBps:150,durationQuarters:3});
+ });
+ it('preserves actual inspection settlement and historical penalties, and round-trips the opt-in',async()=>{
+  const {state}=fixture();
+  Object.assign(state,{commercialRulesVersion:1,scenarioRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,reputationMemoryVersion:1});
+  const wait=resolve(state,'wait').state,terms=inspectionContext(wait)!;
+  const repaired=resolve(wait,'repair').state,deferred=resolve(wait,'defer').state;
+  expect(terms.unresolved).toBe(0);
+  expect(deferredInspectionPenalty(repaired)).toBe(0);
+  expect(deferredInspectionPenalty(deferred)).toBeCloseTo(terms.penaltyBps/10000);
+  expect(validateGameState(deferred)).toEqual([]);
+  const futureRepair={eventId:'later-repair',family:'grid-inspection' as const,quarter:deferred.quarter,targetId:'nodeworks',choiceId:'repair',costCents:18_000_000,leadership:1};
+  // A future observation cannot change the historical conditions at the earlier inspection.
+  expect(inspectionContext({...deferred,quarter:wait.quarter,dilemmaHistory:[...deferred.dilemmaHistory!,futureRepair]})).toEqual(terms);
+  const save=await createCampaignSave(deferred,{...metadata,simulationVersion:CAMPAIGN_SIMULATION_VERSION});
+  if(!save.ok)throw Error(save.error.message);
+  const loaded=await loadCampaignSave(serializeCampaignSave(save.value),compatibility);
+  if(!loaded.ok)throw Error(loaded.error.message);
+  expect(loaded.value.state).toEqual(deferred);
+  expect(deferredInspectionPenalty(loaded.value.state)).toBe(deferredInspectionPenalty(deferred));
+  expect((await createCampaignSave(deferred,{...metadata,simulationVersion:'0.36.0'})).ok).toBe(false);
+  const invalid=structuredClone(deferred);delete invalid.decisionBalanceVersion;
+  expect(validateGameState(invalid)).not.toEqual([]);
+  expect(CampaignSession.start({seed:42,reputationMemoryVersion:1}).state.reputationMemoryVersion).toBeUndefined();
+  expect(CampaignSession.start({seed:42,eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1}).state.reputationMemoryVersion).toBeUndefined();
+  expect(CampaignSession.start({seed:42,eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,reputationMemoryVersion:1}).state.reputationMemoryVersion).toBe(1);
+ });
+});
