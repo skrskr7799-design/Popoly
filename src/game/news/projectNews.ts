@@ -48,7 +48,7 @@ export function projectNews(state:GameState):NewsItem[]{
  const press:NewsItem[]=(state.pressReputation?.stories??[]).map(s=>({
   id:'press:'+s.quarter+':'+s.kind,templateId:`press.${s.kind}`,sourceId:'regional-herald',category:'reputation',layout:'article',publishedQuarter:s.quarter,evidenceQuarter:s.evidenceQuarter,subjectId:s.subjectId,status:'confirmed',art:pressArt[s.kind],
  }));
- const sales:NewsItem[]=rivalEvidence(state,state.quarter,state.quarter-31).filter(e=>e.kind==='equipment-sold').flatMap(e=>[
+ const sales:NewsItem[]=rivalEvidence(state,state.quarter,state.quarter-31).filter(e=>e.kind==='equipment-sold').flatMap<NewsItem>(e=>[
   {id:'rival:sale:'+e.quarter,templateId:'rival.equipment-sale',...industry('event-rival-distress'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
   {id:'rival:power:'+e.quarter,templateId:'rival.power-release',...grid('energy-infrastructure'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
  ]);
