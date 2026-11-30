@@ -31,7 +31,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     {inspection && <div className="pop-character-signal" data-testid="inspection-conditions">
       <strong>{gameText('Inspector Ramos')} · {gameText(inspection.standing==='established'?'Established compliance record':inspection.standing==='strained'?'Strained compliance record':'No prior compliance record')}</strong>
       <span>{gameText(inspection.severe?'Severe incident':'Moderate incident')} · {gameText('Actual repair duration')}: {inspection.incidentWeeks} {gameText('weeks')}</span>
-      <small>{gameText('Corrective work completed')}: {inspection.repaired} · {gameText('Previous deferrals')}: {inspection.deferred} · {gameText('Reliability loss if deferred')}: {formatPP(inspection.penaltyBps/100)}{inspection.durationQuarters>1&&<> · {formatTerm(inspection.durationQuarters)}</>}</small>
+      <small>{gameText('Corrective work completed')}: {inspection.repaired} · {gameText('Previous deferrals')}: {inspection.deferred}{inspection.unresolved!==undefined&&<> · {gameText('Unresolved compliance setbacks')}: {inspection.unresolved}</>} · {gameText('Reliability loss if deferred')}: {formatPP(inspection.penaltyBps/100)}{inspection.durationQuarters>1&&<> · {formatTerm(inspection.durationQuarters)}</>}</small>
     </div>}
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
