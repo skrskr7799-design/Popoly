@@ -165,14 +165,17 @@ export function advanceRivalEconomy(s:GameState,opening:GameState,report?:Quarte
 }
 /** Public evidence only: confirmed supplier booking, or an observable unpaid
  * grid invoice. Never publish cash, private stance, bid or profit. */
-export function rivalPublicSignals(s:GameState){
- return (s.rivalEconomy?.history??[]).flatMap(row=>{
-  const result:{quarter:number;kind:'equipment-booked'|'payment-delay'}[]=[];
+export type RivalPublicSignal={quarter:number;kind:'equipment-booked'|'payment-delay'|'equipment-sold'};
+export function rivalEvidence(s:GameState,quarter=s.quarter,earliest=1):RivalPublicSignal[]{
+ return (s.rivalEconomy?.history??[]).filter(row=>row.quarter<=Math.min(quarter,s.quarter)&&row.quarter>=earliest).flatMap(row=>{
+  const result:RivalPublicSignal[]=[];
   if(row.orderId)result.push({quarter:row.quarter,kind:'equipment-booked'});
   if(row.energyDueCents+row.openingEnergyArrearsCents>row.energyPaidCents)result.push({quarter:row.quarter,kind:'payment-delay'});
+  if(s.rivalDisposalVersion===1&&row.soldOrderId)result.push({quarter:row.quarter,kind:'equipment-sold'});
   return result;
- }).slice(-6).reverse();
+ });
 }
+export function rivalPublicSignals(s:GameState){return rivalEvidence(s).slice(-6).reverse();}
 export function isRivalEconomy(v:unknown):v is RivalEconomy{
  return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&(v.activatedQuarter===1?v.entryCapitalCents===EARLY_RIVAL_CAPITAL:v.activatedQuarter>=RIVAL_ECONOMY_START&&v.entryCapitalCents===RIVAL_CAPITAL)&&int(v.arrearsCents)&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents','stance','orderId','auctionCostCents','maintenanceCostCents','firmPowerCostCents','crisisOpening','crisisClosing','crisisCleanQuarters','workoutSavingsCents','openingCapacityMW','creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents','restructuredPrincipalCents','soldOrderId','saleProceedsCents'].includes(k))&&['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents'].every(k=>int(row[k]))&&['expand','hold','conserve'].some(x=>x===row.stance)&&(row.orderId===undefined||typeof row.orderId==='string')&&((row.soldOrderId===undefined&&row.saleProceedsCents===undefined)||(typeof row.soldOrderId==='string'&&int(row.saleProceedsCents)&&row.saleProceedsCents>0))&&(row.auctionCostCents===undefined||int(row.auctionCostCents))&&(row.maintenanceCostCents===undefined||int(row.maintenanceCostCents))&&(row.firmPowerCostCents===undefined||int(row.firmPowerCostCents))&&(row.crisisOpening===undefined||['normal','workout'].includes(String(row.crisisOpening)))&&(row.crisisClosing===undefined||['normal','workout'].includes(String(row.crisisClosing)))&&(row.crisisCleanQuarters===undefined||int(row.crisisCleanQuarters))&&(row.workoutSavingsCents===undefined||int(row.workoutSavingsCents))&&(row.openingCapacityMW===undefined||int(row.openingCapacityMW))&&['creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents','restructuredPrincipalCents'].every(k=>row[k]===undefined||int(row[k])));
 }
