@@ -198,3 +198,32 @@ describe('F8B pilot supply option',()=>{
   expect(validateDilemmaHistory(forged)).not.toEqual([]);
  });
 });
+
+
+describe('F8B paid technical recovery',()=>{
+ it('charges partial recertification once, leaves abandonment free and defaults safely',()=>{
+  let witness:GameState|undefined;
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);state.quarter=2;state.riskProgramEnabled=true;
+   state.eventRulesVersion=1;state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;state.decisionBalanceVersion=1;
+   if(getDilemma(state)?.family==='quanta-offer'&&quantaMilestoneFailed(seed,{mode:'full',startedQuarter:2})){witness=state;break;}
+  }
+  if(!witness)throw Error('Missing recovery witness');
+  const state=witness,event=getDilemma(state)!;
+  const ordered=resolve(state,response(event,'full')).state;
+  const recovery=getDilemma(ordered)!;
+  expect(recovery.defaultChoice).toBe('abandon');
+  expect(recovery.choices.find(c=>c.id==='salvage')?.costCents).toBe(12_500_000);
+  const salvage=resolve(ordered,response(recovery,'salvage'));
+  const abandon=resolve(ordered,response(recovery,'abandon'));
+  expect(bridge(salvage).investmentCashFlowCents-bridge(abandon).investmentCashFlowCents).toBe(-12_500_000);
+  expect(salvage.report.dilemmaOutcome?.costCents).toBe(12_500_000);
+  expect(resolve(ordered).state.quantaProjects?.[0]?.status).toBe('abandoned');
+  const delivered=resolve(salvage.state).state;
+  expect(equipment(delivered)).toBe(equipment(state)+3);
+  expect(equipment(resolve(abandon.state).state)).toBe(equipment(state));
+  expect(validateGameState(delivered)).toEqual([]);
+  const corrupt=structuredClone(delivered);corrupt.dilemmaHistory!.find(r=>r.family==='quanta-recovery')!.costCents=0;
+  expect(validateDilemmaHistory(corrupt)).not.toEqual([]);
+ });
+});
