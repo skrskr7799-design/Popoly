@@ -292,3 +292,48 @@ test('F8E earned market disclosure uses actual entry dates and bilingual prerequ
  await page.getByTestId('start-campaign').click();
  await expect(progress).toHaveCount(0);
 });
+
+
+test('F8E fresh progression opt-in discloses pending paths and persists independently',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ const opt=page.getByTestId('progression-opt-in');
+ await expect(opt).toHaveCount(0);
+ await page.getByTestId('bounded-events-opt-in').check();
+ await expect(opt).not.toBeChecked();
+ await opt.check();
+ await expect(page.getByTestId('autonomous-rival-opt-in')).not.toBeChecked();
+ await expect(page.getByTestId('reputation-opt-in')).not.toBeChecked();
+ await page.getByTestId('start-campaign').click();
+ const progress=page.getByTestId('campaign-progression'),entry=progress.getByTestId('progression-0');
+ await expect(progress).toBeVisible();
+ await progress.locator('summary').click();
+ await expect(entry).toContainText('Earliest entry · Q1 · 2036 – Q2 · 2036');
+ await expect(entry).toContainText('Healthy quarters: 0/3');
+ await expect(entry).toContainText('0/3 Settled');
+ expect(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByTestId('review-turn').click();
+ await page.getByTestId('confirm-turn').click();
+ for(let i=0;i<3;i++)await page.getByTestId('advance-month').click();
+ await expect(page.getByTestId('current-quarter')).toHaveText('Q2 · 2035');
+ await page.getByTestId('nav-command').click();
+ await progress.locator('summary').click();
+ await expect(entry).toContainText('1/3 Settled');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Export',exact:true}).click();
+ const download=await pending;
+ const save=JSON.parse(readFileSync(await download.path(),'utf8'));
+ expect(save.state.progressionVersion).toBe(1);
+ expect(save.state.reputationMemoryVersion).toBeUndefined();
+ expect(save.state.earlyRivalVersion).toBeUndefined();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await progress.locator('summary').click();
+ await expect(entry).toContainText('1/3 Settled');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(entry).toContainText('Устойчивые кварталы');
+});
