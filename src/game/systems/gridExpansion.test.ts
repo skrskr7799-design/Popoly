@@ -1,4 +1,5 @@
 import {describe,it,expect} from 'vitest';
+import {advanceQuarter} from '../engine/advanceQuarter';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
 import {advanceGridExpansion,startGridExpansion,validateGridExpansion,GRID_EXPANSION_COST_CENTS} from './gridExpansion';
 import {openAdministration,liquidateAdministration} from './administration';
@@ -18,7 +19,7 @@ function fixture(){
  return s;
 }
 describe('Regional grid co-investment',()=>{
- it('conserves payment and commissions only once at the scheduled quarter',async()=>{
+ it('conserves payment and commissions only once at the scheduled quarter',()=>{
   const s=fixture(),before=structuredClone(s);
   const r=startGridExpansion(s,9);if(!r.ok)throw Error(JSON.stringify(r.issues));
   expect(s).toEqual(before);
@@ -74,5 +75,10 @@ describe('Regional grid co-investment',()=>{
   if(!loaded.ok)throw Error(loaded.error.message);
   expect(loaded.value.state).toEqual(ordered.state);
   expect(validateGameState(loaded.value.state)).toEqual([]);
+  let next=loaded.value.state;
+  for(let i=0;i<4;i++){const r=advanceQuarter(next);if(!r.ok)throw Error(JSON.stringify(r.issues));next=r.state;}
+  expect(next.gridExpansionProjects?.[0]?.status).toBe('commissioned');
+  expect(next.regionalMarkets[0]?.availablePowerMW).toBe(68);
+  expect(validateGameState(next)).toEqual([]);
  });
 });
