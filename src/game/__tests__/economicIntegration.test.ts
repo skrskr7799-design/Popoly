@@ -3,6 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
 import {advanceQuarter} from '../engine/advanceQuarter';
+import {kestrelPolicy,maraCompetitionQuarter,getPublicCharacters} from '../systems/characters';
 import {advanceAutonomousActors} from '../systems/actors';
 import {buildQuarterReport} from '../systems/quarterReport';
 import {advanceEnergyMarket,executeEnergyAction} from '../systems/energyMarket';
@@ -136,5 +137,26 @@ describe('economic integration',()=>{
   expect(result.state.quarter).toBe(12);expect(result.report.economicShock?.activatedQuarter).toBe(12);
   expect(currentResourceQuote(result.state)?.energyPriceCents).toBe(market(result.state).referenceEnergyPriceCentsPerMWh);
   expect(validateGameState(result.state)).toEqual([]);
+ });
+});
+
+
+describe('F8D completed auction competitive response',()=>{
+ it('reacts after a real paid auction settlement with bounded prices and no early knowledge',()=>{
+  const s=fixture();
+  Object.assign(s,{eventRulesVersion:1,commercialRulesVersion:1,scenarioRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,reputationMemoryVersion:1});
+  const won=act(s,'high');
+  expect(won.economicIntegration?.auction?.winner).toBe('nodeworks');
+  expect(maraCompetitionQuarter(won)).toBeUndefined();
+  const later={...won,quarter:won.quarter+1};
+  const control=structuredClone(later);delete control.reputationMemoryVersion;
+  expect(maraCompetitionQuarter(later)).toBe(won.quarter);
+  expect(kestrelPolicy(later,rival(later)).commercial).toBe('win-customers');
+  const a=advanceAutonomousActors(later).state,b=advanceAutonomousActors(control).state;
+  const price=rival(a).hiddenMetrics.priceCentsPerMWQuarter!,reference=rival(b).hiddenMetrics.priceCentsPerMWQuarter!;
+  expect(price).toBeGreaterThanOrEqual(38_000_000);
+  expect(price).toBeLessThan(reference);
+  expect(getPublicCharacters(later).find(d=>d.id==='mara-voss')?.memories).toContainEqual({quarter:won.quarter,label:'NodeWorks won the power auction'});
+  expect(maraCompetitionQuarter({...later,quarter:won.quarter+5})).toBeUndefined();
  });
 });

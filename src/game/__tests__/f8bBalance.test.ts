@@ -1,5 +1,8 @@
 /// <reference types="node" />
 import {RIVAL_LOAN_ID,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
+import {getPublicCharacters,maraCompetitionQuarter,kestrelPolicy} from '../systems/characters';
+import {counterRisk} from '../systems/commercialRisk';
+import {inspectionContext} from '../systems/inspectionContext';
 import {projectNews} from '../news/projectNews';
 import {intelligenceEvidence} from '../systems/marketIntelligence';
 import {rivalOperatingFlows,rivalPublicSignals} from '../systems/rivalEconomy';
@@ -811,5 +814,75 @@ describe('F8C final integrated acceptance',()=>{
   expect(rows.every(r=>r.settled===40||r.terminal==='liquidated')).toBe(true);
   expect(rows.every(r=>r.roundTrips>0)).toBe(true);
   expect(groups.filter(g=>g.mode==='autonomous-rival').every(g=>g.research>0&&g.forecasts>0)).toBe(true);
+ },180_000);
+});
+
+
+describe('F8D final reputation acceptance',()=>{
+ it('compares matched ordinary campaigns with and without contextual reputation',async()=>{
+  const rows:Array<{seed:number;enabled:boolean;policy:string;settled:number;terminal:string;roundTrips:number;repairs:number;deferrals:number;promisesKept:number;promisesBroken:number;auctionsWon:number;pressureQuarters:number;negotiations:number;closing:ReturnType<typeof financeSnapshot>}>=[];
+  const problems:Array<{seed:number;enabled:boolean;quarter:number;codes:string[]}>= [];
+  for(const seed of seeds)for(const policy of ['growth','resilience'] as const)for(const enabled of [false,true]){
+   const session=CampaignSession.start({seed,ambition:policy==='growth'?'scale':'resilience',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,rivalRestructureVersion:1,rivalDisposalVersion:1,...(enabled?{reputationMemoryVersion:1 as const}:{})});
+   let settled=0,terminal='horizon',roundTrips=0,repairs=0,deferrals=0,auctionsWon=0,pressureQuarters=0,negotiations=0;
+   for(let i=0;i<32;i++){
+    let state=session.state;
+    if(own(state).status==='liquidated'){terminal='liquidated';break;}
+    const auction=state.economicIntegration?.auction;
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===state.quarter){
+     const result=session.executeIntegrationAuction(state.quarter,policy==='growth'?'high':'pass');
+     if(result.ok){state=session.state;if(state.economicIntegration?.auction?.winner==='nodeworks')auctionsWon++;}
+    }
+    if(state.strategicAlliance&&!state.strategicAlliance.agreement&&session.signAlliance(state.quarter).ok)state=session.state;
+    if(maraCompetitionQuarter(state)!==undefined&&kestrelPolicy(state,state.actors.find(a=>a.organizationId==='kestrel-compute')!).commercial==='win-customers')pressureQuarters++;
+    let commands=policy==='growth'?disciplinedPlan(state):financialPlan(state,'resilience','combined');
+    const event=getDilemma(state);
+    if(event?.family==='grid-inspection'){
+     // Alternate actual responses deterministically; never force an unavailable choice.
+     const choiceId=(repairs+deferrals)%2===0?'defer':'repair';
+     const next={...commands,dilemmaResponse:{eventId:event.id,choiceId}};
+     if(!validateCommands(state,next).length)commands=next;
+    }
+    if(event?.family==='exclusive-offer'||event?.family==='exclusive-counter'){
+     const next={...commands,dilemmaResponse:{eventId:event.id,choiceId:'counter'}};
+     if(!validateCommands(state,next).length){commands=next;negotiations++;}
+    }
+    const terms=inspectionContext(state);
+    if(terms?.severe&&terms.penaltyBps<150)problems.push({seed,enabled,quarter:state.quarter,codes:['audit.severe_floor']});
+    const result=session.advance(commands);
+    if(!result.ok){problems.push({seed,enabled,quarter:state.quarter,codes:result.issues.map(x=>x.code)});terminal='invalid';break;}
+    settled++;state=result.state;
+    const outcome=result.report.dilemmaOutcome;
+    if(outcome?.family==='grid-inspection'){if(outcome.choiceId==='repair')repairs++;else deferrals++;}
+    const issues=validateGameState(state);
+    if(issues.length)problems.push({seed,enabled,quarter:state.quarter,codes:issues.map(x=>x.code)});
+    const dossiers=getPublicCharacters(state);
+    if(!enabled&&dossiers.some(d=>d.dimensions)||dossiers.some(d=>d.dimensions?.some(x=>[...x.positive,...x.negative].some(e=>e.quarter>=state.quarter||e.quarter<state.quarter-12))))problems.push({seed,enabled,quarter:state.quarter,codes:['audit.reputation_evidence']});
+    if(outcome?.exclusiveDecision?.rejectionPercent!==undefined){
+     const round=outcome.family==='exclusive-offer'?1:2;
+     if(counterRisk(state,round,outcome.quarter).rejectionPercent!==outcome.exclusiveDecision.rejectionPercent)problems.push({seed,enabled,quarter:state.quarter,codes:['audit.counter_replay']});
+    }
+    if(i===7||i===23||i===31||own(state).status==='liquidated'){
+     const save=await createCampaignSave(state,{campaignId:'f8d-'+seed+'-'+policy+'-'+enabled,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+     if(!save.ok)throw Error(save.error.message);
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)throw Error(loaded.error.message);
+     expect(loaded.value.state).toEqual(state);expect(getPublicCharacters(loaded.value.state)).toEqual(dossiers);roundTrips++;
+    }
+   }
+   if(own(session.state).status==='liquidated')terminal='liquidated';
+   const promises=session.state.strategicAlliance?.agreement?.observations??[];
+   rows.push({seed,enabled,policy,settled,terminal,roundTrips,repairs,deferrals,promisesKept:promises.filter(x=>x.kept).length,promisesBroken:promises.filter(x=>!x.kept).length,auctionsWon,pressureQuarters,negotiations,closing:financeSnapshot(session.state)});
+  }
+  const groups=[false,true].flatMap(enabled=>['growth','resilience'].map(policy=>{
+   const group=rows.filter(r=>r.enabled===enabled&&r.policy===policy);
+   return {enabled,policy,campaigns:group.length,quarters:group.reduce((n,r)=>n+r.settled,0),liquidations:group.filter(r=>r.terminal==='liquidated').length,roundTrips:group.reduce((n,r)=>n+r.roundTrips,0),repairs:group.reduce((n,r)=>n+r.repairs,0),deferrals:group.reduce((n,r)=>n+r.deferrals,0),promisesKept:group.reduce((n,r)=>n+r.promisesKept,0),promisesBroken:group.reduce((n,r)=>n+r.promisesBroken,0),auctionsWon:group.reduce((n,r)=>n+r.auctionsWon,0),pressureQuarters:group.reduce((n,r)=>n+r.pressureQuarters,0),negotiations:group.reduce((n,r)=>n+r.negotiations,0),closingCashCents:group.map(r=>r.closing.holdingCashCents+r.closing.operatingCashCents),closingCapacityMW:group.map(r=>r.closing.effectiveMW)};
+  }));
+  const report={rows,groups,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8d-final-acceptance.json',JSON.stringify(report));
+  console.log('F8D_FINAL_ACCEPTANCE',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,groups,problems:problems.slice(0,30)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(48);
+  expect(rows.every(r=>r.settled===32||r.terminal==='liquidated')).toBe(true);
+  expect(rows.every(r=>r.roundTrips>0)).toBe(true);
  },180_000);
 });
