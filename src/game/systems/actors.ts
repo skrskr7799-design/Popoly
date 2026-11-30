@@ -1,3 +1,4 @@
+import {rivalStrategy} from './rivalStrategy';
 import {demandGrowth,energyPriceFactor} from './scenarioVariation';
 import { confidentialityPressure, recordConfidentiality } from './strategicIntelligence';
 import { livingWorldWeights } from './livingWorld';
@@ -265,7 +266,7 @@ export function getRivalRenewalBid(state: GameState, contract: GameState['operat
   const fixedWorkload = Math.max(0, workload - replaceableFlexibleMW);
   if (capacity - fixedWorkload + 1e-9 < contract.workloadMW) return undefined;
   const roll = actorRandom(state, `kestrel-renewal-${contract.id}`);
-  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : 0.04 + roll * 0.025;
+  const discount = state.rivalEconomy && rivalStance(state)==='conserve' ? 0.01 + roll * 0.01 : (rivalStrategy(state)?.renewalDiscount??0.04) + roll * 0.025;
   return {
     providerId: 'kestrel-compute',
     offeredPriceCentsPerMWQuarter: Math.round(kestrelTenderBenchmark(contract) * (1 - discount)),
