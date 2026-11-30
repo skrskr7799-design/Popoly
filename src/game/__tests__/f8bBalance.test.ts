@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import {RIVAL_LOAN_ID} from '../systems/rivalCredit';
+import {RIVAL_LOAN_ID,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {rivalOperatingFlows} from '../systems/rivalEconomy';
 import {rivalCrisisPhase} from '../systems/rivalCrisis';
 import {describe,it,expect} from 'vitest';
@@ -632,5 +632,99 @@ describe('F8C constrained capital audit',()=>{
   expect(problems).toEqual([]);expect(rows).toHaveLength(12);
   expect(rows.every(r=>r.settled===16||r.playerStatus==='liquidated')).toBe(true);
   expect(rows.filter(r=>r.mode==='self-funded').every(r=>r.trace.every(t=>t.loan===null))).toBe(true);
+ },180_000);
+});
+
+
+describe('F8C distressed capital comparison',()=>{
+ it('compares credit, restructuring and disposal under matched controlled stress and ordinary markets',async()=>{
+  const selected=Array.from({length:100},(_,i)=>i+1).filter(seed=>rivalPosture({seed,rivalStrategyVersion:1})==='scale').slice(0,6);
+  const modes=['credit','restructure','disposal'] as const;
+  const scenarios=['ordinary','temporary-distress','persistent-distress'] as const;
+  const rows=[],problems:Array<{seed:number;mode:string;scenario:string;quarter:number;codes:string[]}>=[];
+  const rival=(s:GameState)=>s.actors.find(a=>a.organizationId==='kestrel-compute')!.hiddenMetrics;
+  const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
+  const loan=(s:GameState)=>s.debts.find(d=>d.id===RIVAL_LOAN_ID);
+  const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
+  for(const seed of selected)for(const scenario of scenarios){
+   const inputs:Array<{price:number;work?:number}>=[];
+   const pairTrace:Record<string,Array<{quarter:number;state:GameState}>>={};
+   for(const mode of modes){
+    let state=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,...(mode!=='credit'?{rivalRestructureVersion:1 as const}:{}),...(mode==='disposal'?{rivalDisposalVersion:1 as const}:{})}).state;
+    if(scenario!=='ordinary')state.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=3;
+    const trace=[],snapshots:Array<{quarter:number;state:GameState}>=[];
+    let firstSale=false;
+    for(let i=0;i<16;i++){
+     if(own(state).status==='liquidated')break;
+     if(scenario!=='ordinary'&&i<7){
+      state=structuredClone(state);
+      const market=state.regionalMarkets[0]!,a=rival(state);
+      // Only the reference arm determines the exogenous controlled input.
+      // Other arms receive exactly the same price and workload target.
+      if(mode==='credit'){
+       const work=a.effectiveCapacityMW??24;
+       a.currentWorkloadMW=work;
+       const flows=rivalOperatingFlows(state),d=loan(state);
+       let margin=i===0?120_000_000-org(state,'kestrel-compute').cashCents:i===1?40_000_000:-100_000_000;
+       if(scenario==='temporary-distress'&&i>=2){
+        const p=d?.principalCents??0,scheduled=d?.scheduledPrincipalCentsPerQuarter??0;
+        if(i===2)margin=-org(state,'kestrel-compute').cashCents+scheduled+Math.round(p*RIVAL_CREDIT_RATE)-1_000_000;
+        else if(i===3)margin=0;
+        else if(i===4&&d){
+         const interest=Math.max(0,(d.arrearsInterestCents??0)+Math.round(p*RIVAL_CREDIT_RATE)-org(state,'kestrel-compute').cashCents)+Math.round(p*RIVAL_CREDIT_RATE);
+         const oldDue=Math.min(p,(d.arrearsPrincipalCents??0)+2*scheduled);
+         const newDue=Math.ceil(p/((d.maturityQuarter??state.quarter)+3-state.quarter));
+         margin=Math.round(1.5*(interest+(oldDue+newDue)/2));
+        }else margin=40_000_000;
+       }
+       inputs[i]={price:Math.max(1,Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(work*market.quarterHours))),work};
+      }
+      const input=inputs[i];
+      if(!input){problems.push({seed,mode,scenario,quarter:state.quarter,codes:['audit.reference_missing']});break;}
+      market.referenceEnergyPriceCentsPerMWh=input.price as typeof market.referenceEnergyPriceCentsPerMWh;
+      a.currentWorkloadMW=Math.min(input.work??0,a.effectiveCapacityMW??0);
+     }else if(scenario!=='ordinary'&&i===7){
+      state=structuredClone(state);state.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=7200 as GameState['regionalMarkets'][number]['referenceEnergyPriceCentsPerMWh'];
+     }
+     const result=advanceQuarter(state,scenario!=='ordinary'&&i<7?{}:disciplinedPlan(state));
+     if(!result.ok){problems.push({seed,mode,scenario,quarter:state.quarter,codes:result.issues.map(x=>x.code)});break;}
+     state=result.state;
+     const row=state.rivalEconomy!.history.at(-1)!,market=state.regionalMarkets[0]!,firm=org(state,'kestrel-compute'),issues=validateGameState(state);
+     if(issues.length)problems.push({seed,mode,scenario,quarter:state.quarter,codes:issues.map(x=>x.code)});
+     const history=state.rivalEconomy!.history;
+     const drawn=history.reduce((n,x)=>n+(x.creditDrawCents??0),0),paid=history.reduce((n,x)=>n+(x.bankPrincipalPaidCents??0),0);
+     if(firm.debtCents!==drawn-paid||history.filter(x=>(x.restructuredPrincipalCents??0)>0).length>1||new Set(history.filter(x=>x.soldOrderId).map(x=>x.soldOrderId)).size!==history.filter(x=>x.soldOrderId).length)problems.push({seed,mode,scenario,quarter:state.quarter,codes:['audit.distress_debt_or_title']});
+     if(row.soldOrderId&&!firstSale){
+      firstSale=true;
+      const reference=pairTrace.restructure?.find(x=>x.quarter===state.quarter)?.state;
+      const p=row.saleProceedsCents??0;
+      if(!reference||p<=0||total(state)!==total(reference)||firm.cashCents-org(reference,'kestrel-compute').cashCents!==p||org(reference,'silicon-vein').cashCents-org(state,'silicon-vein').cashCents!==p||market.availablePowerMW!==reference.regionalMarkets[0]!.availablePowerMW||market.committedPowerMW!==reference.regionalMarkets[0]!.committedPowerMW-2||market.immediateFirmPowerHeadroomMW!==reference.regionalMarkets[0]!.immediateFirmPowerHeadroomMW+2||own(state).capacity.gridAllocationMW!==own(reference).capacity.gridAllocationMW||rival(state).effectiveCapacityMW!==((rival(reference).effectiveCapacityMW??0)-2))problems.push({seed,mode,scenario,quarter:state.quarter,codes:['audit.sale_transfer']});
+     }
+     if(mode==='restructure')snapshots.push({quarter:state.quarter,state:structuredClone(state)});
+     trace.push({quarter:state.quarter,settlement:row,phase:rivalCrisisPhase(state),cashCents:firm.cashCents,debtCents:firm.debtCents,loan:loan(state)??null,capacityMW:rival(state).effectiveCapacityMW,workloadMW:rival(state).currentWorkloadMW,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,headroomMW:market.immediateFirmPowerHeadroomMW,playerMW:own(state).capacity.gridAllocationMW,playerCashCents:cash(state),bankCashCents:org(state,'northstar-commercial-bank').cashCents,supplierCashCents:org(state,'silicon-vein').cashCents,energyPrice:market.referenceEnergyPriceCentsPerMWh});
+    }
+    pairTrace[mode]=snapshots;
+    const save=await createCampaignSave(state,{campaignId:'distress-'+seed+'-'+scenario+'-'+mode,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+    if(!save.ok)problems.push({seed,mode,scenario,quarter:state.quarter,codes:[save.error.code]});
+    else{
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)problems.push({seed,mode,scenario,quarter:state.quarter,codes:[loaded.error.code]});else expect(loaded.value.state).toEqual(state);
+    }
+    rows.push({seed,mode,scenario,settled:trace.length,playerStatus:own(state).status,trace});
+   }
+  }
+  const groups=scenarios.flatMap(scenario=>modes.map(mode=>{
+   const group=rows.filter(r=>r.mode===mode&&r.scenario===scenario);
+   return {scenario,mode,campaigns:group.length,quarters:group.reduce((n,r)=>n+r.settled,0),creditWitnesses:group.filter(r=>r.trace.some(t=>(t.settlement.creditDrawCents??0)>0)).length,restructurings:group.filter(r=>r.trace.some(t=>(t.settlement.restructuredPrincipalCents??0)>0)).length,soldLots:group.reduce((n,r)=>n+r.trace.filter(t=>t.settlement.soldOrderId).length,0),recovered:group.filter(r=>r.trace.some(t=>t.settlement.crisisOpening==='workout'&&t.phase==='normal')).length,endingWorkout:group.filter(r=>r.trace.at(-1)?.phase==='workout').length,closingDebtCents:group.map(r=>r.trace.at(-1)?.debtCents??0),closingCashCents:group.map(r=>r.trace.at(-1)?.cashCents??0),closingCapacityMW:group.map(r=>r.trace.at(-1)?.capacityMW??0),playerLiquidations:group.filter(r=>r.playerStatus==='liquidated').length};
+  }));
+  const report={rows,groups,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8c-rival-distress.json',JSON.stringify(report));
+  console.log('F8C_RIVAL_DISTRESS',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,groups,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(54);
+  expect(rows.every(r=>r.settled===16||r.playerStatus==='liquidated')).toBe(true);
+  expect(groups.some(g=>g.scenario==='temporary-distress'&&g.mode==='restructure'&&g.restructurings>0)).toBe(true);
+  expect(groups.some(g=>g.scenario==='persistent-distress'&&g.mode==='disposal'&&g.soldLots>0)).toBe(true);
+  expect(groups.filter(g=>g.mode==='credit').every(g=>g.restructurings===0&&g.soldLots===0)).toBe(true);
+  expect(groups.filter(g=>g.mode==='restructure').every(g=>g.soldLots===0)).toBe(true);
  },180_000);
 });
