@@ -7,7 +7,7 @@ import {allocateContractWorkload,calculateEffectiveCapacityMW} from './economy';
 import {counterRisk} from './commercialRisk';
 import {outageInputs,outageQuote,RESERVE_RATE_CENTS_PER_MW_WEEK,type OutageResponse} from './outageModel';
 import {QUANTA_TERMS,quantaFollowOn} from './quantaForge';
-import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
+import {exclusiveTerms,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
 
 export type DecisionPreview =
  | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; rateCentsPerMWWeek?:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number; minCreditsCents:number; maxCreditsCents:number; minShortfallMW:number; maxShortfallMW:number}
@@ -64,7 +64,7 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
  if(round&&choiceId.startsWith('accept-')){
   const offer=exclusiveOfferFor(state,round);
   if(!offer)return undefined;
-  const terms=EXCLUSIVE_PACKAGES[offer.packageId];
+  const terms=exclusiveTerms(state,offer.packageId);
   const flexible=company.contracts.find(c=>c.id==='flexible-workload');
   const existing=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations.fulfilledContracts.find(c=>c.contractId==='flexible-workload')?.deliveredMW??0;
   const committed=company.contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0);
