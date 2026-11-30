@@ -7,6 +7,7 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Experimental contextual reputation (F8D)": "Экспериментальная контекстная репутация (F8D)",
   "Strategic promises": "Стратегические обещания",
   "Compliance": "Соблюдение требований",
   "NodeWorks won the power auction": "NodeWorks выиграла аукцион мощности",
