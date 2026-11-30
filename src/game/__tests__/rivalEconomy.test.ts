@@ -394,11 +394,15 @@ describe('F8C autonomous credit',()=>{
   const flows=rivalOperatingFlows(s),m=s.regionalMarkets[0]!,a=actor(s).hiddenMetrics;
   m.referenceEnergyPriceCentsPerMWh=moneyFromCents(Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(Math.min(a.currentWorkloadMW!,a.effectiveCapacityMW!)*m.quarterHours)));
  }
- function financed(fullQuarter=false){
+ function financed(fullQuarter=false,headroomMW=3){
   // Controlled boundary fixture: one expensive operating period consumes
   // savings without crossing the reserve, then a profitable period restores
   // some liquidity but not enough to fund both expansion resources.
   let s=start();actor(s).hiddenMetrics.currentWorkloadMW=24;
+  // Q3 Boreal auction consumes 1 MW before autonomous credit is considered.
+  // Expose one additional already-uncommitted MW in the positive fixture only.
+  // Total regional supply and committed power are unchanged.
+  if(fullQuarter)s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=headroomMW;
   priceForMargin(s,120_000_000-cash(s,RIVAL_ID));
   const close=(state:GameState)=>{
    if(!fullQuarter)return boundary(state);
@@ -413,7 +417,8 @@ describe('F8C autonomous credit',()=>{
   actor(s).hiddenMetrics.currentWorkloadMW=24;
   priceForMargin(s,40_000_000);
   const next=close(s);
-  expect(next.rivalEconomy!.history.at(-1)!.creditDrawCents).toBeGreaterThan(0);
+  if(!fullQuarter||headroomMW>=3)expect(next.rivalEconomy!.history.at(-1)!.creditDrawCents).toBeGreaterThan(0);
+  if(fullQuarter)expect(next.energyMarket?.auction?.winner).toBe('boreal');
   return {opening:s,next,row:next.rivalEconomy!.history.at(-1)!};
  }
  it('requires positive coverage and actual bank liquidity',()=>{
@@ -440,6 +445,14 @@ describe('F8C autonomous credit',()=>{
   const forged=structuredClone(next);forged.rivalEconomy!.history.at(-1)!.creditDrawCents=draw+1;
   expect(validateRivalEconomy(forged)).not.toEqual([]);
   expect(rivalCreditAmount(next,1,40_000_000)).toBe(0);
+ });
+ it('does not borrow when the earlier Boreal auction leaves insufficient firm power',()=>{
+  const {next,row}=financed(true,2);
+  expect(next.regionalMarkets[0]!.immediateFirmPowerHeadroomMW).toBe(1);
+  expect(row.creditDrawCents).toBe(0);
+  expect(row.orderId).toBeUndefined();
+  expect(next.debts.some(d=>d.borrowerId===RIVAL_ID)).toBe(false);
+  expect(validateGameState(next)).toEqual([]);
  });
  it('persists an active debt and puts missed bank service into workout without forgiveness',async()=>{
   let {next:s}=financed(true);
