@@ -39,6 +39,13 @@ const labels={
  risk:['Milestone failure risk','Риск провала этапа'],
  salvage:['Partial delivery if salvaged','Частичная поставка при компромиссе'],
  recovery:['Additional rework cost','Дополнительная цена доработки'],
+ fleet:['Commissioned equipment','Введённое оборудование'],
+ pending:['Existing pending lots (optimistic delivery)','Уже заказанные партии (при полной поставке)'],
+ ceiling:['Physical ceiling excluding equipment','Предел мощности без учёта оборудования'],
+ extraCapacity:['Additional effective capacity after existing orders','Прирост эффективной мощности после текущих заказов'],
+ extraDelivery:['Additional delivery at current allocated demand','Прирост обслуживания при текущем спросе'],
+ extraContribution:['Additional quarterly operating contribution','Прирост квартального операционного потока'],
+ payback:['Simple payback after delivery','Простая окупаемость после поставки'],
  note:['Uses current known conditions; excludes future changes and is not a guaranteed outcome.','При текущих известных условиях; будущие изменения не учитываются. Результат не гарантирован.'],
 } as const;
 
@@ -55,6 +62,8 @@ export function DecisionPreview({preview}:{preview:Preview}){
  case 'technology': rows=[['quantity',formatEquipment(preview.quantity)],['risk',formatPercent(preview.riskPercent/100,0)],['salvage',formatEquipment(preview.salvageQuantity)],['recovery',formatMoney(preview.recoveryCostCents)],['date',formatQuarter(preview.deliveryQuarter)]];if(preview.optionSavingsCents!==undefined)rows.push(['optionSavings',formatMoney(preview.optionSavingsCents)],['optionExpiry',formatQuarter(preview.optionExpiresQuarter!)]);break;
  case 'recovery': case 'equipment': rows=[['quantity',formatEquipment(preview.quantity)],['date',formatQuarter(preview.deliveryQuarter)]];break;
  }
+ const investment=(preview.kind==='technology'||preview.kind==='equipment')?preview.investment:undefined;
+ if(investment)rows.push(['fleet',formatEquipment(investment.currentFleetMW)],['pending',formatEquipment(investment.pendingMW)],['ceiling',formatMW(investment.otherPhysicalCeilingMW,2)],['extraCapacity',formatMW(investment.incrementalEffectiveMW,2)],['extraDelivery',formatMW(investment.incrementalDeliveryMW,2)],['extraContribution',signed(investment.incrementalContributionCents)],['payback',investment.paybackQuarters===null?(locale==='ru'?'Не окупается при текущих условиях':'No payback at current conditions'):formatTerm(Math.ceil(investment.paybackQuarters))]);
  return <section className="pop-decision-preview" data-testid="dilemma-preview" data-preview-kind={preview.kind}>
- <strong>{t('title')}</strong><dl>{rows.map(([key,value])=><div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl><small>{t('note')}</small></section>;
+ <strong>{t('title')}</strong><dl>{rows.map(([key,value])=><div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl><small>{t('note')}</small>{investment&&<small>{locale==='ru'?'Оценка при полной поставке и использовании всего распределённого спроса. Не учитывает сроки ожидания, риск, новые контракты, финансирование и амортизацию.':'Assumes full delivery and all allocated demand planned. Excludes waiting time, risk, new contracts, financing and depreciation.'}</small>}</section>;
 }
