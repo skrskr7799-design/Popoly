@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
-import { EXCLUSIVE_PACKAGES, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import { EXCLUSIVE_PACKAGES, exclusiveTerms, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
 import { counterRisk,counterRefused } from '../systems/commercialRisk';
 import { decisionPreview } from '../systems/dilemmaPreview';
 import { validateGameState } from '../domain/invariants';
@@ -236,5 +236,38 @@ describe('F8B commercial rules',()=>{
   expect(validateGameState(next)).toEqual([]);
   const save=await createCampaignSave(next,metadata('outage-only'));
   expect(save.ok).toBe(true);
+ });
+});
+
+
+describe('F8B revised strict commercial package',()=>{
+ it('offers stronger priority at a bounded discount and preserves legacy pricing',()=>{
+  let witness:{state:GameState;event:NonNullable<ReturnType<typeof getDilemma>>}|undefined;
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);
+   state.quarter=2;state.negotiationProgramEnabled=true;state.riskProgramEnabled=true;
+   state.eventRulesVersion=1;state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;state.decisionBalanceVersion=1;
+   customer(state).relationshipScore=40;
+   const event=getDilemma(state);
+   if(event?.family==='exclusive-offer'&&!counterRefused(state,1)){witness={state,event};break;}
+  }
+  if(!witness)throw Error('Missing strict counteroffer witness');
+  const {state,event}=witness;
+  const old=structuredClone(state);delete old.decisionBalanceVersion;
+  const legacy=resolve(old,response(event,'counter')).state;
+  const pending=resolve(state,response(event,'counter')).state;
+  expect(pending.exclusiveOffer?.packageId).toBe('strict');
+  expect(legacy.exclusiveOffer?.priceCents).toBe(Math.round(flexible(state).priceCentsPerMWQuarter*.88));
+  expect(pending.exclusiveOffer?.priceCents).toBe(Math.round(flexible(state).priceCentsPerMWQuarter*.92));
+  expect(exclusiveTerms(pending,'strict')).toEqual({discount:8,term:4,priorityMW:6});
+  const e=getDilemma(pending)!;
+  const preview=decisionPreview(pending,e,'accept-strict');
+  expect(preview).toMatchObject({kind:'exclusive',priorityMW:6,term:4,priceCents:pending.exclusiveOffer!.priceCents});
+  const accepted=resolve(pending,response(e,'accept-strict')).state;
+  expect(accepted.exclusiveAgreement).toMatchObject({packageId:'strict',startQuarter:4,endQuarter:7,priceCents:pending.exclusiveOffer!.priceCents});
+  expect(validateGameState(accepted)).toEqual([]);
+  const corrupt=structuredClone(accepted);delete corrupt.decisionBalanceVersion;
+  expect(validateExclusiveNegotiation(corrupt)).not.toEqual([]);
+  expect(customer(accepted).nodeworksFlexibleMW!+customer(accepted).kestrelFlexibleMW!+customer(accepted).otherFlexibleMW!).toBeCloseTo(customer(accepted).flexibleDemandMW!,8);
  });
 });
