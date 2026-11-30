@@ -36,3 +36,17 @@ export function fundRivalExpansion(s:GameState,amount:number){
 export function rivalBankArrears(s:GameState){
  return s.debts.filter(d=>d.borrowerId==='kestrel-compute').reduce((n,d)=>n+(d.arrearsInterestCents??0)+(d.arrearsPrincipalCents??0),0);
 }
+
+/** Northstar's one-time principal rescheduling: existing interest remains due,
+ * the full principal remains owed and the rate is unchanged. The lender only
+ * agrees where observed operating margin covers the revised service but not
+ * the original catch-up payment. No standstill, refinancing or fresh cash. */
+export function rivalRestructureTerms(quarter:number,principal:number,principalArrears:number,interestArrears:number,overdue:number,maturity:number,scheduled:number,operatingArrears:number,margin:number){
+ if(overdue<2||principalArrears<=0||principal<=0||operatingArrears!==0||quarter>maturity+1)return undefined;
+ const newMaturity=maturity+3,newScheduled=Math.ceil(principal/(newMaturity-quarter+1));
+ const interest=interestArrears+Math.round(principal*RIVAL_CREDIT_RATE);
+ const oldDue=quarter>=maturity?principal:Math.min(principal,principalArrears+scheduled);
+ const newDue=Math.min(principal,newScheduled);
+ if(newDue>=oldDue||margin<(interest+newDue)*RIVAL_CREDIT_MIN_COVERAGE||margin>=(interest+oldDue)*RIVAL_CREDIT_MIN_COVERAGE)return undefined;
+ return {maturityQuarter:newMaturity,scheduledPrincipalCentsPerQuarter:newScheduled};
+}
