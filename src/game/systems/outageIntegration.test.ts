@@ -3,8 +3,8 @@ import {initializeGame} from '../engine/initialize';
 import {advanceQuarter,validateCommands} from '../engine/advanceQuarter';
 import {getDilemma,dilemmaCost,validateDilemmaHistory,dilemmaOperatingState} from './dilemmas';
 import {decisionPreview} from './dilemmaPreview';
-import {outageDuration,outageQuote,isOutageOutcome} from './outageModel';
-import {inspectionContext} from './inspectionContext';
+import {outageDuration,outageQuote,isOutageOutcome,scarceReserveRate} from './outageModel';
+import {inspectionContext,deferredInspectionPenalty} from './inspectionContext';
 import {validateGameState} from '../domain/invariants';
 import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
 import {loadCampaignSave} from '../persistence/load';
@@ -129,5 +129,51 @@ describe('F8B bounded outage integration',()=>{
   if(!restored.ok)throw Error(restored.error.message);
   expect(restored.value.state.eventRulesVersion).toBeUndefined();
   expect(restored.value.state.dilemmaHistory).toEqual(legacy.dilemmaHistory);
+ });
+});
+
+describe('F8B.5 scarcity pricing and inspection persistence',()=>{
+ function tuned(){
+  const {state,event}=fixture();
+  state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;
+  return {state,event:getDilemma(state)??event};
+ }
+ it('prices scarce reserved capacity without repricing earlier records',()=>{
+  const {state,event}=tuned();
+  const quote=outageQuote(state,'reserve')!;
+  expect(quote.rateCentsPerMWWeek).toBe(scarceReserveRate(quote.reserveAvailableMW));
+  expect(scarceReserveRate(1)).toBeGreaterThan(scarceReserveRate(3));
+  const p=decisionPreview(state,event,'reserve',13);
+  if(p?.kind!=='outage')throw Error('Missing forecast');
+  expect(p.maxCostCents).toBe(quote.maximumCostCents);
+  expect(p.flexibleMW).toBe(0);
+  const result=advanceQuarter(state,{workloadDecisions:[{companyId:'nodeworks',desiredWorkloadMW:13}],dilemmaResponse:{eventId:event.id,choiceId:'reserve'}});
+  if(!result.ok)throw Error(JSON.stringify(result.issues));
+  const outcome=result.report.dilemmaOutcome!.outage!;
+  expect(outcome.actualCostCents).toBe(Math.round(outcome.reservedMW*outcome.weeks*quote.rateCentsPerMWWeek!));
+  expect(outcome.actualCostCents).toBeLessThanOrEqual(p.maxCostCents);
+  expect(ops(result).deliveredWorkloadMW).toBeGreaterThanOrEqual(p.minDeliveredMW-1e-7);
+  expect(ops(result).deliveredWorkloadMW).toBeLessThanOrEqual(p.maxDeliveredMW+1e-7);
+  expect(validateGameState(result.state)).toEqual([]);
+  const forged=structuredClone(result.state);
+  forged.dilemmaHistory!.at(-1)!.outage!.rateCentsPerMWWeek=1_000_000;
+  expect(validateDilemmaHistory(forged)).not.toEqual([]);
+  const legacy=structuredClone(state);delete legacy.outageBalanceVersion;
+  expect(outageQuote(legacy,'reserve')!.rateCentsPerMWWeek).toBeUndefined();
+ });
+ it('deferral remains active for a bounded period, while repair clears the incident',()=>{
+  const {state}=tuned(),wait=resolve(state,'wait');
+  const terms=inspectionContext(wait.state)!;
+  expect(terms.durationQuarters).toBe(terms.severe?3:2);
+  const repair=resolve(wait.state,'repair'),defer=resolve(wait.state,'defer');
+  expect(deferredInspectionPenalty(repair.state)).toBe(0);
+  expect(deferredInspectionPenalty(defer.state)).toBeCloseTo(terms.penaltyBps/10000);
+  expect(deferredInspectionPenalty({...defer.state,quarter:wait.state.quarter+terms.durationQuarters})).toBe(0);
+  expect(defer.state.operatingCompanies[0]!.capacity.reliability).toBe(wait.state.operatingCompanies[0]!.capacity.reliability);
+  expect(validateGameState(defer.state)).toEqual([]);
+ });
+ it('requires explicit opt-in and keeps earlier experimental games on previous terms',()=>{
+  expect(CampaignSession.start({seed:42,eventRulesVersion:1}).state.outageBalanceVersion).toBeUndefined();
+  expect(CampaignSession.start({seed:42,eventRulesVersion:1,outageBalanceVersion:1}).state.outageBalanceVersion).toBe(1);
  });
 });
