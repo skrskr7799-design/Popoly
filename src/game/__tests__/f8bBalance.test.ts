@@ -301,17 +301,20 @@ function disciplinedPlan(state:GameState):QuarterCommands{
  if(cap.reliability<.99&&state.quarter<=12)add('resilience-security-program');
  return commands;
 }
-describe('F8B long-horizon investment audit',()=>{
- it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',()=>{
+const investmentModes=['growth','disciplined','grid-disciplined'] as const;
+function investmentMatrix(seedSet:readonly number[],expanded=false){
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
-  for(const seed of seeds)for(const mode of ['growth','disciplined','grid-disciplined'] as const){
+  for(const seed of seedSet)for(const mode of investmentModes){
    const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
    const initial=financeSnapshot(session.state);
    const trace=[];
+   const sampledFamilies=new Set<string>();
+   let terminal='horizon';
+   let redirectedMW=0;
    for(let n=0;n<40;n++){
     let opening=session.state;
-    if(own(opening).status==='liquidated')break;
+    if(own(opening).status==='liquidated'){terminal='liquidated';break;}
     const auction=opening.economicIntegration?.auction;
     // Highest published bid, not a peek at the rival's private bid.
     const auctions:string[]=[];
@@ -328,21 +331,45 @@ describe('F8B long-horizon investment audit',()=>{
     }
     let gridContributionCents=0;
     if(mode==='grid-disciplined'&&!gridExpansionReason(opening)&&own(opening).capacity.gridAllocationMW<=Math.min(own(opening).capacity.installedITMW,own(opening).capacity.operationalLimitMW,own(opening).capacity.commissionedEquipmentMW+pendingEquipmentMW(opening))&&cash(opening)>GRID_EXPANSION_COST_CENTS*2){
+     const before=opening;
      const r=session.executeEnergy(opening.quarter,'expand-grid');
-     if(r.ok){gridContributionCents=GRID_EXPANSION_COST_CENTS;opening=session.state;}
+     if(r.ok){gridContributionCents=GRID_EXPANSION_COST_CENTS;opening=session.state;
+      if(expanded){const entityCash=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!.cashCents;
+       if(entityCash(before,'nodeworks')-entityCash(opening,'nodeworks')!==gridContributionCents||entityCash(opening,'solara-grid')-entityCash(before,'solara-grid')!==gridContributionCents||opening.regionalMarkets[0]?.availablePowerMW!==before.regionalMarkets[0]?.availablePowerMW)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.grid_transfer']});
+      }
+     }
      else problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(i=>i.code)});
+    }
+    // Sample the first reachable event of each family per grid trajectory.
+    // Keep the sample bounded; choice comparisons remain four-quarter estimates.
+    if(expanded&&mode==='grid-disciplined'){
+     const event=getDilemma(opening);
+     if(event&&!sampledFamilies.has(event.family)){sampledFamilies.add(event.family);auditChoices(opening,'growth',event,true);}
     }
     const commands=mode!=='growth'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
     const r=session.advance(commands);
-    if(!r.ok){problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(x=>x.code)});break;}
+    if(!r.ok){terminal='engine-error';problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(x=>x.code)});break;}
+    redirectedMW+=r.report.dilemmaOutcome?.exclusiveDecision?.redirectedMW??0;
+    if(expanded){
+     const o=ops(r.report);
+     if(r.state.quarter!==opening.quarter+1||o.grossRevenueCents!==o.revenueCents+o.serviceCreditCents)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.accounting_or_chronology']});
+     for(const b of r.report.entityCashBridges.filter(b=>b.organizationId==='nodeworks'||b.organizationId===opening.holding.organizationId)){
+      const expected=b.openingCashCents+b.operatingCashContributionCents-b.interestPaidCents+b.interestIncomeCents+b.financingCashFlowCents+b.investmentCashFlowCents+(b.operatingPayablesAccruedCents??0)-(b.operatingPayablesPaidCents??0);
+      if(b.closingCashCents!==expected||b.closingCashCents-b.openingCashCents!==b.netCashChangeCents)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.cash_bridge:'+b.organizationId]});
+     }
+    }
     const closing=financeSnapshot(r.state),cap=own(r.state).capacity;
     const violations=validateGameState(r.state);
     if(violations.length)problems.push({seed,mode,quarter:opening.quarter,codes:violations.map(x=>x.code)});
     trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions,gridContributionCents,regionalSupplyMW:r.state.regionalMarkets[0]?.availablePowerMW,gridProjects:r.state.gridExpansionProjects??[]});
    }
-   rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,trace});
+   rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,redirectedMW,trace});
   }
-  const report={assetLedgerVersion:1,rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  return {assetLedgerVersion:1,rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+}
+describe('F8B long-horizon investment audit',()=>{
+ it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',()=>{
+  const report=investmentMatrix(seeds),{rows,problems}=report;
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
   console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
@@ -352,3 +379,32 @@ describe('F8B long-horizon investment audit',()=>{
   expect(rows.some(r=>r.mode==='grid-disciplined'&&r.trace.some(t=>t.gridContributionCents>0))).toBe(true);
  },180_000);
 });
+
+
+// 100 unique, reproducible seeds including the original twelve. Each shard
+// has 25 seeds; all three policies run on every seed. The normal test suite
+// retains the smaller regression matrix. The CI matrix runs only this test.
+const acceptanceSeeds=[...new Set([...seeds,...Array.from({length:100},(_,i)=>i+1)])].slice(0,100);
+const shardText=process.env.POPOLY_BALANCE_SHARD;
+it.skipIf(shardText===undefined)('expanded acceptance shard',()=>{
+ const shard=Number(shardText);
+ expect(Number.isInteger(shard)&&shard>=0&&shard<4).toBe(true);
+ expect(new Set(acceptanceSeeds).size).toBe(100);
+ const selected=acceptanceSeeds.slice(shard*25,(shard+1)*25);
+ const report=investmentMatrix(selected,true);
+ const eventCounts:Record<string,number>={};
+ for(const row of report.rows)for(const t of row.trace)if(t.event&&t.choice){
+  const key=t.event+':'+t.choice;
+  eventCounts[key]=(eventCounts[key]??0)+1;
+ }
+ const evidence={...report,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
+  sampledChoices:tunedObservations,sampledBranches:tunedBranchCount,branchFailures:failures};
+ mkdirSync('audit-results',{recursive:true});
+ writeFileSync('audit-results/f8b-acceptance-'+shard+'.json',JSON.stringify(evidence));
+ console.log('F8B_ACCEPTANCE_SUMMARY',JSON.stringify({shard,seeds:selected,trajectories:report.rows.length,settledQuarters:report.settledQuarters,sampledBranches:tunedBranchCount,problems:report.problems.slice(0,20),branchFailures:failures.slice(0,20)}));
+ expect(report.rows).toHaveLength(75);
+ expect(report.problems).toEqual([]);
+ expect(failures).toEqual([]);
+ expect(report.rows.every(r=>r.settled===40||r.terminal==='liquidated')).toBe(true);
+ expect(tunedBranchCount).toBeGreaterThan(0);
+},300_000);
