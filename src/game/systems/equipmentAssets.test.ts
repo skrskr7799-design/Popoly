@@ -20,7 +20,7 @@ const resolve=(s:GameState,c:QuarterCommands={})=>{const r=advanceQuarter(s,c);i
 describe('Delivered equipment asset register',()=>{
  it('recognizes actual standard delivery only, preserves cash, and depreciates once per quarter',async()=>{
   const s=enabled(initializeGame(2035));
-  const legacy=structuredClone(s);delete legacy.assetLedgerVersion;
+  const legacy:GameState=structuredClone(s);delete legacy.assetLedgerVersion;
   const order={launchInitiatives:['secure-equipment-allocation']};
   const a=resolve(s,order).state,b=resolve(a).state;
   expect(lots(a)).toEqual([]);expect(lots(b)).toEqual([]);
