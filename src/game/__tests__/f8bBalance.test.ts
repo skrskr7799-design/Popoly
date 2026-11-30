@@ -324,7 +324,7 @@ async function investmentMatrix(seedSet:readonly number[],expanded=false){
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
   for(const seed of seedSet)for(const mode of investmentModes){
-   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(expanded?{decisionBalanceVersion:1 as const}:{}),...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(expanded?{decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const}:{}),...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
    const initial=financeSnapshot(session.state);
    const trace=[];
    const sampledFamilies=new Set<string>();
@@ -434,7 +434,7 @@ it.skipIf(shardText===undefined)('expanded acceptance shard',async()=>{
   const key=t.event+':'+t.choice;
   eventCounts[key]=(eventCounts[key]??0)+1;
  }
- const evidence={...report,decisionBalanceVersion:1,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
+ const evidence={...report,decisionBalanceVersion:1,exclusiveTierVersion:1,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
   sampledChoices:tunedObservations,sampledBranches:tunedBranchCount,branchFailures:failures};
  mkdirSync('audit-results',{recursive:true});
  writeFileSync('audit-results/f8b-acceptance-'+shard+'.json',JSON.stringify(evidence));
