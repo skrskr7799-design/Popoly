@@ -2,6 +2,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import 'fake-indexeddb/auto';
 import {describe,it,expect} from 'vitest';
+import {exportCampaignChronicle} from '../campaign/identity';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {validateGameState} from '../domain/invariants';
@@ -36,6 +37,8 @@ describe('F8F corporate mandates',()=>{
   const loaded=await CampaignSession.restore('mandates',repo);
   if(!loaded.ok)throw Error(loaded.error.message);
   expect(loaded.value.session.state).toEqual(s.state);
+  const chronicle=JSON.parse(exportCampaignChronicle(s.state.campaignIdentity!,s.state));
+  expect(chronicle.shareholderMandates.map((r:{status:string})=>r.status)).toEqual(['fulfilled','active']);
   const malformed=structuredClone(s.state);malformed.mandateHistory![0]!.votes[0]!.votes++;
   expect(validateMandates(malformed)).not.toEqual([]);
   const malformedShape=structuredClone(s.state);malformedShape.mandateHistory![0]!.quarter=3;
