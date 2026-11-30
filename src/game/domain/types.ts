@@ -309,6 +309,8 @@ export interface GameState {
   scenarioRulesVersion?: 1;
   /** Revised emergency pricing and bounded corrective-work consequences. */
   outageBalanceVersion?: 1;
+  /** Delivered equipment cost register with deterministic depreciation. */
+  assetLedgerVersion?: 1;
   dilemmaHistory?: import('../systems/dilemmas').DilemmaRecord[];
   procurementOrders?: ProcurementOrder[];
   schemaVersion: 1; scenarioId: string; scenarioVersion: string; seed: number; quarter: number;
