@@ -6,7 +6,7 @@ import type { GameState, ValidationIssue } from '../domain/types';
 import { DilemmaPanel, QuantaProjectsPanel } from './DilemmaPanel';
 import { pulseBudget, pulseCommands, pulseDilemma, pulseEmergencyOptions, type QuarterPulse } from '../campaign/quarterPulse';
 import { getInitiativeDefinition } from '../scenario/initiatives';
-import { formatMoney, formatQuarter, formatRemaining } from './format';
+import { formatMoney, formatQuarter, formatRemaining, formatMW } from './format';
 
 export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma, onNext, onSkip }: {
   state: GameState;
@@ -38,10 +38,11 @@ export function QuarterPulsePanel({ state, pulse, issues, onEmergency, onDilemma
       <div><Clock3 size={18}/><span>{gameText('Quarter status')}</span><strong>{pulse.month} / 3</strong></div>
     </div>
     <section className="pop-panel pop-pulse-projects"><h3>{gameText('Locked directives and project milestones')}</h3>
+      {(commands.workloadDecisions??[]).map(w=><div className="pop-pulse-row" data-testid="locked-workload" key={w.companyId}><span>{gameText('Operating workload target')}</span><strong>{formatMW(w.desiredWorkloadMW,2)}</strong></div>)}
       {(commands.launchInitiatives ?? []).map((id) => <div className="pop-pulse-row" key={id}><span>{gameText(getInitiativeDefinition(id)?.name ?? id)}</span><small>{gameText('Scheduled for quarter settlement')}</small></div>)}
       {activeProjects.map((project) => <div className="pop-pulse-row" key={project.id}><span>{gameText(getInitiativeDefinition(project.initiativeId)?.name ?? project.initiativeId)}</span><small>{formatRemaining(project.remainingQuarters)} · {gameText('Opening schedule')}{project.risk && <> · {gameText('Project risk: ' + project.risk.status)}</>}</small></div>)}
       {pendingCount > 0 && <p>{pendingCount} · {gameText('Other locked directives')}</p>}
-      {!activeProjects.length && !(commands.launchInitiatives ?? []).length && !pendingCount && <p className="pop-muted">{gameText('No discretionary orders. Routine operations continue.')}</p>}
+      {!activeProjects.length && !(commands.launchInitiatives ?? []).length && !pendingCount && !commands.workloadDecisions?.length && <p className="pop-muted">{gameText('No discretionary orders. Routine operations continue.')}</p>}
       <p className="pop-muted">{gameText('Milestones show the opening schedule, not guaranteed completion or actual monthly production.')}</p>
     </section>
     {pulse.month === 1 && <section className="pop-panel pop-pulse-projects"><h3>{gameText('Opening signals')}</h3><p>{gameText('Review the execution schedule. An emergency decision can be added next month if resources permit.')}</p></section>}
