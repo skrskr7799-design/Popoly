@@ -7,6 +7,7 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Unresolved compliance setbacks": "Неустранённые нарушения истории соответствия",
   "Experimental autonomous rival economy (F8C)": "Экспериментальная автономная экономика конкурента (F8C)",
   "Supplier confirmed a commissioned equipment sale": "Поставщик подтвердил продажу введённого в эксплуатацию оборудования",
   "Commissioned equipment sale": "Продажа введённого в эксплуатацию оборудования",
