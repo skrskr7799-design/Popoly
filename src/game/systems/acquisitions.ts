@@ -31,7 +31,7 @@ export function acquisitionEntryQuarter(s:GameState){
  return rows.length===3&&(rows.some(r=>r.effectiveMW>=i.baseline.effectiveMW+1)||rows.every(r=>r.status==='operating'&&r.operatingContributionCents>0&&r.serviceCreditCents===0&&r.arrearsCents===0&&r.payablesCents===0&&r.covenantBreaches===0))?5:6;
 }
 export function introduceAcquisitionMarket(s:GameState):GameState{
-  if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<6)return s;
+  if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<acquisitionEntryQuarter(s))return s;
   const next=structuredClone(s);
   next.organizations.push(
     {id:VELA_ID,name:'Vela Edge Systems',kind:'operating_company',cashCents:moneyFromCents(VELA_ENTRY_CASH),debtCents:moneyFromCents(0),reputation:65},
