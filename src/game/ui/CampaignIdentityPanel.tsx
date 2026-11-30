@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import { AMBITIONS, AMBITION_COPY, campaignAchievements, campaignGoals, exportCampaignChronicle, measureCampaign, openingProfile, type Ambition, type CampaignGoal, type CampaignMetrics } from '../campaign/identity';
+import { acquisitionEntryQuarter,acquisitionReadiness } from '../systems/acquisitions';
+import { STATE_START } from '../systems/stateContracts';
+import { AURELIA_START } from '../systems/sovereignCapital';
 import { gameText } from '../../i18n/game';
 import { formatMillions, formatPercent, formatQuarter, formatMW } from './format';
 import { Check, Download, Flag, Trophy } from 'lucide-react';
@@ -35,6 +38,16 @@ function ProfileMetrics({ metrics }: { metrics: CampaignMetrics }) {
     <div><small>{gameText('Operational resilience')}</small><strong>{formatPercent(metrics.reliability,2)}</strong></div>
   </div>;
 }
+function Progression({state}:{state:GameState}){
+ const ready=acquisitionReadiness(state);
+ const dates=[state.acquisitionMarket?.introducedQuarter,state.capitalMarket?.openedQuarter,state.stateProcurement?.openedQuarter,state.sovereignCapital?.openedQuarter];
+ const earliest=[acquisitionEntryQuarter(state),10,STATE_START,AURELIA_START];
+ const names=['Mergers & acquisitions','Capital & equity','PUBLIC PROCUREMENT','SOVEREIGN CAPITAL'];
+ const conditions=['Q5: gain 1 MW effective capacity or complete three profitable, obligation-free quarters in Q1–Q3. Otherwise Q6.','Operating Vela, group management and no live or just-closed tender.','Regulatory programme introduced.','Public procurement introduced.'];
+ return <details data-testid="campaign-progression"><summary>{gameText('CAMPAIGN PROGRESS')}</summary>
+ {names.map((name,i)=><div key={name} className="pop-identity-quarter"><strong>{gameText(name)}</strong><small>{gameText(dates[i]===undefined?'Earliest entry':'Opened')} · {formatQuarter(dates[i]??earliest[i]!)}</small>{dates[i]===undefined&&<p>{gameText(conditions[i]!)}</p>}{i===0&&dates[i]===undefined&&<p>{gameText('Effective capacity')}: +1 MW · {gameText(ready.growth?'Met':'Not met')} · {gameText('Healthy quarters')}: {ready.healthy}/3 · {ready.settled}/3 {gameText('Settled')}</p>}</div>)}
+ </details>;
+}
 export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { state: GameState; onAdopt?: (id: Ambition) => void; compact?: boolean }) {
   const [choice,setChoice] = useState<Ambition>('scale');
   const [expanded,setExpanded] = useState(false);
@@ -57,6 +70,7 @@ export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { sta
     <h3>{gameText(AMBITION_COPY[identity.ambition].name)}</h3>
     <p>{gameText(AMBITION_COPY[identity.ambition].description)}</p>
     <Goals goals={goals}/>
+    {state.progressionVersion===1&&<Progression state={state}/>}
     {profile && <article className="pop-identity-profile" data-testid="opening-profile">
       <span className="pop-eyebrow">{gameText('EIGHT-QUARTER PROFILE')} · {formatQuarter(8)}</span>
       <h3>{gameText(profile.title)}</h3>
