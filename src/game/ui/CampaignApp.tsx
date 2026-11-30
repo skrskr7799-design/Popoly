@@ -428,59 +428,43 @@ export default function CampaignApp() {
       ...(creditRequest.collateral.trim() ? { collateralDescription: creditRequest.collateral.trim() } : {}),
     }]
     : [];
+  const applyRecoveryResult=(result:{ok:true}|{ok:false;code:string;message:string},entityId='nodeworks')=>{
+    if(!result.ok){setIssues([{code:result.code,message:result.message,entityId}]);return false;}
+    setReport(null);setIssues([]);setRevision(v=>v+1);return true;
+  };
   const fileNodeWorksAdministration = (requestedTrigger?: AdministrationTrigger) => {
     const hasDebtDefault = state.debts.some((debt) => debt.borrowerId === 'nodeworks' && debt.paymentStatus === 'defaulted');
     const hasOverdueTrade = (state.operatingPayables ?? []).some((payable) =>
       payable.entityId === 'nodeworks' && payable.outstandingAmountCents > 0 && payable.dueQuarter < state.quarter);
     const result = session.openAdministration('nodeworks', requestedTrigger ??
       (hasDebtDefault ? 'debt-default' : hasOverdueTrade ? 'trade-creditor-arrears' : 'voluntary'));
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
+    if(!applyRecoveryResult(result))return;
     setSelectedProcurement(null);
     setSelectedExpediteOrders([]);
     setSelected([]);
-    setIssues([]);
-    setRevision((value) => value + 1);
+
   };
   const completeNodeWorksReorganization = (caseId: string) => {
     const result = session.reorganizeAdministration(caseId);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
-    setIssues([]);
-    setRevision((value) => value + 1);
+    if(!applyRecoveryResult(result))return;
+
   };
 
   const proposeNodeWorksWorkout = (proposal: CreditorWorkoutProposal) => {
     const result = session.proposeCreditorWorkout(proposal);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: proposal.entityId }]);
-      return;
-    }
-    setReport(null);
-    setIssues([]);
-    setRevision((value) => value + 1);
+    if(!applyRecoveryResult(result,proposal.entityId))return;
+
   };
 
   const liquidateNodeWorks = (caseId: string) => {
     if (!window.confirm(gameText(canContinueGroup(state) ? 'Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.' : 'Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.'))) return;
     const result = session.liquidateAdministration(caseId);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
+    if(!applyRecoveryResult(result))return;
     setSelected([]);
     setSelectedExpediteOrders([]);
     setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
-    setIssues([]);
-    setRevision((value) => value + 1);
+
   };
 
   const beginQuarter = () => {
