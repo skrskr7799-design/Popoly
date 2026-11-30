@@ -16,7 +16,7 @@ export type DecisionPreview =
  | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number}
  | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
  | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number; investment?:EquipmentInvestmentEstimate}
- | {kind:'recovery'; quantity:number; deliveryQuarter:number}
+ | {kind:'recovery'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'equipment'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate};
 
 export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,plannedMW?:number):DecisionPreview|undefined{
@@ -82,7 +82,9 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
   const project=state.quantaProjects?.find(p=>p.id===event.targetId);
   if(!project)return undefined;
   const terms=QUANTA_TERMS[project.mode];
-  return {kind:'recovery',quantity:choiceId==='abandon'?0:choiceId==='salvage'?terms.quantity/2:terms.quantity,deliveryQuarter:project.deliveryQuarter+(choiceId==='rework'?1:0)};
+  const quantity=choiceId==='abandon'?0:choiceId==='salvage'?terms.quantity/2:terms.quantity;
+  const withoutCurrent={...state,quantaProjects:state.quantaProjects?.filter(p=>p.id!==project.id)};
+  return {kind:'recovery',quantity,deliveryQuarter:project.deliveryQuarter+(choiceId==='rework'?1:0),...(state.decisionBalanceVersion===1&&quantity>0?{investment:equipmentInvestmentEstimate(withoutCurrent,quantity,choice.costCents)}:{})};
  }
  if(event.family==='equipment-window'&&choiceId==='reserve')return {kind:'equipment',quantity:6,deliveryQuarter:event.quarter+2,investment:equipmentInvestmentEstimate(state,6,choice.costCents+(getInitiativeDefinition('secure-equipment-allocation')?.upfrontCostCents??0))};
  return undefined;
