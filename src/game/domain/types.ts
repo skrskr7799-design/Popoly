@@ -326,6 +326,7 @@ export interface GameState {
   rivalDisposalVersion?: 1;
   reputationMemoryVersion?: 1;
   progressionVersion?: 1;
+  assemblyVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;

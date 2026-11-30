@@ -65,6 +65,7 @@ export interface CampaignSessionOptions {
   rivalDisposalVersion?: 1;
   reputationMemoryVersion?: 1;
   progressionVersion?: 1;
+  assemblyVersion?: 1;
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
   campaignId?: string;
@@ -164,6 +165,7 @@ export class CampaignSession {
     if(options.earlyRivalVersion===1&&options.rivalStrategyVersion===1){initial.rivalStrategyVersion=1;if(options.rivalPowerVersion===1){initial.rivalPowerVersion=1;if(options.rivalCrisisVersion===1){initial.rivalCrisisVersion=1;if(options.rivalCreditVersion===1){initial.rivalCreditVersion=1;if(options.rivalRestructureVersion===1){initial.rivalRestructureVersion=1;if(options.rivalDisposalVersion===1)initial.rivalDisposalVersion=1;}}}}}
     if(options.reputationMemoryVersion===1&&initial.decisionBalanceVersion===1)initial.reputationMemoryVersion=1;
     if(options.progressionVersion===1&&initial.decisionBalanceVersion===1)initial.progressionVersion=1;
+    if(options.assemblyVersion===1&&initial.decisionBalanceVersion===1)initial.assemblyVersion=1;
     return new CampaignSession({
       state: options.earlyRivalVersion===1?initializeEarlyRival(options.ambition ? withCampaignIdentity(initial, options.ambition) : initial):options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,

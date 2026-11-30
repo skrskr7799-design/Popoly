@@ -1,3 +1,4 @@
+import {assemblyRestricted,ASSEMBLY_MESSAGE,clearObligations,distributionTransfers} from './shareholderAssembly';
 import { sovereignDistributionRestricted, sovereignVote } from './sovereignCapital';
 import { OPTION_NET_SHARES } from './executiveManagement';
 import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
@@ -29,10 +30,7 @@ export function hasVotingControl(state: GameState): boolean {
   const issued = company(state)?.issuedShares ?? 0;
   return issued > 0 && (stake(state,state.holding.organizationId)?.votingShares ?? 0) > issued / 2;
 }
-function financiallyClear(state: GameState) {
-  return !(state.operatingPayables ?? []).some(p=>p.entityId===ownId && p.outstandingAmountCents>0) &&
-    !state.debts.some(d=>d.borrowerId===ownId && ((d.arrearsInterestCents??0)>0 || (d.arrearsPrincipalCents??0)>0 || d.paymentStatus==='defaulted' || d.covenantStatus==='breached'));
-}
+const financiallyClear=(state:GameState)=>clearObligations(state,ownId);
 function ballot(state: GameState, action: CorporateAction): CorporateVote[] {
   if(action!=='subscribe-equity' && action!=='distribute-dividend') return [];
   return state.ownership.filter(s=>s.companyId===ownId && s.votingShares>0).map(s=>({
@@ -49,6 +47,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
   if(!target || target.status==='administration' || target.status==='liquidated' || !hasVotingControl(state)) return failure('corporate.control','Corporate actions require an operating subsidiary under voting control.');
   if((state.corporateHistory??[]).some(row=>row.quarter===quarter)) return failure('corporate.limit','A corporate action has already been executed this quarter.');
   if(!state.organizations.some(o=>o.id===founders) || !state.organizations.some(o=>o.id===fund)) return failure('corporate.counterparty','The corporate counterparties are unavailable.');
+  if((action==='subscribe-equity'||action==='distribute-dividend')&&assemblyRestricted(state))return failure('corporate.assembly',ASSEMBLY_MESSAGE);
   if(action==='distribute-dividend'&&sovereignDistributionRestricted(state))return failure('sovereign.distribution_restricted','The sovereign strategic agreement temporarily prohibits NodeWorks dividends.');
   const next=structuredClone(state);
   const nextCompany=company(next)!;
@@ -83,13 +82,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
       transfer(holding,ownId,shares*SHARE_PRICE_CENTS);
     } else {
       if(!financiallyClear(state) || cash(state,ownId)-DIVIDEND_CENTS<SUBSIDIARY_RESERVE_CENTS) return failure('corporate.reserve','Distribution requires cleared obligations and a USD 3m subsidiary cash reserve.');
-      const owners=state.ownership.filter(s=>s.companyId===ownId && s.shares>0).sort((a,b)=>a.ownerId.localeCompare(b.ownerId));
-      let allocated=0;
-      // Integer-cent pro rata allocation, deterministic remainder to last owner.
-      owners.forEach((s,i)=>{
-        const cents=i===owners.length-1?DIVIDEND_CENTS-allocated:Number(BigInt(DIVIDEND_CENTS)*BigInt(s.shares)/BigInt(target.issuedShares));
-        allocated+=cents;if(cents>0) transfer(ownId,s.ownerId,cents);
-      });
+      transfers.push(...distributionTransfers(ownId,DIVIDEND_CENTS,target.issuedShares,state.ownership.filter(s=>s.companyId===ownId)));
     }
   }
   if(next.executiveManagement?.optionVestQuarter !== undefined && (stake(next,holding)?.votingShares ?? 0) - OPTION_NET_SHARES <= nextCompany.issuedShares / 2) return failure('executive.option_reserve','The holding lacks sufficient shares to reserve the option without losing control.');
@@ -128,31 +121,24 @@ export function validateCorporateHistory(state:GameState):ValidationIssue[]{
   for(const row of history){
     if(!isCorporateRecord(row)||row.quarter<=last||row.quarter>state.quarter||row.transfers.some(t=>!ids.has(t.fromId)||!ids.has(t.toId)||t.fromId===t.toId)||row.votes.some(v=>!ids.has(v.ownerId)))return invalid();
     const resolution=row.action==='subscribe-equity'||row.action==='distribute-dividend';
+    if(resolution&&assemblyRestricted(state,row.quarter))return invalid();
     if(resolution!==Boolean(row.votes.length)||new Set(row.votes.map(v=>v.ownerId)).size!==row.votes.length)return invalid();
     const total=row.transfers.reduce((sum,t)=>sum+t.cents,0);
+    const all=row.votes.reduce((sum,v)=>sum+v.votes,0);
+    if(resolution){
+      const yes=row.votes.filter(v=>v.support).reduce((sum,v)=>sum+v.votes,0);
+      if(row.votes.some(v=>v.votes<=0)||!row.votes.some(v=>v.ownerId===holding&&v.support)||!Number.isSafeInteger(all)||!all||(row.action==='subscribe-equity'?yes*3<all*2:yes*2<=all))return invalid();
+    }
     if(row.action==='distribute-dividend'){
       if(row.shares!==0||total!==DIVIDEND_CENTS||row.transfers.some(t=>t.fromId!==ownId)||new Set(row.transfers.map(t=>t.toId)).size!==row.transfers.length)return invalid();
-      const ordered=row.votes.slice().sort((a,b)=>a.ownerId.localeCompare(b.ownerId));
-      const all=ordered.reduce((sum,v)=>sum+v.votes,0);
-      if(!Number.isSafeInteger(all)||all<=0)return invalid();
-      let allocated=0;
-      for(const [i,v] of ordered.entries()){
-        const expected=i===ordered.length-1?DIVIDEND_CENTS-allocated:Number(BigInt(DIVIDEND_CENTS)*BigInt(v.votes)/BigInt(all));
-        allocated+=expected;
-        if((row.transfers.find(t=>t.toId===v.ownerId)?.cents??0)!==expected)return invalid();
-      }
-      if(row.transfers.some(t=>!ordered.some(v=>v.ownerId===t.toId)))return invalid();
+      const expected=distributionTransfers(ownId,DIVIDEND_CENTS,all,row.votes.map(v=>({ownerId:v.ownerId,shares:v.votes})));
+      if(expected.length!==row.transfers.length||expected.some(e=>row.transfers.find(t=>t.toId===e.toId)?.cents!==e.cents))return invalid();
     }else{
       const expectedFrom=row.action==='sell-fund'?fund:holding;
       const expectedTo=row.action==='buy-founders'?founders:row.action==='buy-fund'?fund:row.action==='sell-fund'?fund:row.action==='buy-halden'?HALDEN_ID:ownId;
       // Secondary sales transfer cash opposite to shares.
       const actualTo=row.action==='sell-fund'?holding:expectedTo;
       if(row.shares!==SHARE_BLOCK||row.transfers.length!==1||total!==row.shares*(row.action==='buy-halden'?HALDEN_EXIT_PRICE:SHARE_PRICE_CENTS)||row.transfers[0]?.fromId!==expectedFrom||row.transfers[0]?.toId!==actualTo)return invalid();
-    }
-    if(resolution){
-      if(row.votes.some(v=>v.votes<=0)||!row.votes.some(v=>v.ownerId===holding&&v.support))return invalid();
-      const all=row.votes.reduce((sum,v)=>sum+v.votes,0),yes=row.votes.filter(v=>v.support).reduce((sum,v)=>sum+v.votes,0);
-      if(!Number.isSafeInteger(all)||!all||(row.action==='subscribe-equity'?yes*3<all*2:yes*2<=all))return invalid();
     }
     last=row.quarter;
   }

@@ -1,3 +1,4 @@
+import {assemblyRestricted,ASSEMBLY_MESSAGE,clearObligations,distributionTransfers} from './shareholderAssembly';
 import type { GameState, ValidationIssue } from '../domain/types';
 import type { QuarterReport } from './quarterReport';
 import { moneyFromCents } from '../domain/money';
@@ -33,11 +34,6 @@ export function groupPortfolio(s:GameState,report:QuarterReport){
    effectiveMW:controlled.reduce((n,c)=>n+c.effectiveMW,0)};
 }
 const fail=(code:string,message:string):GroupResult=>({ok:false,issues:[{code,message}]});
-function clear(s:GameState,id:string){return !(s.operatingPayables??[]).some(p=>p.entityId===id&&p.outstandingAmountCents>0)&&!s.debts.some(d=>d.borrowerId===id&&((d.arrearsPrincipalCents??0)>0||(d.arrearsInterestCents??0)>0||d.paymentStatus==='defaulted'||d.covenantStatus==='breached'));}
-function allocate(s:GameState,id:string,amount:number):GroupTransfer[]{
- const c=own(s,id)!;const owners=s.ownership.filter(o=>o.companyId===id&&o.shares>0).sort((a,b)=>a.ownerId.localeCompare(b.ownerId));
- let used=0;return owners.map((o,i)=>{const cents=i===owners.length-1?amount-used:Number(BigInt(amount)*BigInt(o.shares)/BigInt(c.issuedShares));used+=cents;return {fromId:id,toId:o.ownerId,cents};}).filter(t=>t.cents>0);
-}
 /** Existing shares are unchanged: support is an explicitly non-dilutive
  * capital contribution, including the economic benefit to minority holders. */
 export function executeGroupAction(s:GameState,quarter:number,id:string,action:GroupAction):GroupResult{
@@ -46,12 +42,13 @@ export function executeGroupAction(s:GameState,quarter:number,id:string,action:G
  const holding=s.holding.organizationId,c=own(s,id)!,transfers:GroupTransfer[]=[];
  if(action==='capital-support')transfers.push({fromId:holding,toId:id,cents:SUPPORT_CENTS});
  if(action==='dividend'){
-   if(!clear(s,id)||(org(s,id)?.cashCents??0)-DISTRIBUTION_CENTS<RESERVE_CENTS)return fail('group.reserve','Dividend requires clear obligations and a subsidiary cash reserve of USD 600k.');
-   transfers.push(...allocate(s,id,DISTRIBUTION_CENTS));
+   if(assemblyRestricted(s))return fail('corporate.assembly',ASSEMBLY_MESSAGE);
+   if(!clearObligations(s,id)||(org(s,id)?.cashCents??0)-DISTRIBUTION_CENTS<RESERVE_CENTS)return fail('group.reserve','Dividend requires clear obligations and a subsidiary cash reserve of USD 600k.');
+   transfers.push(...distributionTransfers(id,DISTRIBUTION_CENTS,c.issuedShares,s.ownership.filter(o=>o.companyId===id)));
  }
  if(action==='resilience-upgrade'){
    if((s.groupHistory??[]).some(r=>r.companyId===id&&r.action===action)||c.capacity.reliability>=1)return fail('group.project','The subsidiary resilience upgrade is already funded or unnecessary.');
-   if((org(s,id)?.cashCents??0)-UPGRADE_CENTS<RESERVE_CENTS||!clear(s,id))return fail('group.reserve','Investment requires clear obligations and a subsidiary cash reserve of USD 600k.');
+   if((org(s,id)?.cashCents??0)-UPGRADE_CENTS<RESERVE_CENTS||!clearObligations(s,id))return fail('group.reserve','Investment requires clear obligations and a subsidiary cash reserve of USD 600k.');
    transfers.push({fromId:id,toId:SUPPLIER,cents:UPGRADE_CENTS});
  }
  const next=structuredClone(s);
@@ -102,9 +99,9 @@ export function validateGroupHistory(s:GameState):ValidationIssue[]{
   if(row.action==='resilience-upgrade'){if(++upgrades>1||!single(VELA_ID,SUPPLIER,UPGRADE_CENTS)||row.completionQuarter!==row.quarter+2||(row.completedQuarter!==undefined&&(row.completedQuarter<row.completionQuarter||row.completedQuarter>s.quarter)))return bad();}
   else if(row.completionQuarter!==undefined||row.completedQuarter!==undefined)return bad();
   if(row.action==='dividend'){
+    if(assemblyRestricted(s,row.quarter))return bad();
     const matches=valid.some(b=>{
-      const owners=[...b].filter(([,n])=>n>0).sort(([a],[b])=>a.localeCompare(b));let used=0;
-      const expected=owners.map(([id,n],i)=>{const cents=i===owners.length-1?DISTRIBUTION_CENTS-used:Number(BigInt(DISTRIBUTION_CENTS)*BigInt(n)/BigInt(VELA_SHARES));used+=cents;return {fromId:VELA_ID,toId:id,cents};}).filter(t=>t.cents>0);
+      const expected=distributionTransfers(VELA_ID,DISTRIBUTION_CENTS,VELA_SHARES,[...b].map(([ownerId,shares])=>({ownerId,shares})));
       return expected.length===row.transfers.length&&expected.every((t,i)=>t.fromId===row.transfers[i]?.fromId&&t.toId===row.transfers[i]?.toId&&t.cents===row.transfers[i]?.cents);
     });if(!matches)return bad();
   }

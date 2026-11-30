@@ -118,3 +118,51 @@ describe('corporate capital transactions',()=>{
     expect((await createCampaignSave(updated,{...metadata,simulationVersion:CAMPAIGN_SIMULATION_VERSION})).ok).toBe(true);
   });
 });
+
+
+describe('F8F scheduled shareholder assemblies',()=>{
+ it('settles real resolutions on even quarters, preserves secondary trades and rejects backdated history',async()=>{
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'f8f-assembly'});
+  const session=CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,assemblyVersion:1,campaignId:'assembly',repository:repo});
+  const initial=structuredClone(session.state);
+  for(const action of ['subscribe-equity','distribute-dividend'] as const){
+   const denied=session.executeCorporate(1,action);
+   expect(denied.ok).toBe(false);
+   if(!denied.ok)expect(denied.issues[0]?.code).toBe('corporate.assembly');
+  }
+  expect(session.state).toEqual(initial);
+  expect(session.executeCorporate(1,'buy-founders').ok).toBe(true);
+  const close=()=>{const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));expect(validateGameState(r.state)).toEqual([]);};
+  close();
+  const before=structuredClone(session.state),r=session.executeCorporate(2,'subscribe-equity');
+  if(!r.ok)throw Error(JSON.stringify(r.issues));
+  expect(total(r.state)).toBe(total(before));
+  expect(r.record.votes.reduce((n,v)=>n+v.votes,0)).toBe(before.operatingCompanies[0]!.issuedShares);
+  expect(r.record.votes.filter(v=>v.support).reduce((n,v)=>n+v.votes,0)*3).toBeGreaterThanOrEqual(before.operatingCompanies[0]!.issuedShares*2);
+  expect(hasVotingControl(r.state)).toBe(true);
+  expect(session.executeCorporate(2,'distribute-dividend').ok).toBe(false);
+  close();
+  expect(session.executeCorporate(3,'distribute-dividend').ok).toBe(false);
+  close();
+  const cashBefore=total(session.state),dividend=session.executeCorporate(4,'distribute-dividend');
+  if(!dividend.ok)throw Error(JSON.stringify(dividend.issues));
+  expect(total(dividend.state)).toBe(cashBefore);
+  expect(dividend.record.transfers.reduce((n,t)=>n+t.cents,0)).toBe(DIVIDEND_CENTS);
+  const bad=structuredClone(dividend.state);bad.corporateHistory!.at(-1)!.quarter=3;
+  expect(validateCorporateHistory(bad)).not.toEqual([]);
+  expect((await session.save()).ok).toBe(true);
+  const loaded=await CampaignSession.restore('assembly',repo);
+  if(!loaded.ok)throw Error(loaded.error.message);
+  expect(loaded.value.session.state).toEqual(session.state);
+  const old=await createCampaignSave(session.state,{campaignId:'old-assembly',simulationVersion:'0.36.0',createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  expect(old.ok).toBe(false);
+  const invalid=structuredClone(session.state);delete invalid.decisionBalanceVersion;
+  expect(validateGameState(invalid)).not.toEqual([]);
+ });
+ it('preserves original rules when not enabled and never enables without prerequisites',()=>{
+  expect(CampaignSession.start({seed:2035,assemblyVersion:1}).state.assemblyVersion).toBeUndefined();
+  const classic=CampaignSession.start({seed:2035,eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1});
+  expect(classic.executeCorporate(1,'subscribe-equity').ok).toBe(true);
+  expect(classic.state.assemblyVersion).toBeUndefined();
+ });
+});

@@ -44,9 +44,9 @@ import { getTurnaroundAction } from '../scenario/turnaround';
 // Event, strategy and execution workspaces are not needed for the initial command view.
 const QuarterStrategyOverview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterStrategyOverview})));
 const ExecutivePlanReview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExecutivePlanReview})));
-const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
-const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
-const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
+const EventChronicle = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.EventChronicle})));
+const QuantaProjectsPanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuantaProjectsPanel})));
+const ExclusiveAgreementPanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExclusiveAgreementPanel})));
 const QuarterPulsePanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
@@ -428,59 +428,43 @@ export default function CampaignApp() {
       ...(creditRequest.collateral.trim() ? { collateralDescription: creditRequest.collateral.trim() } : {}),
     }]
     : [];
+  const applyRecoveryResult=(result:{ok:true}|{ok:false;code:string;message:string},entityId='nodeworks')=>{
+    if(!result.ok){setIssues([{code:result.code,message:result.message,entityId}]);return false;}
+    setReport(null);setIssues([]);setRevision(v=>v+1);return true;
+  };
   const fileNodeWorksAdministration = (requestedTrigger?: AdministrationTrigger) => {
     const hasDebtDefault = state.debts.some((debt) => debt.borrowerId === 'nodeworks' && debt.paymentStatus === 'defaulted');
     const hasOverdueTrade = (state.operatingPayables ?? []).some((payable) =>
       payable.entityId === 'nodeworks' && payable.outstandingAmountCents > 0 && payable.dueQuarter < state.quarter);
     const result = session.openAdministration('nodeworks', requestedTrigger ??
       (hasDebtDefault ? 'debt-default' : hasOverdueTrade ? 'trade-creditor-arrears' : 'voluntary'));
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
+    if(!applyRecoveryResult(result))return;
     setSelectedProcurement(null);
     setSelectedExpediteOrders([]);
     setSelected([]);
-    setIssues([]);
-    setRevision((value) => value + 1);
+
   };
   const completeNodeWorksReorganization = (caseId: string) => {
     const result = session.reorganizeAdministration(caseId);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
-    setIssues([]);
-    setRevision((value) => value + 1);
+    if(!applyRecoveryResult(result))return;
+
   };
 
   const proposeNodeWorksWorkout = (proposal: CreditorWorkoutProposal) => {
     const result = session.proposeCreditorWorkout(proposal);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: proposal.entityId }]);
-      return;
-    }
-    setReport(null);
-    setIssues([]);
-    setRevision((value) => value + 1);
+    if(!applyRecoveryResult(result,proposal.entityId))return;
+
   };
 
   const liquidateNodeWorks = (caseId: string) => {
     if (!window.confirm(gameText(canContinueGroup(state) ? 'Liquidate NodeWorks? This is irreversible. The remaining controlled company can continue operating.' : 'Liquidate NodeWorks? This is irreversible. All subsidiary assets will be realized, creditor claims distributed, and the campaign will end.'))) return;
     const result = session.liquidateAdministration(caseId);
-    if (!result.ok) {
-      setIssues([{ code: result.code, message: result.message, entityId: 'nodeworks' }]);
-      return;
-    }
-    setReport(null);
+    if(!applyRecoveryResult(result))return;
     setSelected([]);
     setSelectedExpediteOrders([]);
     setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
-    setIssues([]);
-    setRevision((value) => value + 1);
+
   };
 
   const beginQuarter = () => {
@@ -524,24 +508,15 @@ export default function CampaignApp() {
 
   const handleDilemma = (eventId: string, choiceId: string) => {
     if (!pulse) return;
-    const result = session.chooseDilemma(pulse.quarter, eventId, choiceId);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.chooseDilemma(pulse.quarter, eventId, choiceId));
   };
   const handleEmergency = (id: string) => {
     if (!pulse) return;
-    const result = session.chooseEmergency(pulse.quarter, id);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.chooseEmergency(pulse.quarter, id));
   };
   const skipQuietMonths = () => {
     if (!pulse) return;
-    const result = session.skipQuietMonths(pulse.quarter, pulse.month);
-    if (!result.ok) { setIssues(result.issues); return; }
-    setIssues([]);
-    setRevision((value) => value + 1);
+    applyResult(session.skipQuietMonths(pulse.quarter, pulse.month));
   };
   const planEntries: PlanEntry[] = [
     ...selectedDefinitions.map((item) => ({ id: item.id, label: item.name, detail: `${money(item.upfrontCostCents)} · ${item.leadershipCost} ${gameText('leadership')}`, view: 'strategy' as const })),
@@ -593,34 +568,11 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
-        onTender={(quarter,action)=>{
-          const result=session.executeTender(quarter,action);
-          if(!result.ok){setIssues(result.issues);return;}
-          setIssues([]);setRevision(v=>v+1);
-        }}
-        onExecuteGroup={(quarter,companyId,action) => {
-          const result=session.executeGroup(quarter,companyId,action);
-          if(!result.ok){setIssues(result.issues);return;}
-          setIssues([]);setRevision(value=>value+1);
-        }}
-        onExecuteAcquisition={(quarter, action) => {
-          const result = session.executeAcquisition(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
-        onExecuteExecutive={(quarter, action) => {
-          const result = session.executeExecutive(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
-        onExecuteCorporate={(quarter, action) => {
-          const result = session.executeCorporate(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
+        onTender={(quarter,action)=>applyResult(session.executeTender(quarter,action))}
+        onExecuteGroup={(quarter,companyId,action) => applyResult(session.executeGroup(quarter,companyId,action))}
+        onExecuteAcquisition={(quarter, action) => applyResult(session.executeAcquisition(quarter, action))}
+        onExecuteExecutive={(quarter, action) => applyResult(session.executeExecutive(quarter, action))}
+        onExecuteCorporate={(quarter, action) => applyResult(session.executeCorporate(quarter, action))}
         onFileAdministration={fileNodeWorksAdministration}
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}

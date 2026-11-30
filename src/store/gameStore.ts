@@ -13,7 +13,7 @@ import { GAME_EVENTS, pickWeightedEvent } from '../data/events';
 import { getPhaseConfig, nextPhase } from '../data/economy';
 import { SECTOR_ABILITIES, adjacencySynergyScore } from '../data/sectors';
 import { personalityForBotIndex } from '../data/bots';
-import { tr } from '../i18n';
+import { tr } from '../i18n/legacy';
 
 interface GameStore extends GameState {
   initGame: (playerNames: string[]) => void;
