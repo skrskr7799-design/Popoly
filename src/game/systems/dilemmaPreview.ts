@@ -4,7 +4,7 @@ import {dilemmaOperatingState, premiumTerms, type Dilemma} from './dilemmas';
 import {allocateContractWorkload,calculateEffectiveCapacityMW} from './economy';
 import {counterRisk} from './commercialRisk';
 import {outageInputs,outageQuote,RESERVE_RATE_CENTS_PER_MW_WEEK,type OutageResponse} from './outageModel';
-import {QUANTA_TERMS} from './quantaForge';
+import {QUANTA_TERMS,quantaFollowOn} from './quantaForge';
 import {EXCLUSIVE_PACKAGES,exclusiveOfferFor,exclusiveRound} from './exclusiveNegotiation';
 
 export type DecisionPreview =
@@ -13,7 +13,7 @@ export type DecisionPreview =
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
  | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number}
  | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
- | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number}
+ | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number}
  | {kind:'equipment'; quantity:number; deliveryQuarter:number};
 
@@ -71,7 +71,8 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string):D
  }
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
-  return {kind:'technology',quantity:terms.quantity,riskPercent:terms.riskPercent,salvageQuantity:terms.quantity/2,recoveryCostCents:terms.recoveryCostCents,deliveryQuarter:event.quarter+2};
+  const option=choiceId==='full'?quantaFollowOn(state):undefined;
+  return {kind:'technology',quantity:terms.quantity,riskPercent:terms.riskPercent,salvageQuantity:terms.quantity/2,recoveryCostCents:terms.recoveryCostCents,deliveryQuarter:event.quarter+2,...(option?{optionSavingsCents:terms.costCents-option.costCents,optionExpiresQuarter:option.expiresQuarter}:{})};
  }
  if(event.family==='quanta-recovery'){
   const project=state.quantaProjects?.find(p=>p.id===event.targetId);
