@@ -127,6 +127,7 @@ test('F8C fresh campaign requires explicit opt-in and persists the complete rule
  await option.check();
  await page.getByTestId('campaign-seed').fill('42');
  await page.getByTestId('start-campaign').click();
+ await page.setViewportSize({width:1440,height:900});
  await page.getByTestId('nav-markets').click();
  await expect(page.getByTestId('rival-economy-signals')).toContainText('No new verified competitor signals.');
  await page.getByTestId('campaign-save').click();
@@ -176,6 +177,7 @@ test('F8C real distressed sale import displays public facts in both languages bu
  await page.setViewportSize({width:390,height:844});
  expect(await publication.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.setViewportSize({width:1440,height:900});
  await feed.getByTestId('news-back').click();
  await power.getByTestId('news-open').click();
  await expect(publication.locator('.news-prose')).toContainText('2 MW of firm rights returned');
