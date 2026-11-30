@@ -43,8 +43,8 @@ function Progression({state}:{state:GameState}){
  const entries=[
   ['Mergers & acquisitions',state.acquisitionMarket?.introducedQuarter,acquisitionEntryQuarter(state),'First three quarters: gain 1 MW of effective capacity or record three healthy quarters for entry one quarter earlier.'],
   ['Capital & equity',state.capitalMarket?.openedQuarter,10,'Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.'],
-  ['PUBLIC PROCUREMENT',state.stateProcurement?.openedQuarter,STATE_START,'Regulatory programme introduced.'],
-  ['SOVEREIGN CAPITAL',state.sovereignCapital?.openedQuarter,AURELIA_START,'Public procurement introduced.'],
+  ['PUBLIC PROCUREMENT',state.stateProcurement?.openedQuarter,STATE_START,'Requires the regulatory programme to open.'],
+  ['SOVEREIGN CAPITAL',state.sovereignCapital?.openedQuarter,AURELIA_START,'Requires public procurement to open.'],
  ] as const;
  return <details data-testid="campaign-progression"><summary>{gameText('CAMPAIGN PROGRESS')}</summary>
  {entries.map(([name,opened,earliest,condition],i)=><article key={name} className="pop-identity-quarter" data-testid={'progression-'+i}><strong>{gameText(name)}</strong><small>{opened!==undefined?gameText('Opened')+' · '+formatQuarter(opened):gameText('Earliest entry')+' · '+(i===0&&ready.settled<3&&state.campaignIdentity?.startedQuarter===1?formatQuarter(5)+' – '+formatQuarter(6):formatQuarter(earliest))}</small>{opened===undefined&&<p>{gameText(condition)}</p>}{i===0&&opened===undefined&&<p>{gameText('Effective capacity')}: +{formatMW(1)} · {gameText(ready.growth?'Met':'Not met')} · {gameText('Healthy quarters')}: {ready.healthy}/3 · {ready.settled}/3 {gameText('Settled')}. {gameText('Positive operating contribution, no service credits, arrears, unpaid operating bills or breached covenants; company operating.')}</p>}</article>)}
