@@ -595,6 +595,10 @@ describe('F8C constrained capital audit',()=>{
   const rows=[],problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}>=[];
   for(const seed of selected)for(const mode of ['self-funded','credit'] as const){
    let state=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,...(mode==='credit'?{rivalCreditVersion:1 as const}:{})}).state;
+   // Matched controlled market: one extra already-uncommitted MW is offered
+   // immediately so the earlier Boreal auction does not exhaust both MW.
+   state=structuredClone(state);
+   state.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=3;
    const trace=[];
    for(let i=0;i<16;i++){
     if(own(state).status==='liquidated')break;
@@ -604,6 +608,8 @@ describe('F8C constrained capital audit',()=>{
     if(i<2){
      state=structuredClone(state);
      const m=state.regionalMarkets[0]!,a=state.actors.find(a=>a.organizationId==='kestrel-compute')!.hiddenMetrics;
+     // Same full-utilization sensitivity in both arms, before the decision.
+     a.currentWorkloadMW=a.effectiveCapacityMW;
      const flows=rivalOperatingFlows(state),margin=i===0?-230_000_000:40_000_000;
      const work=Math.min(a.currentWorkloadMW??0,a.effectiveCapacityMW??0);
      if(work>0)m.referenceEnergyPriceCentsPerMWh=Math.max(1,Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(work*m.quarterHours))) as typeof m.referenceEnergyPriceCentsPerMWh;
@@ -620,7 +626,9 @@ describe('F8C constrained capital audit',()=>{
   }
   const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
   mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8c-rival-credit.json',JSON.stringify(report));
-  console.log('F8C_RIVAL_CREDIT',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  const draws=rows.filter(r=>r.mode==='credit'&&r.trace.some(t=>(t.settlement.creditDrawCents??0)>0));
+  console.log('F8C_RIVAL_CREDIT',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,draws:draws.map(r=>r.seed),problems:problems.slice(0,20)}));
+  expect(draws.length).toBeGreaterThan(0);
   expect(problems).toEqual([]);expect(rows).toHaveLength(12);
   expect(rows.every(r=>r.settled===16||r.playerStatus==='liquidated')).toBe(true);
   expect(rows.filter(r=>r.mode==='self-funded').every(r=>r.trace.every(t=>t.loan===null))).toBe(true);
