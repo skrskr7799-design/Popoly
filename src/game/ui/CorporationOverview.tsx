@@ -38,6 +38,8 @@ type Props = {
   onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
+  workloadTarget:number|null;
+  onWorkloadTargetChange:(target:number|null)=>void;
   renewalDrafts: Record<string, ContractRenewalDraft>;
   onRenewalDraftChange: (contractId: string, draft: ContractRenewalDraft) => void;
   selectedLoanOffers: string[];
@@ -67,7 +69,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
+  state, report, workloadTarget,onWorkloadTargetChange,renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -75,6 +77,8 @@ export function CorporationOverview({
   const holdingId = state.holding.organizationId;
   const operating = state.operatingCompanies.find((item) => item.organizationId === 'nodeworks');
   const operatingId = operating?.organizationId ?? 'nodeworks';
+  const ownedAssets=(state.assets??[]).filter(a=>a.ownerId===operatingId&&a.disposedQuarter===undefined);
+  const registeredEquipment=ownedAssets.filter(a=>a.id.startsWith('delivered-equipment:'));
   const holding = state.organizations.find((item) => item.id === holdingId);
   const subsidiary = state.organizations.find((item) => item.id === operatingId);
   const operations = report.companies.find((item) => item.companyId === operatingId)?.operations;
@@ -176,6 +180,12 @@ export function CorporationOverview({
           </article>;
         })}
       </div>
+      {state.assetLedgerVersion===1&&<div className="pop-corp-commercial" data-testid="equipment-asset-register">
+        <Metric label={gameText('Registered asset book value')} value={formatMoney(ownedAssets.reduce((n,a)=>n+a.bookValueCents,0))} detail={gameText('Recorded assets only; not enterprise valuation')}/>
+        <Metric label={gameText('Estimated liquidation value')} value={formatMoney(ownedAssets.reduce((n,a)=>n+a.realizableValueCents,0))} detail={gameText('Before creditor distributions')}/>
+        <Metric label={gameText('New equipment lots')} value={String(registeredEquipment.length)} detail={gameText('Only completed deliveries')}/>
+        <Metric label={gameText('New equipment carrying value')} value={formatMoney(registeredEquipment.reduce((n,a)=>n+a.bookValueCents,0))} detail={gameText('Five-year straight-line depreciation')}/>
+      </div>}
       <div className="pop-corp-asset-footer">
         <div><HardDrive size={16} /><span>{gameText("Equipment pipeline")}</span><strong>{reservedMW.toFixed(1)} {formatUnit('MW-eq')} {gameText('reserved')}</strong><small>{reservedOrders.length + alternativeOrders.length} {gameText('pending order(s)')} · {deliveredOrders.length + alternativeDelivered.length} {gameText('delivered')}</small></div>
         <div><Cable size={16} /><span>{gameText("Regional power access")}</span><strong>{state.regionalMarkets[0]?.name ?? 'North Region'}</strong><small>{state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW.toFixed(1) ?? '—'} {gameText('MW firm headroom')}</small></div>
@@ -200,7 +210,7 @@ export function CorporationOverview({
     </section>
       <ExclusiveAgreementPanel state={state}/>
       <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
-      drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
+      workloadTarget={workloadTarget} onWorkloadTargetChange={onWorkloadTargetChange} drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
     </EmpireSection>
     <EmpireSection id="empire-treasury" description="Entity-level cash, liabilities, financing and recovery.">
       <section className="pop-corp-section pop-corp-finance">

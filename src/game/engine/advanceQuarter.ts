@@ -1,3 +1,5 @@
+import {advanceGridExpansion} from '../systems/gridExpansion';
+import {reconcileEquipmentAssets} from '../systems/equipmentAssets';
 import { advanceStrategicIntel } from '../systems/strategicIntelligence';
 import { advancePolicy } from '../systems/politicalInfluence';
 import { advanceSovereign } from '../systems/sovereignCapital';
@@ -1731,7 +1733,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
     report.leadershipCommitted = leadershipCommitted;
     report.projectsLaunched = newlyLaunched.map((project) => project.initiativeId);
     report.projectCashCommitmentCents = moneyFromCents(cashCommitted);
-    const closingState: GameState = recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
+    const closingState: GameState = advanceGridExpansion(reconcileEquipmentAssets(recordCampaignQuarter(announceWorldEvents(recordCharacterMemories(state, {
       ...candidate,
       quarter: state.quarter + 1,
       riskProgramEnabled: true,
@@ -1742,7 +1744,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
         if (cashCents === undefined) return organization;
         return { ...organization, cashCents: cashCents };
       }),
-    }, report)), report);
+    }, report)), report)));
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);

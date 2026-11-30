@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
-import { EXCLUSIVE_PACKAGES, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import {allocateContractWorkload,tierGrossRevenue} from '../systems/economy';
+import {buildQuarterReport} from '../systems/quarterReport';
+import { EXCLUSIVE_PACKAGES, exclusiveTerms, activeExclusiveTier, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
 import { counterRisk,counterRefused } from '../systems/commercialRisk';
 import { decisionPreview } from '../systems/dilemmaPreview';
 import { validateGameState } from '../domain/invariants';
@@ -236,5 +238,96 @@ describe('F8B commercial rules',()=>{
   expect(validateGameState(next)).toEqual([]);
   const save=await createCampaignSave(next,metadata('outage-only'));
   expect(save.ok).toBe(true);
+ });
+});
+
+
+describe('F8B revised strict commercial package',()=>{
+ it('offers stronger priority at a bounded discount and preserves legacy pricing',()=>{
+  let witness:{state:GameState;event:NonNullable<ReturnType<typeof getDilemma>>}|undefined;
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);
+   state.quarter=2;state.negotiationProgramEnabled=true;state.riskProgramEnabled=true;
+   state.eventRulesVersion=1;state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;state.decisionBalanceVersion=1;
+   customer(state).relationshipScore=40;
+   const event=getDilemma(state);
+   if(event?.family==='exclusive-offer'&&!counterRefused(state,1)){witness={state,event};break;}
+  }
+  if(!witness)throw Error('Missing strict counteroffer witness');
+  const {state,event}=witness;
+  const old=structuredClone(state);delete old.decisionBalanceVersion;
+  const legacy=resolve(old,response(event,'counter')).state;
+  const pending=resolve(state,response(event,'counter')).state;
+  expect(pending.exclusiveOffer?.packageId).toBe('strict');
+  expect(legacy.exclusiveOffer?.priceCents).toBe(Math.round(flexible(state).priceCentsPerMWQuarter*.88));
+  expect(pending.exclusiveOffer?.priceCents).toBe(Math.round(flexible(state).priceCentsPerMWQuarter*.92));
+  expect(exclusiveTerms(pending,'strict')).toEqual({discount:8,term:4,priorityMW:6});
+  const e=getDilemma(pending)!;
+  const preview=decisionPreview(pending,e,'accept-strict');
+  expect(preview).toMatchObject({kind:'exclusive',priorityMW:6,term:4,priceCents:pending.exclusiveOffer!.priceCents});
+  if(preview?.kind!=='exclusive'||preview.spareMW===undefined||preview.discountCostCents===undefined)throw Error('Missing economic preview');
+  expect(preview.maxRevenueDeltaCents).toBe(Math.round(preview.spareMW*preview.priceCents)-preview.discountCostCents);
+  expect(preview.revenueBreakEvenPossible).toBe(preview.maxRevenueDeltaCents!>=0);
+  // Physical saturation is not an automatic profitable offer. No future
+  // demand or confidential competitor information enters the ceiling.
+  const constrained=structuredClone(pending);
+  const company=constrained.operatingCompanies[0]!;
+  company.capacity.gridAllocationMW=company.contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)/company.capacity.reliability+.25;
+  const limited=decisionPreview(constrained,e,'accept-strict');
+  if(limited?.kind!=='exclusive')throw Error('Missing constrained preview');
+  expect(limited.maxRevenueDeltaCents).toBe(Math.round(limited.spareMW!*limited.priceCents)-limited.discountCostCents!);
+  expect(limited.revenueBreakEvenPossible).toBe(limited.maxRevenueDeltaCents!>=0);
+  expect(validateGameState(pending)).toEqual([]);
+
+  const accepted=resolve(pending,response(e,'accept-strict')).state;
+  expect(accepted.exclusiveAgreement).toMatchObject({packageId:'strict',startQuarter:4,endQuarter:7,priceCents:pending.exclusiveOffer!.priceCents});
+  expect(validateGameState(accepted)).toEqual([]);
+  const corrupt=structuredClone(accepted);delete corrupt.decisionBalanceVersion;
+  expect(validateExclusiveNegotiation(corrupt)).not.toEqual([]);
+  expect(customer(accepted).nodeworksFlexibleMW!+customer(accepted).kestrelFlexibleMW!+customer(accepted).otherFlexibleMW!).toBeCloseTo(customer(accepted).flexibleDemandMW!,8);
+ });
+});
+
+
+describe('Incremental preferential pricing',()=>{
+ it('binds the quoted volume threshold through acceptance, actual billing, expiry and history',()=>{
+  let witness:{state:GameState;event:NonNullable<ReturnType<typeof getDilemma>>}|undefined;
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);state.quarter=2;state.riskProgramEnabled=true;state.negotiationProgramEnabled=true;
+   state.eventRulesVersion=1;state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;state.decisionBalanceVersion=1;state.exclusiveTierVersion=1;
+   customer(state).relationshipScore=40;
+   const event=getDilemma(state);
+   if(event?.family==='exclusive-offer'&&!counterRefused(state,1)){witness={state,event};break;}
+  }
+  if(!witness)throw Error('Missing tiered negotiation witness');
+  const {state,event}=witness,threshold=flexible(state).workloadMW,base=flexible(state).priceCentsPerMWQuarter;
+  const pending=resolve(state,response(event,'counter')).state;
+  expect(pending.exclusiveOffer).toMatchObject({packageId:'strict',baselineMW:threshold,basePriceCents:base,priceCents:Math.round(base*.92)});
+  expect(pending.dilemmaHistory?.at(-1)?.exclusiveDecision?.nextBaselineMW).toBe(threshold);
+  const counter=getDilemma(pending)!;
+  const accepted=resolve(pending,response(counter,'accept-strict')).state;
+  expect(flexible(accepted).priceCentsPerMWQuarter).toBe(base);
+  expect(accepted.exclusiveAgreement?.baselineMW).toBe(threshold);
+  expect(accepted.dilemmaHistory?.at(-1)?.exclusiveDecision?.baselineMW).toBe(threshold);
+  const tier=activeExclusiveTier(accepted)!;
+  expect(tier).toEqual({contractId:'flexible-workload',baselineMW:threshold,priceCents:Math.round(base*.92)});
+  expect(tierGrossRevenue(threshold,base,tier)).toBe(Math.round(threshold*base));
+  expect(tierGrossRevenue(threshold+2,base,tier)).toBe(Math.round(threshold*base+2*tier.priceCents));
+  const synthetic={...flexible(accepted),workloadMW:threshold+2};
+  const fulfilled=allocateContractWorkload([synthetic],threshold+2,1,tier)[0]!;
+  expect(fulfilled.revenueCents+fulfilled.serviceCreditCents).toBe(tierGrossRevenue(threshold+2,base,tier));
+  const report=buildQuarterReport(accepted);
+  const service=report.companies.find(c=>c.companyId==='nodeworks')!.operations.fulfilledContracts.find(c=>c.contractId==='flexible-workload')!;
+  expect(service.revenueCents+service.serviceCreditCents).toBe(tierGrossRevenue(service.deliveredMW,base,tier));
+  expect(validateGameState(accepted)).toEqual([]);
+  const tampered=structuredClone(accepted);tampered.exclusiveAgreement!.baselineMW=threshold+1;
+  expect(validateExclusiveNegotiation(tampered)).not.toEqual([]);
+  const corrupt=structuredClone(accepted);delete corrupt.exclusiveTierVersion;
+  expect(validateExclusiveNegotiation(corrupt)).not.toEqual([]);
+  let next=accepted;
+  while(next.quarter<=7)next=resolve(next).state;
+  expect(activeExclusiveTier(next)).toBeUndefined();
+  expect(flexible(next).priceCentsPerMWQuarter).toBe(base);
+  expect(validateGameState(next)).toEqual([]);
  });
 });

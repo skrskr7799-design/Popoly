@@ -7,7 +7,7 @@ import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '.
 
 /** The supported interactive planning surface, not the broader headless engine API. */
 export type PulsePlan = Pick<QuarterCommands, 'launchInitiatives' | 'expediteEquipmentOrderIds' |
-  'acceptProcurementQuoteId' | 'turnaroundActions' | 'contractRenewals' | 'acceptLoanOffers' | 'requestCredit'>;
+  'acceptProcurementQuoteId' | 'workloadDecisions' | 'turnaroundActions' | 'contractRenewals' | 'acceptLoanOffers' | 'requestCredit'>;
 export type PulseMonth = 1 | 2 | 3;
 export interface QuarterPulse {
   quarter: number;
@@ -41,10 +41,11 @@ const item = (value: unknown, keys: string[], predicate: (entry: Record<string, 
   record(value) && exactKeys(value, keys) && predicate(value);
 
 export function isPulsePlan(value: unknown): value is PulsePlan {
-  if (!record(value) || !exactKeys(value, ['launchInitiatives', 'expediteEquipmentOrderIds', 'acceptProcurementQuoteId', 'turnaroundActions', 'contractRenewals', 'acceptLoanOffers', 'requestCredit'])) return false;
+  if (!record(value) || !exactKeys(value, ['launchInitiatives', 'expediteEquipmentOrderIds', 'acceptProcurementQuoteId', 'workloadDecisions', 'turnaroundActions', 'contractRenewals', 'acceptLoanOffers', 'requestCredit'])) return false;
   return optional(value.launchInitiatives, (v) => arr(v, str)) &&
     optional(value.expediteEquipmentOrderIds, (v) => arr(v, str)) &&
     optional(value.acceptProcurementQuoteId, str) &&
+    optional(value.workloadDecisions,(v)=>arr(v,x=>item(x,['companyId','desiredWorkloadMW'],e=>str(e.companyId)&&num(e.desiredWorkloadMW)))) &&
     optional(value.turnaroundActions, (v) => arr(v, (x) => item(x, ['companyId', 'actionId'], (e) => str(e.companyId) && str(e.actionId)))) &&
     optional(value.contractRenewals, (v) => arr(v, (x) => item(x, ['contractId', 'offeredPriceCentsPerMWQuarter', 'offeredWorkloadMW', 'termQuarters', 'acceptCounteroffer'], (e) =>
       str(e.contractId) && num(e.offeredPriceCentsPerMWQuarter) && num(e.offeredWorkloadMW) && num(e.termQuarters) && optional(e.acceptCounteroffer, (b) => typeof b === 'boolean')))) &&

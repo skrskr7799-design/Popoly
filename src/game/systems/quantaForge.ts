@@ -6,6 +6,7 @@ export const QUANTA_TERMS = {
   full: { quantity: 6, costCents: 85_000_000, riskPercent: 35, recoveryCostCents: 25_000_000 },
 } as const;
 export type QuantaMode = keyof typeof QUANTA_TERMS;
+export const quantaSalvageCost=(state:GameState,mode:QuantaMode)=>state.decisionBalanceVersion===1?QUANTA_TERMS[mode].recoveryCostCents/2:0;
 type QuantaStatus = 'ordered' | 'on-track' | 'rework' | 'salvage' | 'delivered' | 'abandoned' | 'cancelled';
 export interface QuantaProject {
   id: string; mode: QuantaMode; startedQuarter: number; deliveryQuarter: number;
@@ -30,7 +31,7 @@ export function startQuantaProject(state: GameState, mode: QuantaMode): GameStat
   return { ...state, quantaProjects: [...(state.quantaProjects ?? []), project] };
 }
 /** A milestone cannot grant capacity. Only actual delivery commissions equipment.
- * An unaddressed failed milestone defaults to salvage, even in headless play. */
+ * An unaddressed failed milestone defaults to salvage in legacy play and to cost-free abandonment in revised play. */
 export function advanceQuantaProjects(candidate: GameState, opening: GameState, response?: DilemmaResponse) {
   if (!candidate.quantaProjects?.length) return { state: candidate, outcomes: [] as QuantaOutcome[] };
   const outcomes: QuantaOutcome[] = [];
@@ -43,7 +44,7 @@ export function advanceQuantaProjects(candidate: GameState, opening: GameState, 
     else if (project.status === 'ordered' && project.startedQuarter + 1 === opening.quarter) {
       if (!quantaMilestoneFailed(opening.seed, project)) next = { ...project, status: 'on-track' };
       else {
-        const selected = response?.eventId === 'quanta-recovery:q' + opening.quarter + ':' + project.id ? response.choiceId : 'salvage';
+        const selected = response?.eventId === 'quanta-recovery:q' + opening.quarter + ':' + project.id ? response.choiceId : opening.decisionBalanceVersion===1?'abandon':'salvage';
         next = selected === 'rework' ? { ...project, status: 'rework', deliveryQuarter: project.deliveryQuarter + 1 } :
           selected === 'abandon' ? { ...project, status: 'abandoned' } : { ...project, status: 'salvage' };
       }
@@ -90,9 +91,9 @@ export function validateQuantaProjects(state: GameState): ValidationIssue[] {
       (recovery && !failed) ||
       (project.status === 'on-track' && failed) ||
       (project.status === 'rework' && (!failed || recovery?.choiceId !== 'rework')) ||
-      (project.status === 'salvage' && (!failed || (recovery && recovery.choiceId !== 'salvage'))) ||
-      (project.status === 'abandoned' && (!failed || recovery?.choiceId !== 'abandon')) ||
-      (project.status === 'delivered' ? project.deliveredMW !== expectedDelivered || project.deliveryQuarter >= state.quarter || recovery?.choiceId === 'abandon' :
+      (project.status === 'salvage' && (!failed || (recovery ? recovery.choiceId !== 'salvage' : state.decisionBalanceVersion===1))) ||
+      (project.status === 'abandoned' && (!failed || (recovery?.choiceId !== 'abandon' && !(state.decisionBalanceVersion===1&&!recovery)))) ||
+      (project.status === 'delivered' ? project.deliveredMW !== expectedDelivered || project.deliveryQuarter >= state.quarter || (recovery?.choiceId === 'abandon'||(failed&&state.decisionBalanceVersion===1&&!recovery)) :
         project.deliveredMW !== 0 || (active(project) && project.deliveryQuarter < state.quarter)) ||
       (project.status === 'cancelled' && !state.operatingCompanies.some((entry) => entry.organizationId === 'nodeworks' && entry.status === 'liquidated'))) {
       return [{ code: 'quanta.invalid', message: 'Quanta project history is invalid.' }];

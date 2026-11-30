@@ -1,3 +1,4 @@
+import {isGridExpansionProjects} from '../systems/gridExpansion';
 import { isNewsArchive } from '../news/archive';
 import { isStrategicIntelligence } from '../systems/strategicIntelligence';
 import { isPoliticalInfluence } from '../systems/politicalInfluence';
@@ -58,6 +59,12 @@ export function isGameStateShape(value: unknown): value is GameState {
       !Number.isSafeInteger(state.seed) || !Number.isInteger(state.quarter) || !isRecord(state.holding)) return false;
 
   if (state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)return false;
+  if(state.gridExpansionVersion!==undefined&&(state.gridExpansionVersion!==1||state.assetLedgerVersion!==1))return false;
+  if(state.gridExpansionProjects!==undefined&&!isGridExpansionProjects(state.gridExpansionProjects))return false;
+  if(state.assetLedgerVersion!==undefined&&(state.assetLedgerVersion!==1||state.outageBalanceVersion!==1))return false;
+  if(state.exclusiveTierVersion!==undefined&&(state.exclusiveTierVersion!==1||state.decisionBalanceVersion!==1))return false;
+  if(state.decisionBalanceVersion!==undefined&&(state.decisionBalanceVersion!==1||state.outageBalanceVersion!==1))return false;
+  if(state.outageBalanceVersion!==undefined&&(state.outageBalanceVersion!==1||state.scenarioRulesVersion!==1))return false;
   if(state.scenarioRulesVersion!==undefined&&(state.scenarioRulesVersion!==1||state.commercialRulesVersion!==1||state.eventRulesVersion!==1))return false;
   if(state.commercialRulesVersion!==undefined&&(state.commercialRulesVersion!==1||state.eventRulesVersion!==1))return false;
   if (state.newsArchive !== undefined && !isNewsArchive(state.newsArchive)) return false;

@@ -34,10 +34,16 @@ export function calculateEffectiveCapacityMW(company: OperatingCompanyState): nu
  * Fulfils contracted workload before flexible workload when capacity is scarce.
  * Contract order is the tie-breaker within each class and is scenario data.
  */
+export interface IncrementalPriceTier {contractId:string;baselineMW:number;priceCents:number}
+export function tierGrossRevenue(deliveredMW:number,basePriceCents:number,tier:Pick<IncrementalPriceTier,'baselineMW'|'priceCents'>){
+ const baseMW=Math.min(deliveredMW,tier.baselineMW);
+ return Math.round(baseMW*basePriceCents+(deliveredMW-baseMW)*tier.priceCents);
+}
 export function allocateContractWorkload(
   contracts: ServiceContract[],
   availableWorkloadMW: number,
   actualReliability?: number,
+  tier?:IncrementalPriceTier,
 ): FulfilledContract[] {
   let remainingMW = Math.max(0, availableWorkloadMW);
   const ordered = [
@@ -48,7 +54,7 @@ export function allocateContractWorkload(
   return ordered.map((contract) => {
     const deliveredMW = Math.min(contract.workloadMW, remainingMW);
     remainingMW -= deliveredMW;
-    const grossRevenueCents = Math.round(deliveredMW * contract.priceCentsPerMWQuarter);
+    const grossRevenueCents = tier?.contractId===contract.id?tierGrossRevenue(deliveredMW,contract.priceCentsPerMWQuarter,tier):Math.round(deliveredMW * contract.priceCentsPerMWQuarter);
     const slaBreached = contract.slaTargetReliability !== undefined &&
       actualReliability !== undefined && actualReliability < contract.slaTargetReliability;
     const serviceCreditCents = slaBreached
@@ -76,10 +82,11 @@ export function calculateOperatingQuarter(
   market: RegionalMarketState,
   fixedContract?: FixedPowerContract,
   energyMultiplier = 1,
+  tier?:IncrementalPriceTier,
 ): OperatingQuarterResult {
   const effectiveCapacityMW = calculateEffectiveCapacityMW(company);
   const deliveredWorkloadMW = Math.min(company.deliveredWorkloadMW, effectiveCapacityMW);
-  const fulfilledContracts = allocateContractWorkload(company.contracts, deliveredWorkloadMW, company.capacity.reliability);
+  const fulfilledContracts = allocateContractWorkload(company.contracts, deliveredWorkloadMW, company.capacity.reliability,tier);
   const grossRevenueCents = moneyFromCents(fulfilledContracts.reduce(
     (sum, contract) => sum + contract.revenueCents + contract.serviceCreditCents, 0,
   ));
@@ -125,11 +132,11 @@ export function calculateOperatingQuarter(
  * at each period's actual reliability, not at averaged reliability. */
 export function calculateInterruptedQuarter(
  normal:OperatingCompanyState, impaired:OperatingCompanyState, market:RegionalMarketState,
- weeks:number, fixedContract?:FixedPowerContract, energyMultiplier=1,
+ weeks:number, fixedContract?:FixedPowerContract, energyMultiplier=1,tier?:IncrementalPriceTier,
 ):OperatingQuarterResult{
  const w=weeks/13;
- const a=calculateOperatingQuarter(normal,market,fixedContract,energyMultiplier);
- const b=calculateOperatingQuarter(impaired,market,fixedContract,energyMultiplier);
+ const a=calculateOperatingQuarter(normal,market,fixedContract,energyMultiplier,tier);
+ const b=calculateOperatingQuarter(impaired,market,fixedContract,energyMultiplier,tier);
  const average=(x:number,y:number)=>x*(1-w)+y*w;
  const fulfilledContracts=a.fulfilledContracts.map(x=>{
   const y=b.fulfilledContracts.find(c=>c.contractId===x.contractId)!;

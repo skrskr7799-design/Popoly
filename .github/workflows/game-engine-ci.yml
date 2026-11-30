@@ -47,6 +47,16 @@ jobs:
           if-no-files-found: warn
       - name: Game engine tests
         run: npm test
+      - name: Upload F8B balance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f8b-balance-evidence
+          path: |
+            audit-results/f8b-balance.json
+            audit-results/f8b-finance.json
+            audit-results/f8b-investment.json
+          if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser experience tests
@@ -115,3 +125,63 @@ jobs:
           name: npm-dependency-audit
           path: audit-results/npm-audit.json
           if-no-files-found: ignore
+
+
+  # Keep the full acceptance experiment out of the fast unit-test process.
+  # Four independent jobs cover the same 100 fixed seeds without overlap.
+  f8b-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Verify dependency manifest and lockfile unchanged
+        run: git diff --exit-code -- package.json package-lock.json
+      - name: Run expanded economic acceptance shard
+        env:
+          POPOLY_BALANCE_SHARD: ${{ matrix.shard }}
+        run: npm test -- src/game/__tests__/f8bBalance.test.ts -t "expanded acceptance shard"
+      - name: Upload acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f8b-acceptance-${{ matrix.shard }}
+          path: audit-results/f8b-acceptance-${{ matrix.shard }}.json
+          if-no-files-found: warn
+
+
+  f8b-acceptance-summary:
+    runs-on: ubuntu-24.04
+    needs: f8b-acceptance
+    if: always()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect all four acceptance reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: f8b-acceptance-[0-3]
+          path: acceptance-shards
+      - name: Validate and summarize complete acceptance matrix
+        run: node scripts/summarize-f8b-acceptance.mjs
+      - name: Upload consolidated balance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f8b-acceptance-summary
+          path: audit-results/f8b-acceptance-summary.json
+          if-no-files-found: warn

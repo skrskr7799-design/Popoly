@@ -1,0 +1,447 @@
+/// <reference types="node" />
+import {describe,it,expect} from 'vitest';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
+import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
+import {getDilemma,type Dilemma} from '../systems/dilemmas';
+import {decisionPreview} from '../systems/dilemmaPreview';
+import {GRID_EXPANSION_COST_CENTS,gridExpansionReason} from '../systems/gridExpansion';
+import {equipmentInvestmentEstimate,pendingEquipmentMW} from '../systems/equipmentInvestment';
+import {calculateEffectiveCapacityMW} from '../systems/economy';
+import {getRenewalOpportunities} from '../systems/renewalOpportunities';
+import {quantaFollowOn} from '../systems/quantaForge';
+import {validateGameState} from '../domain/invariants';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
+import {loadCampaignSave} from '../persistence/load';
+import type {GameState} from '../domain/types';
+import type {QuarterReport} from '../systems/quarterReport';
+import {mkdirSync,writeFileSync} from 'node:fs';
+
+const seeds=[1,7,11,19,42,73,99,127,255,511,1024,2035];
+const policies=['cash','growth','resilience'] as const;
+type Policy=typeof policies[number];
+const horizon=24;
+const own=(s:GameState)=>s.operatingCompanies.find(c=>c.organizationId==='nodeworks')!;
+const cash=(s:GameState)=>s.organizations.filter(o=>o.id===s.holding.organizationId||o.id==='nodeworks').reduce((sum,o)=>sum+o.cashCents,0);
+const ops=(r:QuarterReport)=>r.companies.find(c=>c.companyId==='nodeworks')!.operations;
+const closeScore=(r:QuarterReport)=>ops(r).operatingCashContributionCents-(r.dilemmaOutcome?.costCents??0);
+
+function plan(state:GameState,policy:Policy):QuarterCommands{
+ let commands:QuarterCommands={};
+ const add=(candidate:QuarterCommands)=>{if(validateCommands(state,candidate).length===0)commands=candidate;};
+ // Use public expiring agreements, not the customer's confidential price ceiling.
+ for(const opportunity of getRenewalOpportunities(state).filter(x=>x.customerId==='asterion-ai'&&x.companyId==='nodeworks')){
+  const contract=own(state).contracts.find(c=>c.id===opportunity.contractId)!;
+  const offer=contract.renewalCounteroffer;
+  const renewal=offer?.expiresQuarter===state.quarter?{contractId:contract.id,offeredPriceCentsPerMWQuarter:offer.priceCentsPerMWQuarter,offeredWorkloadMW:offer.workloadMW,termQuarters:offer.termQuarters,acceptCounteroffer:true}:{contractId:contract.id,offeredPriceCentsPerMWQuarter:Math.round(contract.priceCentsPerMWQuarter*.95),offeredWorkloadMW:contract.workloadMW,termQuarters:4};
+  add({...commands,contractRenewals:[...(commands.contractRenewals??[]),renewal]});
+ }
+ const event=getDilemma(state);
+ if(event){
+  const order=choices(state,event,policy);
+  for(const id of [...order,event.defaultChoice]){
+   if(!event.choices.some(c=>c.id===id))continue;
+   const next={...commands,dilemmaResponse:{eventId:event.id,choiceId:id}};
+   if(!validateCommands(state,next).length){commands=next;break;}
+  }
+ }
+ const cap=own(state).capacity;
+ const initiatives=policy==='growth'&&state.quarter<=8?['negotiate-firm-power','capacity-expansion-phase-i','secure-equipment-allocation']:policy==='resilience'&&state.quarter<=12&&cap.reliability<.995?['resilience-security-program']:[];
+ for(const id of initiatives){
+  if(id==='negotiate-firm-power'&&(state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW??0)<2)continue;
+  if(id==='capacity-expansion-phase-i'&&cap.installedITMW>=30)continue;
+  if(id==='secure-equipment-allocation'&&cap.commissionedEquipmentMW>=30)continue;
+  add({...commands,launchInitiatives:[...(commands.launchInitiatives??[]),id]});
+ }
+ return commands;
+}
+function choices(state:GameState,event:Dilemma,policy:Policy):string[]{
+ if(event.family==='substation-outage'){
+  if(policy==='cash')return ['wait','curtail','reserve'];
+  if(policy==='resilience')return ['curtail','reserve','wait'];
+  return ['reserve','curtail','wait'];
+ }
+ if(event.family==='grid-inspection')return policy==='cash'?['defer','repair']:['repair','defer'];
+ if(event.family==='sla-premium'||event.family==='sla-bargain'){
+  if(policy==='cash')return ['decline'];
+  return event.choices.map(c=>({id:c.id,p:decisionPreview(state,event,c.id)})).sort((a,b)=>{
+   const value=(x:typeof a)=>x.p?.kind==='sla'?(policy==='resilience'?x.p.downsideDeltaCents??x.p.netDeltaCents:x.p.netDeltaCents):0;
+   return value(b)-value(a);
+  }).map(x=>x.id);
+ }
+ if(event.family.startsWith('exclusive-'))return policy==='cash'?['decline']:policy==='growth'?['counter',...event.choices.filter(c=>c.id.startsWith('accept-')).map(c=>c.id),'decline']:[...event.choices.filter(c=>c.id.startsWith('accept-')).map(c=>c.id),'decline'];
+ if(event.family==='quanta-offer')return policy==='cash'?['decline']:policy==='growth'||quantaFollowOn(state)?['full','pilot','decline']:['pilot','decline'];
+ if(event.family==='quanta-recovery')return policy==='cash'?['salvage','abandon']:['rework','salvage','abandon'];
+ if(event.family==='equipment-window')return policy==='growth'?['reserve','decline']:['decline'];
+ return [event.defaultChoice];
+}
+interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number; followUpQuarters:number; fourQuarterCashCents:number; equipmentMW:number; fixedWorkloadMW:number; extended?:{quarters:number; cashCents:number; recordedBookNetAssetsCents:number; effectiveMW:number}}
+interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number; longCashWins:number; equipmentWins:number;cashWitness?:Observation;deliveryWitness?:Observation;longCashWitness?:Observation;equipmentWitness?:Observation; eightQuarterCashWins?:number; eightQuarterAssetWins?:number; eightQuarterCapacityWins?:number; eightQuarterWitness?:Observation}
+const observations:Record<string,Witness>={};
+const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=[];
+let branchCount=0;
+const correctedObservations:Record<string,Witness>={};
+let correctedBranchCount=0;
+const tunedObservations:Record<string,Witness>={};
+let tunedBranchCount=0;
+function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false,strictFollowUp=false){
+ const tuned=state.outageBalanceVersion===1;
+ const stats=tuned?tunedObservations:corrected?correctedObservations:observations;
+ const common:QuarterCommands=corrected?financialPlan(state,policy,'combined'):{};
+ const candidates:Observation[]=[];
+ for(const choice of event.choices){
+  const key=event.family+':'+choice.id;
+  const counter=stats[key]??(stats[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0,longCashWins:0,equipmentWins:0});
+  counter.seen++;
+  const commands={...(corrected?{workloadDecisions:common.workloadDecisions,contractRenewals:common.contractRenewals}:{}),dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
+  if(validateCommands(state,commands).length)continue;
+  const result=advanceQuarter(state,commands);
+  if(tuned)tunedBranchCount++;else if(corrected)correctedBranchCount++;else branchCount++;
+  if(!result.ok){failures.push({seed:state.seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});continue;}
+  counter.feasible++;
+  let follow=result.state,followUpQuarters=0;
+  // Same public-data policy for the next three quarters; delayed investment
+  // effects are not assessed solely from the initial quarter's cash expense.
+  for(let i=0;i<3;i++){
+   if(own(follow).status==='liquidated')break;
+   const next=advanceQuarter(follow,corrected?financialPlan(follow,policy,'combined'):plan(follow,policy));
+   if(!next.ok){if(strictFollowUp)failures.push({seed:state.seed,policy,quarter:follow.quarter,codes:next.issues.map(x=>x.code)});break;}
+   follow=next.state;followUpQuarters++;
+  }
+  let extended:Observation['extended'];
+  if(strictFollowUp&&(event.family==='quanta-offer'||event.family==='quanta-recovery'||event.family==='equipment-window'||event.family.startsWith('exclusive-'))&&followUpQuarters===3){
+   let later=follow,quarters=4;
+   for(let i=0;i<4;i++){
+    if(own(later).status==='liquidated')break;
+    const next=advanceQuarter(later,disciplinedPlan(later));
+    if(!next.ok){failures.push({seed:state.seed,policy,quarter:later.quarter,codes:next.issues.map(x=>x.code)});break;}
+    later=next.state;quarters++;
+   }
+   const value=financeSnapshot(later);
+   extended={quarters,cashCents:cash(later),recordedBookNetAssetsCents:value.recordedBookNetAssetsCents,effectiveMW:value.effectiveMW};
+  }
+  candidates.push({extended,seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
+ }
+ for(const row of candidates){
+  const item=stats[event.family+':'+row.choice]!;
+  const rivals=candidates.filter(c=>c.choice!==row.choice);
+  if(!rivals.length)continue;
+  if(rivals.every(c=>row.cashScore>c.cashScore)){item.cashWins++;item.cashWitness??=row;}
+  if(rivals.every(c=>row.deliveryMW>c.deliveryMW+1e-7)){item.deliveryWins++;item.deliveryWitness??=row;}
+  if(row.followUpQuarters===3&&rivals.every(c=>c.followUpQuarters===3)){
+   if(rivals.every(c=>row.fourQuarterCashCents>c.fourQuarterCashCents)){item.longCashWins++;item.longCashWitness??=row;}
+   if(rivals.every(c=>row.equipmentMW>c.equipmentMW+1e-7)){item.equipmentWins++;item.equipmentWitness??=row;}
+  }
+  if(row.extended?.quarters===8&&rivals.every(c=>c.extended?.quarters===8)){
+   const x=row.extended;
+   if(rivals.every(c=>x.cashCents>c.extended!.cashCents)){item.eightQuarterCashWins=(item.eightQuarterCashWins??0)+1;item.eightQuarterWitness??=row;}
+   if(rivals.every(c=>x.recordedBookNetAssetsCents>c.extended!.recordedBookNetAssetsCents)){item.eightQuarterAssetWins=(item.eightQuarterAssetWins??0)+1;item.eightQuarterWitness??=row;}
+   if(rivals.every(c=>x.effectiveMW>c.extended!.effectiveMW+1e-7)){item.eightQuarterCapacityWins=(item.eightQuarterCapacityWins??0)+1;item.eightQuarterWitness??=row;}
+  }
+  if(!rivals.some(c=>c.cashScore>=row.cashScore&&c.deliveryMW>=row.deliveryMW-1e-7&&c.creditsCents<=row.creditsCents&&c.leadership<=row.leadership&&
+   (c.cashScore>row.cashScore||c.deliveryMW>row.deliveryMW+1e-7||c.creditsCents<row.creditsCents||c.leadership<row.leadership)))item.pareto++;
+ }
+}
+
+function run(seed:number,policy:Policy,audit:boolean){
+ const session=CampaignSession.start({seed,eventRulesVersion:1,ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
+ let settled=0,revenueCents=0,creditsCents=0,commitmentsCents=0,redirectedMW=0;
+ let terminal='horizon';
+ for(let n=0;n<horizon;n++){
+  const state=session.state;
+  if(own(state).status==='liquidated'){terminal='liquidated';break;}
+  const event=getDilemma(state);
+  if(audit&&event)auditChoices(state,policy,event);
+  const result=session.advance(plan(state,policy));
+  if(!result.ok){
+   terminal=result.issues.map(x=>x.code).join(',');
+   if(audit)failures.push({seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});
+   break;
+  }
+  const next=result.state,o=ops(result.report);
+  const violations=validateGameState(next);
+  if(violations.length&&audit)failures.push({seed,policy,quarter:state.quarter,codes:violations.map(x=>x.code)});
+  if(audit&&(next.quarter!==state.quarter+1||o.grossRevenueCents!==o.revenueCents+o.serviceCreditCents))failures.push({seed,policy,quarter:state.quarter,codes:['audit.accounting_or_chronology']});
+  settled++;revenueCents+=o.revenueCents;creditsCents+=o.serviceCreditCents;commitmentsCents+=result.report.projectCashCommitmentCents??0;redirectedMW+=result.report.dilemmaOutcome?.exclusiveDecision?.redirectedMW??0;
+ }
+ const state=session.state;
+ return {seed,policy,settled,terminal,cashCents:cash(state),revenueCents,creditsCents,commitmentsCents,redirectedMW,state};
+}
+
+describe('F8B campaign balance audit',()=>{
+ it('runs 36 campaign trajectories and evaluates feasible alternatives from actual reached states',async()=>{
+  const rows=[];
+  for(const seed of seeds)for(const policy of policies){
+   const result=run(seed,policy,true);
+   const {state,...row}=result;rows.push(row);
+   // Round-trip completed histories including rule flags and news records.
+   const save=await createCampaignSave(state,{campaignId:'audit-'+seed+'-'+policy,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+   if(!save.ok)failures.push({seed,policy,quarter:state.quarter,codes:[save.error.code]});
+   else {
+    const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+    if(!loaded.ok)failures.push({seed,policy,quarter:state.quarter,codes:[loaded.error.code]});
+    else expect(loaded.value.state).toEqual(state);
+   }
+  }
+  const report={seeds,policies,horizon,rows,settledQuarters:rows.reduce((n,r)=>n+r.settled,0),branchCount,observations,failures};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-balance.json',JSON.stringify(report,null,2));
+  console.log('F8B_BALANCE_SUMMARY',JSON.stringify({settledQuarters:report.settledQuarters,branchCount,failures,choices:Object.keys(observations).length}));
+  expect(failures).toEqual([]);
+  expect(rows.reduce((n,r)=>n+r.settled,0)).toBeGreaterThanOrEqual(36*8);
+  expect(branchCount).toBeGreaterThan(0);
+ },120_000);
+ it('replays the same policy and seed without changes to state or aggregate results',()=>{
+  for(const policy of policies)expect(run(42,policy,false)).toEqual(run(42,policy,false));
+ },60_000);
+});
+
+
+// Separate the effects of utilization and commercial policy; do not replace
+// the original 36-trajectory baseline or compare different seeds.
+const financialModes=['baseline','utilization','price-hold','combined','tuned'] as const;
+type FinancialMode=typeof financialModes[number];
+function financialPlan(state:GameState,policy:Policy,mode:FinancialMode):QuarterCommands{
+ const base=plan(state,policy);
+ let commands=base;
+ if(mode==='price-hold'||mode==='combined'||mode==='tuned'){
+  // Keep existing nominal terms, rather than compound an automatic 5% discount.
+  // Binding counteroffers are still accepted as offered, and rejection remains possible.
+  const revised={...commands,contractRenewals:commands.contractRenewals?.map(r=>{
+   const c=own(state).contracts.find(c=>c.id===r.contractId);
+   return c&&!r.acceptCounteroffer?{...r,offeredPriceCentsPerMWQuarter:c.priceCentsPerMWQuarter}:r;
+  })};
+  if(!validateCommands(state,revised).length)commands=revised;
+ }
+ if(mode==='utilization'||mode==='combined'||mode==='tuned'){
+  const company=own(state);
+  const desiredWorkloadMW=Math.min(calculateEffectiveCapacityMW(company),company.contracts.reduce((n,c)=>n+c.workloadMW,0));
+  const revised={...commands,workloadDecisions:[{companyId:company.organizationId,desiredWorkloadMW}]};
+  if(!validateCommands(state,revised).length)commands=revised;
+ }
+ return commands;
+}
+function financeSnapshot(s:GameState){
+ const group=new Set([s.holding.organizationId,'nodeworks']);
+ const debts=s.debts.filter(d=>group.has(d.borrowerId));
+ const principalCents=debts.reduce((n,d)=>n+d.principalCents,0);
+ const interestArrearsCents=debts.reduce((n,d)=>n+(d.arrearsInterestCents??0),0);
+ // Principal arrears are already included in outstanding principal.
+ const principalArrearsCents=debts.reduce((n,d)=>n+(d.arrearsPrincipalCents??0),0);
+ const payablesCents=(s.operatingPayables??[]).filter(p=>group.has(p.entityId)).reduce((n,p)=>n+p.outstandingAmountCents,0);
+ const holdingCashCents=s.organizations.find(o=>o.id===s.holding.organizationId)!.cashCents;
+ const operatingCashCents=s.organizations.find(o=>o.id==='nodeworks')!.cashCents;
+ const bookAssetsCents=(s.assets??[]).filter(a=>group.has(a.ownerId)&&a.disposedQuarter===undefined).reduce((n,a)=>n+a.bookValueCents,0);
+ const realizableAssetsCents=(s.assets??[]).filter(a=>group.has(a.ownerId)&&a.disposedQuarter===undefined).reduce((n,a)=>n+a.realizableValueCents,0);
+ return {holdingCashCents,operatingCashCents,principalCents,interestArrearsCents,principalArrearsCents,payablesCents,bookAssetsCents,realizableAssetsCents,
+  cashLessLiabilitiesCents:holdingCashCents+operatingCashCents-principalCents-interestArrearsCents-payablesCents,
+  recordedBookNetAssetsCents:holdingCashCents+operatingCashCents+bookAssetsCents-principalCents-interestArrearsCents-payablesCents,
+  recordedLiquidationNetAssetsCents:holdingCashCents+operatingCashCents+realizableAssetsCents-principalCents-interestArrearsCents-payablesCents,
+  effectiveMW:calculateEffectiveCapacityMW(own(s)),equipmentMW:own(s).capacity.commissionedEquipmentMW,plannedMW:own(s).deliveredWorkloadMW,
+  reliability:own(s).capacity.reliability,contractMW:own(s).contracts.reduce((n,c)=>n+c.workloadMW,0),status:own(s).status??'operating'};
+}
+describe('F8B financial diagnostic',()=>{
+ it('isolates workload management and renewal pricing while reconciling legal-entity cash',()=>{
+  const rows=[];
+  const problems:Array<{seed:number;policy:Policy;mode:FinancialMode;quarter:number;code:string}>=[];
+  for(const seed of [1,11,42,99,511,2035])for(const policy of policies)for(const mode of financialModes){
+   const session=CampaignSession.start({seed,eventRulesVersion:1,...(mode==='tuned'?{outageBalanceVersion:1 as const}:{}),ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
+   const initial=financeSnapshot(session.state);
+   const trace=[];
+   let terminal='horizon';
+   for(let n=0;n<horizon;n++){
+    const opening=session.state;
+    if(own(opening).status==='liquidated'){terminal='liquidated';break;}
+    if(mode==='combined'||mode==='tuned'){const event=getDilemma(opening);if(event)auditChoices(opening,policy,event,true);}
+    const commands=financialPlan(opening,policy,mode);
+    const result=session.advance(commands);
+    if(!result.ok){
+     terminal=result.issues.map(i=>i.code).join(',');
+     problems.push({seed,policy,mode,quarter:opening.quarter,code:terminal});
+     break;
+    }
+    const o=ops(result.report),closing=financeSnapshot(result.state);
+    const bridges=result.report.entityCashBridges.filter(b=>b.organizationId==='nodeworks'||b.organizationId===opening.holding.organizationId).map(b=>{
+     // Financing includes principal receipts. Replace accrued operating costs
+     // with actual payments to reconstruct cash, without double-counting them.
+     const expected=b.openingCashCents+b.operatingCashContributionCents-b.interestPaidCents+b.interestIncomeCents+b.financingCashFlowCents+b.investmentCashFlowCents+(b.operatingPayablesAccruedCents??0)-(b.operatingPayablesPaidCents??0);
+     const finalCash=result.state.organizations.find(x=>x.id===b.organizationId)!.cashCents;
+     const error=b.closingCashCents-expected;
+     if(error!==0||b.closingCashCents-b.openingCashCents!==b.netCashChangeCents)problems.push({seed,policy,mode,quarter:opening.quarter,code:'cash_bridge_mismatch:'+b.organizationId});
+     // Later automatic systems can change the balance. Keep this delta visible
+     // rather than silently forcing a quarter report to equal the final state.
+     return {...b,bridgeErrorCents:error,postBridgeCashChangeCents:finalCash-b.closingCashCents};
+    });
+    trace.push({quarter:opening.quarter,...closing,deliveredMW:o.deliveredWorkloadMW,revenueCents:o.revenueCents,creditsCents:o.serviceCreditCents,operatingContributionCents:o.operatingCashContributionCents,energyCostCents:o.energyCostCents,nonEnergyCostCents:o.nonEnergyOperatingCostCents,projectCommitmentsCents:result.report.projectCashCommitmentCents??0,renewals:result.report.contractRenewals??[],event:result.report.dilemmaOutcome?.eventId,choice:result.report.dilemmaOutcome?.choiceId,bridges});
+   }
+   rows.push({seed,policy,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,trace});
+  }
+  const report={rows,problems,correctedObservations,correctedBranchCount,tunedObservations,tunedBranchCount,branchFailures:failures,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-finance.json',JSON.stringify(report));
+  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length,correctedBranchCount,tunedBranchCount}));
+  expect(problems).toEqual([]);
+  expect(failures).toEqual([]);
+  expect(correctedBranchCount).toBeGreaterThan(0);
+  expect(tunedBranchCount).toBeGreaterThan(0);
+  expect(rows).toHaveLength(90);
+ },180_000);
+});
+
+
+// Long-run paired policy experiment. Both policies can use actual available
+// auctions; only the investment discipline differs. No hidden bid or risk roll.
+function disciplinedPlan(state:GameState):QuarterCommands{
+ const base=financialPlan(state,'growth','combined'),company=own(state),cap=company.capacity;
+ const pending=pendingEquipmentMW(state);
+ const demand=company.contracts.reduce((n,c)=>n+c.workloadMW,0);
+ const market=state.regionalMarkets[0];
+ const event=getDilemma(state);
+ const {launchInitiatives:unused,...rest}=base;
+ void unused;
+ let commands:QuarterCommands=rest;
+ const add=(id:string)=>{const next={...commands,launchInitiatives:[...(commands.launchInitiatives??[]),id]};if(!validateCommands(state,next).length)commands=next;};
+ const estimate=equipmentInvestmentEstimate(state,6,120_000_000);
+ const gap=estimate?.remainingEquipmentGapMW??0;
+ if(event?.family==='quanta-offer'||event?.family==='equipment-window'){
+  const worthwhile=gap>0&&(estimate?.incrementalContributionCents??0)>0;
+  const selected=event.family==='equipment-window'?(worthwhile?'reserve':'decline'):
+   !worthwhile?'decline':gap<=2?'pilot':'full';
+  for(const choiceId of [selected,'decline']){
+   const next={...commands,dilemmaResponse:{eventId:event.id,choiceId}};
+   if(event.choices.some(c=>c.id===choiceId)&&!validateCommands(state,next).length){commands=next;break;}
+  }
+ }
+ // Preserve the actual constrained grid: buy new firm rights only if
+ // currently offered and useful. No assumed future regional supply.
+ if(market&&market.immediateFirmPowerHeadroomMW>=2&&cap.gridAllocationMW<=Math.min(cap.installedITMW,cap.operationalLimitMW,cap.commissionedEquipmentMW+pending)&&demand>=calculateEffectiveCapacityMW(company)-.5)add('negotiate-firm-power');
+ if(Math.min(cap.installedITMW,cap.operationalLimitMW)<Math.min(cap.gridAllocationMW,cap.commissionedEquipmentMW+pending)&&demand>=calculateEffectiveCapacityMW(company)-.5)add('capacity-expansion-phase-i');
+ if(gap>0&&estimate&&estimate.incrementalContributionCents>0&&!(commands.dilemmaResponse?.choiceId==='reserve'&&event?.family==='equipment-window')&&!(event?.family==='quanta-offer'&&['pilot','full'].includes(commands.dilemmaResponse?.choiceId??'')))add('secure-equipment-allocation');
+ if(cap.reliability<.99&&state.quarter<=12)add('resilience-security-program');
+ return commands;
+}
+const investmentModes=['growth','disciplined','grid-disciplined'] as const;
+async function investmentMatrix(seedSet:readonly number[],expanded=false){
+  const rows=[];
+  const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
+  for(const seed of seedSet)for(const mode of investmentModes){
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(expanded?{decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const}:{}),...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
+   const initial=financeSnapshot(session.state);
+   const trace=[];
+   const sampledFamilies=new Set<string>();
+   let terminal='horizon';
+   let redirectedMW=0;
+   for(let n=0;n<40;n++){
+    let opening=session.state;
+    if(own(opening).status==='liquidated'){terminal='liquidated';break;}
+    const auction=opening.economicIntegration?.auction;
+    // Highest published bid, not a peek at the rival's private bid.
+    const auctions:string[]=[];
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===opening.quarter){
+     const bid=session.executeIntegrationAuction(opening.quarter,'high');
+     auctions.push(bid.ok?'integration:high':'integration:unavailable');
+     opening=session.state;
+    }
+    const energy=opening.energyMarket?.auction;
+    if(energy&&energy.closedQuarter===undefined&&energy.openedQuarter===opening.quarter){
+     const bid=session.executeEnergy(opening.quarter,'bid-high');
+     auctions.push(bid.ok?'energy:high':'energy:unavailable');
+     opening=session.state;
+    }
+    let gridContributionCents=0;
+    if(mode==='grid-disciplined'&&!gridExpansionReason(opening)&&own(opening).capacity.gridAllocationMW<=Math.min(own(opening).capacity.installedITMW,own(opening).capacity.operationalLimitMW,own(opening).capacity.commissionedEquipmentMW+pendingEquipmentMW(opening))&&cash(opening)>GRID_EXPANSION_COST_CENTS*2){
+     const before=opening;
+     const r=session.executeEnergy(opening.quarter,'expand-grid');
+     if(r.ok){gridContributionCents=GRID_EXPANSION_COST_CENTS;opening=session.state;
+      if(expanded){const entityCash=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!.cashCents;
+       if(entityCash(before,'nodeworks')-entityCash(opening,'nodeworks')!==gridContributionCents||entityCash(opening,'solara-grid')-entityCash(before,'solara-grid')!==gridContributionCents||opening.regionalMarkets[0]?.availablePowerMW!==before.regionalMarkets[0]?.availablePowerMW)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.grid_transfer']});
+      }
+     }
+     else problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(i=>i.code)});
+    }
+    // Sample the first reachable event of each family per grid trajectory.
+    // Keep the sample bounded; choice comparisons remain four-quarter estimates.
+    if(expanded&&mode==='grid-disciplined'){
+     const event=getDilemma(opening);
+     if(event){
+      const tech=event.family==='quanta-offer'||event.family==='equipment-window';
+      const useful=tech&&(equipmentInvestmentEstimate(opening,6,85_000_000)?.incrementalContributionCents??0)>0;
+      const commercial=event.family.startsWith('exclusive-');
+      const offerChoice=event.choices.find(c=>c.id.startsWith('accept-'));
+      const preview=commercial&&offerChoice?decisionPreview(opening,event,offerChoice.id):undefined;
+      const room=preview?.kind==='exclusive'&&preview.revenueBreakEvenPossible;
+      const key=event.family+(commercial?':'+(opening.exclusiveOffer?.packageId??'standard')+(room?':room':':constrained'):tech?(useful?':useful':':constrained'):'');
+      if(!sampledFamilies.has(key)){sampledFamilies.add(key);auditChoices(opening,'growth',event,true,true);}
+     }
+    }
+    const commands=mode!=='growth'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
+    const r=session.advance(commands);
+    if(!r.ok){terminal='engine-error';problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(x=>x.code)});break;}
+    redirectedMW+=r.report.dilemmaOutcome?.exclusiveDecision?.redirectedMW??0;
+    if(expanded){
+     const o=ops(r.report);
+     if(r.state.quarter!==opening.quarter+1||o.grossRevenueCents!==o.revenueCents+o.serviceCreditCents)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.accounting_or_chronology']});
+     for(const b of r.report.entityCashBridges.filter(b=>b.organizationId==='nodeworks'||b.organizationId===opening.holding.organizationId)){
+      const expected=b.openingCashCents+b.operatingCashContributionCents-b.interestPaidCents+b.interestIncomeCents+b.financingCashFlowCents+b.investmentCashFlowCents+(b.operatingPayablesAccruedCents??0)-(b.operatingPayablesPaidCents??0);
+      if(b.closingCashCents!==expected||b.closingCashCents-b.openingCashCents!==b.netCashChangeCents)problems.push({seed,mode,quarter:opening.quarter,codes:['audit.cash_bridge:'+b.organizationId]});
+     }
+    }
+    const closing=financeSnapshot(r.state),cap=own(r.state).capacity;
+    const violations=validateGameState(r.state);
+    if(violations.length)problems.push({seed,mode,quarter:opening.quarter,codes:violations.map(x=>x.code)});
+    trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions,gridContributionCents,regionalSupplyMW:r.state.regionalMarkets[0]?.availablePowerMW,gridProjects:r.state.gridExpansionProjects??[]});
+   }
+   if(expanded){
+    const state=session.state;
+    const save=await createCampaignSave(state,{campaignId:'acceptance-'+seed+'-'+mode,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+    if(!save.ok)problems.push({seed,mode,quarter:state.quarter,codes:[save.error.code]});
+    else {
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)problems.push({seed,mode,quarter:state.quarter,codes:[loaded.error.code]});
+     else {try{expect(loaded.value.state).toEqual(state);}catch{problems.push({seed,mode,quarter:state.quarter,codes:['audit.save_roundtrip_mismatch']});}}
+    }
+   }
+   rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,redirectedMW,trace});
+  }
+  return {assetLedgerVersion:1,rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+}
+describe('F8B long-horizon investment audit',()=>{
+ it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',async()=>{
+  const report=await investmentMatrix(seeds),{rows,problems}=report;
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
+  console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);
+  expect(rows).toHaveLength(36);
+  expect(report.settledQuarters).toBeGreaterThanOrEqual(36*8);
+  expect(rows.some(r=>r.mode==='grid-disciplined'&&r.trace.some(t=>t.gridContributionCents>0))).toBe(true);
+ },180_000);
+});
+
+
+// 100 unique, reproducible seeds including the original twelve. Each shard
+// has 25 seeds; all three policies run on every seed. The normal test suite
+// retains the smaller regression matrix. The CI matrix runs only this test.
+const acceptanceSeeds=[...new Set([...seeds,...Array.from({length:100},(_,i)=>i+1)])].slice(0,100);
+const shardText=process.env.POPOLY_BALANCE_SHARD;
+it.skipIf(shardText===undefined)('expanded acceptance shard',async()=>{
+ const shard=Number(shardText);
+ expect(Number.isInteger(shard)&&shard>=0&&shard<4).toBe(true);
+ expect(new Set(acceptanceSeeds).size).toBe(100);
+ const selected=acceptanceSeeds.slice(shard*25,(shard+1)*25);
+ const report=await investmentMatrix(selected,true);
+ const eventCounts:Record<string,number>={};
+ for(const row of report.rows)for(const t of row.trace)if(t.event&&t.choice){
+  const key=t.event+':'+t.choice;
+  eventCounts[key]=(eventCounts[key]??0)+1;
+ }
+ const evidence={...report,decisionBalanceVersion:1,exclusiveTierVersion:1,shard,seeds:selected,policies:investmentModes,horizon:40,eventCounts,
+  sampledChoices:tunedObservations,sampledBranches:tunedBranchCount,branchFailures:failures};
+ mkdirSync('audit-results',{recursive:true});
+ writeFileSync('audit-results/f8b-acceptance-'+shard+'.json',JSON.stringify(evidence));
+ console.log('F8B_ACCEPTANCE_SUMMARY',JSON.stringify({shard,seeds:selected,trajectories:report.rows.length,settledQuarters:report.settledQuarters,sampledBranches:tunedBranchCount,problems:report.problems.slice(0,20),branchFailures:failures.slice(0,20)}));
+ expect(report.rows).toHaveLength(75);
+ expect(report.problems).toEqual([]);
+ expect(failures).toEqual([]);
+ expect(report.rows.every(r=>r.settled===40||r.terminal==='liquidated')).toBe(true);
+ expect(tunedBranchCount).toBeGreaterThan(0);
+},300_000);

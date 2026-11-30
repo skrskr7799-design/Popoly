@@ -35,15 +35,18 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
-import { EventChronicle, QuantaProjectsPanel, ExclusiveAgreementPanel } from './DilemmaPanel';
 import { dilemmaDescription } from '../systems/dilemmas';
-import { QuarterPulsePanel } from './QuarterPulsePanel';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
 import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
+// Event and execution workspaces are not needed for the initial command view.
+const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
+const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
+const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
+const QuarterPulsePanel = lazy(()=>import('./QuarterPulsePanel').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
@@ -199,6 +202,7 @@ export default function CampaignApp() {
   const [selectedProcurement, setSelectedProcurement] = useState<string | null>(null);
   const [selectedExpediteOrders, setSelectedExpediteOrders] = useState<string[]>([]);
   const [selectedTurnaroundActions, setSelectedTurnaroundActions] = useState<TurnaroundActionId[]>([]);
+  const [workloadTarget,setWorkloadTarget]=useState<number|null>(null);
   const [renewalDrafts, setRenewalDrafts] = useState<Record<string, ContractRenewalDraft>>({});
   const [selectedLoanOffers, setSelectedLoanOffers] = useState<string[]>([]);
   const [creditRequest, setCreditRequest] = useState({
@@ -213,7 +217,7 @@ export default function CampaignApp() {
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
   const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number) => {
-    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const}:{}) });
+    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
@@ -222,7 +226,7 @@ export default function CampaignApp() {
     setSelectedExpediteOrders([]);
     setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
-    setRenewalDrafts({});
+    setRenewalDrafts({}); setWorkloadTarget(null);
     setSelectedLoanOffers([]);
     setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
     setReport(null);
@@ -282,7 +286,7 @@ export default function CampaignApp() {
         setSelectedExpediteOrders([]);
         setSelectedProcurement(null);
         setSelectedTurnaroundActions([]);
-        setRenewalDrafts({});
+        setRenewalDrafts({}); setWorkloadTarget(null);
         setSelectedLoanOffers([]);
         setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
         setReport(null);
@@ -346,7 +350,7 @@ export default function CampaignApp() {
         setSelectedExpediteOrders([]);
         setSelectedProcurement(null);
         setSelectedTurnaroundActions([]);
-        setRenewalDrafts({});
+        setRenewalDrafts({}); setWorkloadTarget(null);
         setSelectedLoanOffers([]);
         setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
         setReport(null);
@@ -399,6 +403,8 @@ export default function CampaignApp() {
       setShowStorage(false);
     }
   };
+  const maxDemand=company?.contracts.reduce((n,c)=>n+c.workloadMW,0)??0;
+  const workloadCommands=company&&workloadTarget!==null&&company.status!=='liquidated'?[{companyId:company.organizationId,desiredWorkloadMW:Math.max(0,Math.min(maxDemand,workloadTarget))}]:[];
   const renewalCommands = (company?.contracts ?? []).flatMap((contract) => {
     if (!(currentReport.contractsInRenewalWindow ?? []).includes(contract.id)) return [];
     const draft = renewalDrafts[contract.id];
@@ -482,6 +488,7 @@ export default function CampaignApp() {
       expediteEquipmentOrderIds: selectedExpediteOrders,
       ...(selectedQuote ? { acceptProcurementQuoteId: selectedQuote.id } : {}),
       turnaroundActions: selectedTurnaroundActions.map((actionId) => ({ companyId: 'nodeworks', actionId })),
+      ...(workloadCommands.length?{workloadDecisions:workloadCommands}:{}),
       contractRenewals: renewalCommands,
       acceptLoanOffers: selectedLoanOffers.map((offerId) => ({ offerId })),
       requestCredit: creditRequests,
@@ -513,7 +520,7 @@ export default function CampaignApp() {
     setSelectedExpediteOrders([]);
     setSelectedProcurement(null);
     setSelectedTurnaroundActions([]);
-    setRenewalDrafts({});
+    setRenewalDrafts({}); setWorkloadTarget(null);
     setSelectedLoanOffers([]);
     setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
     setIssues([]);
@@ -544,6 +551,7 @@ export default function CampaignApp() {
   const planEntries: PlanEntry[] = [
     ...selectedDefinitions.map((item) => ({ id: item.id, label: item.name, detail: `${money(item.upfrontCostCents)} · ${item.leadershipCost} ${gameText('leadership')}`, view: 'strategy' as const })),
     ...selectedTurnaroundActions.map((id) => ({ id: 'recovery-' + id, label: getTurnaroundAction(id)?.name ?? id, detail: gameText('Financial recovery program'), view: 'corporation' as const, target: 'finance' })),
+    ...workloadCommands.map(item=>({id:'workload-plan',label:'Operating workload target',detail:formatMW(item.desiredWorkloadMW,2),view:'corporation' as const,target:'commercial-portfolio'})),
     ...renewalCommands.map((item) => ({ id: item.contractId, label: item.acceptCounteroffer ? 'Accept counteroffer' : 'Prepare renewal proposal', detail: `${item.contractId} · ${formatMoney(item.offeredPriceCentsPerMWQuarter)} / {formatUnit('MW')} · ${formatMW(item.offeredWorkloadMW)} · ${formatTerm(item.termQuarters)}`, view: 'corporation' as const, target: 'contract-' + item.contractId })),
     ...selectedLoanOffers.map((id) => ({ id: 'loan-' + id, label: 'Accept loan offer', detail: id, view: 'corporation' as const, target: 'finance' })),
     ...creditRequests.map((item) => ({ id: 'credit-request', label: 'Request credit', detail: `${item.borrowerId} · ${formatMoney(item.requestedPrincipalCents)} · ${item.termQuarters} ${gameText('quarters')}`, view: 'corporation' as const, target: 'finance' })),
@@ -560,7 +568,7 @@ export default function CampaignApp() {
       Number(creditRequest.termQuarters) < 2 || Number(creditRequest.termQuarters) > 12);
   const closed = company?.status === 'liquidated' && !canContinueGroup(state);
   const lockedCommands = pulse ? pulseCommands(pulse, state) : null;
-  const lockedCount = lockedCommands ? (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
+  const lockedCount = lockedCommands ? (lockedCommands.workloadDecisions?.length??0) + (lockedCommands.launchInitiatives?.length ?? 0) + (lockedCommands.turnaroundActions?.length ?? 0) + (lockedCommands.contractRenewals?.length ?? 0) + (lockedCommands.acceptLoanOffers?.length ?? 0) + (lockedCommands.requestCredit?.length ?? 0) + (lockedCommands.expediteEquipmentOrderIds?.length ?? 0) + (lockedCommands.acceptProcurementQuoteId ? 1 : 0) + (pulse?.dilemmaResponse ? 1 : 0) : null;
   const visibleView = pulse ? 'review' : activeView;
   const openCorporation = (target: string) => navigate('corporation', target);
   const showOutcome = () => { setActiveView('review'); setReviewMode('outcome'); setNavigationTarget('campaign-view-title'); };
@@ -579,6 +587,7 @@ export default function CampaignApp() {
       {pulse ? <QuarterPulsePanel state={state} pulse={pulse} issues={issues} onEmergency={handleEmergency} onDilemma={handleDilemma} onNext={advanceMonth} onSkip={skipQuietMonths}/> : activeView === 'corporation' ? <CorporationOverview
         state={state}
         report={currentReport}
+        workloadTarget={workloadCommands[0]?.desiredWorkloadMW??null} onWorkloadTargetChange={setWorkloadTarget}
         renewalDrafts={renewalDrafts}
         onRenewalDraftChange={(contractId, draft) => setRenewalDrafts((current) => ({ ...current, [contractId]: draft }))}
         selectedLoanOffers={selectedLoanOffers}

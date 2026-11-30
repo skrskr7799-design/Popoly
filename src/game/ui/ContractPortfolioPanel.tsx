@@ -3,7 +3,7 @@ import './characters/negotiation-scene.css';
 import { gameText } from '../../i18n/game';
 import type { OperatingCompanyState, Organization } from '../domain/types';
 import type { QuarterReport } from '../systems/quarterReport';
-import { formatMoney, formatQuarter, formatUnit } from './format';
+import { formatMoney, formatQuarter, formatUnit, formatMW } from './format';
 
 export interface ContractRenewalDraft {
   enabled: boolean;
@@ -23,11 +23,13 @@ function createRenewalDraft(companyContract: OperatingCompanyState['contracts'][
 }
 
 export function ContractPortfolioPanel({
-  company, organizations, report, drafts, onDraftChange,
+  company, organizations, report, drafts, onDraftChange,workloadTarget,onWorkloadTargetChange,
 }: {
   company: OperatingCompanyState | undefined;
   organizations: Organization[];
   report: QuarterReport;
+  workloadTarget:number|null;
+  onWorkloadTargetChange:(target:number|null)=>void;
   drafts: Record<string, ContractRenewalDraft>;
   onDraftChange: (contractId: string, draft: ContractRenewalDraft) => void;
 }) {
@@ -43,6 +45,10 @@ export function ContractPortfolioPanel({
     .filter((contract) => contract.flexibility === 'flexible')
     .reduce((sum, contract) => sum + contract.workloadMW, 0);
 
+  const demand=contractedMW+flexibleMW;
+  const effective=report.companies.find(c=>c.companyId===company.organizationId)?.operations.effectiveCapacityMW??0;
+  const planned=workloadTarget??company.deliveredWorkloadMW;
+  const attainable=Math.min(demand,effective);
   return <section id="commercial-portfolio" className="pop-panel pop-contract-panel">
     <div className="pop-section-title">
       <div><span className="pop-eyebrow">{gameText("COMMERCIAL PORTFOLIO")}</span><h2>{gameText("Customer contracts")}</h2></div>
@@ -56,6 +62,14 @@ export function ContractPortfolioPanel({
       <div><span>{gameText("Flexible workload")}</span><strong>{flexibleMW.toFixed(1)} {formatUnit('MW')}</strong></div>
       <div><span>{gameText("Delivered this quarter")}</span><strong>{report.companies.find((item) => item.companyId === company.organizationId)?.operations.deliveredWorkloadMW.toFixed(1) ?? '0.0'} {formatUnit('MW')}</strong></div>
     </div>
+    {company.status!=='liquidated'&&<div className="pop-contract" data-testid="workload-planning">
+      <strong>{gameText('Operating workload target')}</strong>
+      <div className="pop-contract-metrics"><span><small>{gameText('Planned workload')}</small><strong data-testid="planned-workload">{formatMW(planned,2)}</strong></span><span><small>{gameText('Currently attainable workload')}</small><strong>{formatMW(attainable,2)}</strong></span></div>
+      <p className="pop-muted">{gameText(planned+0.05<attainable?'Allocated demand and available capacity exceed the planned workload. Unused capacity earns no revenue.':'Actual delivery remains limited by allocated demand, capacity and disruptions.')}</p>
+      <label className="pop-renewal-enable"><input data-testid="workload-target" type="range" min={0} max={demand} step="any" value={Math.min(demand,planned)} onChange={e=>onWorkloadTargetChange(Number(e.currentTarget.value))}/><span>{formatMW(planned,2)}</span></label>
+      <button type="button" className="pop-secondary-button" data-testid="workload-fill" onClick={()=>onWorkloadTargetChange(demand)}>{gameText('Target all allocated demand')}</button>
+      {workloadTarget!==null&&<button type="button" className="pop-quiet-button" onClick={()=>onWorkloadTargetChange(null)}>{gameText('Keep previous workload target')}</button>}
+    </div>}
     <div className="pop-contract-list">
       {company.contracts.map((contract) => {
         const customer = organizations.find((item) => item.id === contract.customerId);
@@ -84,6 +98,8 @@ export function ContractPortfolioPanel({
           {renewalDue && (() => {
             const draft = drafts[contract.id] ?? createRenewalDraft(contract);
             const counter = contract.renewalCounteroffer;
+            const price=Number(draft.priceDollars)*100,volume=Number(draft.workloadMW);
+            const nominalDelta=Math.round(price*volume-contract.priceCentsPerMWQuarter*contract.workloadMW);
             return <div className="pop-renewal-editor">
               {contract.customerId==='asterion-ai'&&<div className="pop-negotiation-brief"><div className="pop-negotiation-portrait"><SceneArt id="daniel-crow"/></div><div><strong>{gameText("Daniel Crow")}</strong><small>Asterion AI · {gameText("Procurement director")}</small><p>{gameText("Reliable compute at competitive terms.")}</p><small>{gameText("The customer may accept, counter, or reject the offer. A competing provider may win the renewal.")}</small></div></div>}
               {counter && counter.expiresQuarter === report.quarter && <div className="pop-contract">
@@ -115,6 +131,7 @@ export function ContractPortfolioPanel({
                   </select>
                 </label>
               </div>
+              {draft.enabled&&Number.isSafeInteger(nominalDelta)&&price>0&&volume>0&&<p className="pop-muted" data-testid="renewal-revenue-delta">{gameText('Change in nominal quarterly revenue')}: {nominalDelta>0?'+':''}{formatMoney(nominalDelta)}. {gameText('Before delivery limits, SLA credits and costs.')}</p>}
               <small className="pop-renewal-note">{gameText("The customer may accept, counter, or reject the offer. A competing provider may win the renewal.")}</small>
             </div>;
           })()}
