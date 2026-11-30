@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {advanceQuarter,type QuarterCommands} from '../engine/advanceQuarter';
+import {getProcurementQuotes} from './procurementMarket';
 import {getDilemma} from './dilemmas';
 import {QUANTA_TERMS,quantaMilestoneFailed} from './quantaForge';
 import {equipmentLotValues,validateEquipmentAssets} from './equipmentAssets';
@@ -64,6 +65,15 @@ describe('Delivered equipment asset register',()=>{
   expect(lots(c)[0]).toMatchObject({id:'delivered-equipment:quanta:quanta-q2',bookValueCents:QUANTA_TERMS.full.costCents/2});
   const abandon=resolve(a,{dilemmaResponse:{eventId:recovery.id,choiceId:'abandon'}}).state;
   expect(lots(resolve(abandon).state)).toEqual([]);
+ });
+ it('recognizes an independent supplier lot at its accepted quote, not the current market price',()=>{
+  const s=enabled(initializeGame(2035));s.quarter=9;
+  const quote=getProcurementQuotes(s)[0];if(!quote)throw Error('Missing supplier quote');
+  let next=resolve(s,{acceptProcurementQuoteId:quote.id}).state;
+  expect(lots(next)).toEqual([]);
+  while(next.quarter<=quote.deliveryQuarter)next=resolve(next).state;
+  expect(lots(next)).toContainEqual(expect.objectContaining({id:'delivered-equipment:procurement:'+quote.id,bookValueCents:quote.costCents}));
+  expect(validateEquipmentAssets(next)).toEqual([]);
  });
  it('does not depreciate below zero and requires explicit opt-in',()=>{
   expect(equipmentLotValues(100_000,3,4)).toEqual({bookValueCents:100_000,realizableValueCents:50_000});
