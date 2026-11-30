@@ -49,6 +49,8 @@ export const editorialHeadlines={
  'press.service-leak':pair('Documents confirm NodeWorks service credits','Документы подтверждают компенсации NodeWorks за нарушение SLA'),
  'press.supplier-booking':pair('Kestrel reserves an equipment lot','Kestrel резервирует партию оборудования'),
  'press.grid-payment-delay':pair('Kestrel payment delay reported','Сообщается о задержке платежа Kestrel'),
+ 'rival.equipment-sale':pair('Kestrel sells commissioned equipment','Kestrel продаёт введённое в эксплуатацию оборудование'),
+ 'rival.power-release':pair('2 MW return to the regional power pool','2 МВт возвращаются в общий энергетический пул'),
  'press.factory-expansion':pair('Silicon Vein expands production','Silicon Vein расширяет производство'),
 } satisfies Record<GameMessageId,Bilingual>;
 export function editorialQuarter(quarter:number,locale:Locale):string{

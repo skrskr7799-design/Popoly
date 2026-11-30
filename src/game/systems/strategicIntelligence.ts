@@ -6,7 +6,7 @@ import {pendingPress} from './pressReputation';
 
 export const STRATEGIC_INTEL_START=26,STRATEGIC_INTEL_PROVIDER='strategic-assurance-office',FORECAST_FEE=10_000_000,PROTECTION_FEE=8_000_000;
 export type StrategicIntelAction='forecast'|'protect';
-export type ForecastKind='equipment-booked'|'payment-delay'|'no-signal';
+export type ForecastKind=IntelligenceEvidence['kind']|'no-signal';
 export interface StrategicForecast {quarter:number;costCents:number;evidence:IntelligenceEvidence[];prediction:ForecastKind;confidence:'limited'|'moderate';resolution?:{quarter:number;signals:IntelligenceEvidence[];matched:boolean}}
 export interface ConfidentialityRecord {quarter:number;costCents:number;resolution?:{quarter:number;risk:boolean;protected:boolean;pressureApplied:boolean}}
 export interface StrategicIntelligence {activatedQuarter:number;forecasts:StrategicForecast[];protections:ConfidentialityRecord[];exposures:{quarter:number;risk:boolean;protected:boolean;pressureApplied:boolean}[]}
@@ -68,10 +68,10 @@ export function advanceStrategicIntel(s:GameState):GameState{
 }
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
-const signals=(v:unknown)=>Array.isArray(v)&&v.every(e=>rec(e)&&Object.keys(e).length===2&&int(e.quarter)&&(e.kind==='equipment-booked'||e.kind==='payment-delay'));
+const signals=(v:unknown)=>Array.isArray(v)&&v.every(e=>rec(e)&&Object.keys(e).length===2&&int(e.quarter)&&(e.kind==='equipment-booked'||e.kind==='payment-delay'||e.kind==='equipment-sold'));
 const exposure=(v:unknown)=>rec(v)&&Object.keys(v).length===4&&int(v.quarter)&&typeof v.risk==='boolean'&&typeof v.protected==='boolean'&&typeof v.pressureApplied==='boolean'&&(!v.pressureApplied||v.risk&&!v.protected);
 export function isStrategicIntelligence(v:unknown):v is StrategicIntelligence{
- return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&v.activatedQuarter>=STRATEGIC_INTEL_START&&Array.isArray(v.forecasts)&&v.forecasts.every(f=>rec(f)&&Object.keys(f).every(k=>['quarter','costCents','evidence','prediction','confidence','resolution'].includes(k))&&int(f.quarter)&&f.costCents===FORECAST_FEE&&signals(f.evidence)&&['equipment-booked','payment-delay','no-signal'].includes(String(f.prediction))&&['limited','moderate'].includes(String(f.confidence))&&(f.resolution===undefined||rec(f.resolution)&&Object.keys(f.resolution).length===3&&int(f.resolution.quarter)&&signals(f.resolution.signals)&&typeof f.resolution.matched==='boolean'))&&
+ return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&v.activatedQuarter>=STRATEGIC_INTEL_START&&Array.isArray(v.forecasts)&&v.forecasts.every(f=>rec(f)&&Object.keys(f).every(k=>['quarter','costCents','evidence','prediction','confidence','resolution'].includes(k))&&int(f.quarter)&&f.costCents===FORECAST_FEE&&signals(f.evidence)&&['equipment-booked','payment-delay','equipment-sold','no-signal'].includes(String(f.prediction))&&['limited','moderate'].includes(String(f.confidence))&&(f.resolution===undefined||rec(f.resolution)&&Object.keys(f.resolution).length===3&&int(f.resolution.quarter)&&signals(f.resolution.signals)&&typeof f.resolution.matched==='boolean'))&&
  Array.isArray(v.protections)&&v.protections.every(p=>rec(p)&&Object.keys(p).every(k=>['quarter','costCents','resolution'].includes(k))&&int(p.quarter)&&p.costCents===PROTECTION_FEE&&(p.resolution===undefined||exposure(p.resolution)))&&Array.isArray(v.exposures)&&v.exposures.every(exposure);
 }
 const same=(a:IntelligenceEvidence[],b:IntelligenceEvidence[])=>a.length===b.length&&a.every((e,i)=>e.quarter===b[i]!.quarter&&e.kind===b[i]!.kind);

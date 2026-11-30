@@ -4,7 +4,7 @@ import {executeStrategicIntel,confidentialityRisk,protectionActive,FORECAST_FEE,
 import {gameText} from '../../i18n/game';
 import {formatMoney,formatQuarter} from './format';
 const labels:Record<StrategicIntelAction,string>={forecast:'Commission strategic forecast',protect:'Protect confidential commercial plans'};
-const signal:Record<ForecastKind,string>={'equipment-booked':'Equipment booking','payment-delay':'Grid payment delay','no-signal':'No new public signal'};
+const signal:Record<ForecastKind,string>={'equipment-booked':'Equipment booking','payment-delay':'Grid payment delay','equipment-sold':'Commissioned equipment sale','no-signal':'No new public signal'};
 export function StrategicIntelligencePanel({state,onAction}:{state:GameState;onAction:(q:number,a:StrategicIntelAction)=>void}){
  const [choice,setChoice]=useState<StrategicIntelAction|null>(null);
  const t=state.strategicIntelligence;if(!t)return null;

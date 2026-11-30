@@ -18,6 +18,8 @@ export const editorialSubjects={
  'press.service-leak':'service-credits',
  'press.supplier-booking':'silicon-vein',
  'press.grid-payment-delay':'energy-pricing',
+ 'rival.equipment-sale':'silicon-vein',
+ 'rival.power-release':'energy-pricing',
  'press.factory-expansion':'factory-expansion',
 } as const satisfies Record<GameMessageId,string>;
 

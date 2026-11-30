@@ -56,6 +56,27 @@ describe('market intelligence',()=>{
   expect(intelligenceEvidence(s,23)).toEqual([]);
   expect(intelligenceEvidence(s,19)).toEqual([]);
  });
+ it('treats a public sale as a limited distress signal without granting a customer proposal',()=>{
+  // Projection-only fixture: a sale record is the public fact. Full physical
+  // settlement and title transfer are exercised in rivalEconomy.test.ts.
+  const s=fixture();
+  s.rivalDisposalVersion=1;
+  const row=s.rivalEconomy!.history.at(-1)!;
+  row.energyPaidCents=row.energyDueCents+row.openingEnergyArrearsCents;
+  row.soldOrderId='test-sale';
+  row.saleProceedsCents=123456;
+  const result=executeIntelligence(s,s.quarter,'research');
+  if(!result.ok)throw Error(JSON.stringify(result.issues));
+  const n=result.state,d=latestDossier(n)!;
+  expect(d.evidence).toEqual([{quarter:s.quarter,kind:'equipment-sold'}]);
+  expect(d.assessment).toBe('distress');
+  expect(d.confidence).toBe('limited');
+  expect(validateIntelligence(n)).toEqual([]);
+  expect(executeIntelligence(n,n.quarter,'outreach').ok).toBe(false);
+  expect(intelligenceEvidence(s,s.quarter-1)).toEqual([]);
+  const old=structuredClone(s);delete old.rivalDisposalVersion;
+  expect(intelligenceEvidence(old)).toEqual([]);
+ });
  it('funds a nonrefundable proposal without immediately changing contracts or trust',()=>{
   const s=act(fixture(),'research'),n=act(s,'outreach');
   expect(org(s,'nodeworks').cashCents-org(n,'nodeworks').cashCents).toBe(OUTREACH_FEE);

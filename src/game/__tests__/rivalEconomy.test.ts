@@ -1,3 +1,7 @@
+import {projectNews} from '../news/projectNews';
+import {editorialHeadlines} from '../news/editorial';
+import {formatGameMessage} from '../../i18n/gameMessages';
+import {intelligenceEvidence} from '../systems/marketIntelligence';
 import {rivalRestructureTerms,rivalCreditAmount,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {rivalCrisisPhase,rivalServiceReliability,RIVAL_WORKOUT_SAVINGS_BPS} from '../systems/rivalCrisis';
 import {rivalPosture,rivalReserve,RIVAL_POSTURES,RIVAL_MAINTENANCE_COST_CENTS,type RivalPosture} from '../systems/rivalStrategy';
@@ -569,6 +573,26 @@ describe('F8C autonomous credit',()=>{
    expect(s.regionalMarkets[0]!.availablePowerMW).toBe(noSale.state.regionalMarkets[0]!.availablePowerMW);
    expect(s.operatingCompanies[0]!.capacity.gridAllocationMW).toBe(noSale.state.operatingCompanies[0]!.capacity.gridAllocationMW);
    expect(s.equipmentOrders.find(o=>o.id===orderId)?.status).toBe('delivered');
+   const saleNews=projectNews(s).filter(n=>n.templateId.startsWith('rival.'));
+   expect(saleNews).toHaveLength(2);
+   expect(saleNews.map(n=>n.sourceId).sort()).toEqual(['grid-bulletin','industrial-ledger']);
+   expect(saleNews.every(n=>n.status==='confirmed'&&n.publishedQuarter===s.quarter&&n.evidenceQuarter===s.quarter)).toBe(true);
+   expect(new Set(saleNews.map(n=>n.id)).size).toBe(2);
+   expect(projectNews(before).filter(n=>n.templateId.startsWith('rival.'))).toEqual([]);
+   expect(intelligenceEvidence(s,s.quarter-1).some(e=>e.kind==='equipment-sold')).toBe(false);
+   expect(intelligenceEvidence(s).filter(e=>e.kind==='equipment-sold')).toEqual([{quarter:s.quarter,kind:'equipment-sold'}]);
+   expect(rivalPublicSignals(s)).toContainEqual({quarter:s.quarter,kind:'equipment-sold'});
+   const serialized=JSON.stringify(saleNews);
+   expect(serialized).not.toMatch(/saleProceedsCents|creditDrawCents|bankArrearsCents|restructuredPrincipalCents|closingCashCents|soldOrderId/);
+   const privateChange=structuredClone(s);
+   privateChange.rivalEconomy!.history.at(-1)!.saleProceedsCents!++;
+   privateChange.rivalEconomy!.history.at(-1)!.bankArrearsCents!++;
+   expect(projectNews(privateChange)).toEqual(projectNews(s));
+   expect(intelligenceEvidence(privateChange)).toEqual(intelligenceEvidence(s));
+   for(const n of saleNews){
+    expect(formatGameMessage(n.templateId,'ru')).not.toBe(formatGameMessage(n.templateId,'en'));
+    expect(editorialHeadlines[n.templateId].ru).toBeTruthy();
+   }
    const unfunded=structuredClone(before);org(unfunded,'silicon-vein').cashCents=moneyFromCents(0);
    const rejected=advanceQuarter(unfunded);
    if(!rejected.ok)throw Error(JSON.stringify(rejected.issues));
@@ -585,6 +609,8 @@ describe('F8C autonomous credit',()=>{
    const restored=await CampaignSession.restore('f8c-disposal',repository);
    if(!restored.ok)throw Error(restored.error.message);
    expect(restored.value.session.state).toEqual(s);
+   expect(projectNews(restored.value.session.state)).toEqual(projectNews(s));
+   expect(intelligenceEvidence(restored.value.session.state)).toEqual(intelligenceEvidence(s));
    const again=advanceQuarter(s);
    if(!again.ok)throw Error(JSON.stringify(again.issues));
    expect(again.state.rivalEconomy!.history.filter(x=>x.soldOrderId===orderId)).toHaveLength(1);

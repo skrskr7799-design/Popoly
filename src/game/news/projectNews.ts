@@ -1,3 +1,4 @@
+import {rivalEvidence} from '../systems/rivalEconomy';
 import type {GameState} from '../domain/types';
 import type {ArtId} from '../art/assets';
 import type {GameMessageId} from '../../i18n/gameMessages';
@@ -47,5 +48,9 @@ export function projectNews(state:GameState):NewsItem[]{
  const press:NewsItem[]=(state.pressReputation?.stories??[]).map(s=>({
   id:'press:'+s.quarter+':'+s.kind,templateId:`press.${s.kind}`,sourceId:'regional-herald',category:'reputation',layout:'article',publishedQuarter:s.quarter,evidenceQuarter:s.evidenceQuarter,subjectId:s.subjectId,status:'confirmed',art:pressArt[s.kind],
  }));
- return [...actors,...press].sort((a,b)=>b.publishedQuarter-a.publishedQuarter||(a.id<b.id?-1:a.id>b.id?1:0));
+ const sales:NewsItem[]=rivalEvidence(state,state.quarter,state.quarter-31).filter(e=>e.kind==='equipment-sold').flatMap<NewsItem>(e=>[
+  {id:'rival:sale:'+e.quarter,templateId:'rival.equipment-sale',...industry('event-rival-distress'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
+  {id:'rival:power:'+e.quarter,templateId:'rival.power-release',...grid('energy-infrastructure'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
+ ]);
+ return [...actors,...press,...sales].sort((a,b)=>b.publishedQuarter-a.publishedQuarter||(a.id<b.id?-1:a.id>b.id?1:0));
 }

@@ -7,6 +7,8 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Supplier confirmed a commissioned equipment sale": "Поставщик подтвердил продажу введённого в эксплуатацию оборудования",
+  "Commissioned equipment sale": "Продажа введённого в эксплуатацию оборудования",
   "POPOLY · STRATEGIC SIMULATION": "POPOLY · СТРАТЕГИЧЕСКАЯ СИМУЛЯЦИЯ",
   "Lead Meridian Group through eight decisive quarters. Control the dependencies that shape the future of regional compute infrastructure.": "Проведите Meridian Group через восемь решающих кварталов. Управляйте ключевыми зависимостями, от которых зависит будущее региональной вычислительной инфраструктуры.",
   "Establish command": "Начать кампанию",
