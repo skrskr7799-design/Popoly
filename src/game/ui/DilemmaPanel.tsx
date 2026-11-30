@@ -31,7 +31,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
     {inspection && <div className="pop-character-signal" data-testid="inspection-conditions">
       <strong>{gameText('Inspector Ramos')} · {gameText(inspection.standing==='established'?'Established compliance record':inspection.standing==='strained'?'Strained compliance record':'No prior compliance record')}</strong>
       <span>{gameText(inspection.severe?'Severe incident':'Moderate incident')} · {gameText('Actual repair duration')}: {inspection.incidentWeeks} {gameText('weeks')}</span>
-      <small>{gameText('Corrective work completed')}: {inspection.repaired} · {gameText('Previous deferrals')}: {inspection.deferred} · {gameText('Reliability loss if deferred')}: {formatPP(inspection.penaltyBps/100)}</small>
+      <small>{gameText('Corrective work completed')}: {inspection.repaired} · {gameText('Previous deferrals')}: {inspection.deferred} · {gameText('Reliability loss if deferred')}: {formatPP(inspection.penaltyBps/100)}{inspection.durationQuarters>1&&<> · {formatTerm(inspection.durationQuarters)}</>}</small>
     </div>}
     {event.family === 'project-milestone' && <p>{gameText(getInitiativeDefinition(state.projects.find((project) => project.id === event.targetId)?.initiativeId ?? '')?.name ?? event.targetId)}</p>}
     {(event.family === 'sla-premium' || event.family === 'sla-bargain') && <p className="pop-muted">{event.targetId}</p>}
@@ -41,7 +41,7 @@ export function DilemmaPanel({ state, pulse, onChoose }: {
         const response = { eventId: event.id, choiceId: choice.id };
         const selected = locked?.choiceId === choice.id;
         const budget = dilemmaChoiceTotal(choice);
-        const preview = decisionPreview(state,event,choice.id);
+        const preview = decisionPreview(state,event,choice.id,pulse.plan.workloadDecisions?.find(w=>w.companyId==='nodeworks')?.desiredWorkloadMW);
         const available = !validateCommands(state, pulseCommands({ ...pulse, dilemmaResponse: response }, state)).length;
         return <article className={'pop-dilemma-choice' + (selected ? ' is-selected' : '')} key={choice.id}>
           <strong>{gameText(choice.label)}</strong><p>{gameText(choice.detail)}</p>
