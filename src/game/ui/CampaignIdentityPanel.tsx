@@ -40,12 +40,14 @@ function ProfileMetrics({ metrics }: { metrics: CampaignMetrics }) {
 }
 function Progression({state}:{state:GameState}){
  const ready=acquisitionReadiness(state);
- const dates=[state.acquisitionMarket?.introducedQuarter,state.capitalMarket?.openedQuarter,state.stateProcurement?.openedQuarter,state.sovereignCapital?.openedQuarter];
- const earliest=[acquisitionEntryQuarter(state),10,STATE_START,AURELIA_START];
- const names=['Mergers & acquisitions','Capital & equity','PUBLIC PROCUREMENT','SOVEREIGN CAPITAL'];
- const conditions=['Q5: gain 1 MW effective capacity or complete three profitable, obligation-free quarters in Q1–Q3. Otherwise Q6.','Operating Vela, group management and no live or just-closed tender.','Regulatory programme introduced.','Public procurement introduced.'];
+ const entries=[
+  ['Mergers & acquisitions',state.acquisitionMarket?.introducedQuarter,acquisitionEntryQuarter(state),'Q1–Q3: gain 1 MW of effective capacity or record three healthy quarters. Early entry Q5; otherwise Q6.'],
+  ['Capital & equity',state.capitalMarket?.openedQuarter,10,'Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.'],
+  ['PUBLIC PROCUREMENT',state.stateProcurement?.openedQuarter,STATE_START,'Regulatory programme introduced.'],
+  ['SOVEREIGN CAPITAL',state.sovereignCapital?.openedQuarter,AURELIA_START,'Public procurement introduced.'],
+ ] as const;
  return <details data-testid="campaign-progression"><summary>{gameText('CAMPAIGN PROGRESS')}</summary>
- {names.map((name,i)=><div key={name} className="pop-identity-quarter"><strong>{gameText(name)}</strong><small>{gameText(dates[i]===undefined?'Earliest entry':'Opened')} · {formatQuarter(dates[i]??earliest[i]!)}</small>{dates[i]===undefined&&<p>{gameText(conditions[i]!)}</p>}{i===0&&dates[i]===undefined&&<p>{gameText('Effective capacity')}: +1 MW · {gameText(ready.growth?'Met':'Not met')} · {gameText('Healthy quarters')}: {ready.healthy}/3 · {ready.settled}/3 {gameText('Settled')}</p>}</div>)}
+ {entries.map(([name,opened,earliest,condition],i)=><article key={name} className="pop-identity-quarter" data-testid={'progression-'+i}><strong>{gameText(name)}</strong><small>{opened!==undefined?gameText('Opened')+' · '+formatQuarter(opened):gameText('Earliest entry')+' · '+(i===0&&ready.settled<3&&state.campaignIdentity?.startedQuarter===1?formatQuarter(5)+' – '+formatQuarter(6):formatQuarter(earliest))}</small>{opened===undefined&&<p>{gameText(condition)}</p>}{i===0&&opened===undefined&&<p>{gameText('Effective capacity')}: +1 MW · {gameText(ready.growth?'Met':'Not met')} · {gameText('Healthy quarters')}: {ready.healthy}/3 · {ready.settled}/3 {gameText('Settled')}. {gameText('Positive operating contribution, no service credits, arrears, unpaid operating bills or breached covenants; company operating.')}</p>}</article>)}
  </details>;
 }
 export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { state: GameState; onAdopt?: (id: Ambition) => void; compact?: boolean }) {
