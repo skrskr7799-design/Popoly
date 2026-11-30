@@ -87,7 +87,7 @@ export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSa
 export function validateAcquisitionMarket(s:GameState):ValidationIssue[]{
  const m=s.acquisitionMarket,c=company(s),invalid=():ValidationIssue[]=>[{code:'acquisition.history_invalid',message:'Acquisition history or ownership is invalid.'}];
  if(!m)return c||[VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].some(id=>org(s,id))?invalid():[];
- if(!isAcquisitionMarket(m)||m.introducedQuarter>s.quarter||!c||c.issuedShares!==VELA_SHARES||![VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].every(id=>org(s,id)))return invalid();
+ if(!isAcquisitionMarket(m)||m.introducedQuarter<acquisitionEntryQuarter(s)||m.introducedQuarter>s.quarter||!c||c.issuedShares!==VELA_SHARES||![VELA_ID,VELA_FOUNDER,VELA_INVESTOR,VELA_CUSTOMER].every(id=>org(s,id)))return invalid();
  const holding=s.holding.organizationId, balances=new Map([[VELA_FOUNDER,600_000],[VELA_INVESTOR,400_000],[holding,0],[BIDDER_ID,0],[ATLAS_ID,0]]);
  let last=m.introducedQuarter-1;
  for(const row of acquisitionTransfers(s)){
