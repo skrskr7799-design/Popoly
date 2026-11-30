@@ -166,7 +166,7 @@ const catalog: readonly Definition[] = [
 ];
 
 function choicesFor(def: Definition, state: GameState, targetId: string): readonly Choice[] {
-  if(def.family==='exclusive-counter'&&state.decisionBalanceVersion===1)return def.choices.map(c=>c.id==='accept-strict'?{...c,detail:'8% discount, four quarters, first 6 MW of incremental demand.'}:c);
+  if(def.family==='exclusive-counter'&&state.decisionBalanceVersion===1)return def.choices.map(c=>c.id==='accept-strict'?{...c,detail:state.exclusiveTierVersion===1?'8% discount only on delivered volume above the binding baseline; four quarters, first 6 MW priority.':'8% discount, four quarters, first 6 MW of incremental demand.'}:c);
   if(def.family==='quanta-offer'&&quantaFollowOn(state))return def.choices.map(c=>c.id==='full'?{...c,costCents:quantaPurchaseCost(state,'full'),detail:'Exercise the successful pilot supply option: discounted six MW-equivalent lot, normal technical risk and delivery schedule.'}:c);
   if(def.family==='grid-inspection'&&inspectionContext(state))return def.choices.map(c=>c.id==='defer'?{...c,detail:'Defer corrective work under the applicable inspection conditions. Prior compliance and incident severity affect the reliability penalty.'}:c);
   if(def.family==='substation-outage'&&state.eventRulesVersion===1){
