@@ -656,7 +656,7 @@ export default function CampaignApp() {
           <CommandCenterBriefing state={state} report={currentReport} completedQuarters={session.completedQuarters} onOpenStrategy={() => navigate('strategy')} onOpenMarkets={() => navigate('markets')} onOpenCorporation={openCorporation}/>
         </>}
       </Suspense>
-      <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span><button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
+      <footer className="pop-footer"><span>POPOLY / {gameText("THE COMPUTE BOTTLENECK")}</span><span>{gameText("Simulation version")} {CAMPAIGN_SIMULATION_VERSION}</span>{state.scenarioRulesVersion===1&&<span data-testid="active-campaign-seed">{gameText('Campaign seed')}: {state.seed}</span>}<button type="button" onClick={restartCampaign}>{gameText("Restart campaign")}</button></footer>
     </main>
   </div>;
 }
