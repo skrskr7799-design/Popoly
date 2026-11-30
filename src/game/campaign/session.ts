@@ -64,6 +64,7 @@ export interface CampaignSessionOptions {
   rivalRestructureVersion?: 1;
   rivalDisposalVersion?: 1;
   reputationMemoryVersion?: 1;
+  progressionVersion?: 1;
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
   campaignId?: string;
