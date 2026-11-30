@@ -433,6 +433,30 @@ describe('F8C autonomous credit',()=>{
   expect(validateRivalEconomy(forged)).not.toEqual([]);
   expect(rivalCreditAmount(next,1,40_000_000)).toBe(0);
  });
+ it('persists an active debt and puts missed bank service into workout without forgiveness',async()=>{
+  let {next:s}=financed();
+  const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-credit-active'});
+  const save=await createCampaignSave(s,{campaignId:'f8c-credit-active',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+  if(!save.ok)throw Error(save.error.message);
+  expect((await repository.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('f8c-credit-active',repository);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(s);
+  const openingPrincipal=org(s,RIVAL_ID).debtCents;
+  let paid=0;
+  for(let i=0;i<3;i++){
+   s=structuredClone(s);s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(100_000);
+   const r=advanceQuarter(s);
+   if(!r.ok)throw Error(JSON.stringify(r.issues));
+   s=r.state;paid+=s.rivalEconomy!.history.at(-1)!.bankPrincipalPaidCents!;
+  }
+  expect(rivalCrisisPhase(s)).toBe('workout');
+  expect(s.debts.find(d=>d.id===RIVAL_LOAN_ID)?.paymentStatus).toBe('defaulted');
+  expect(s.rivalEconomy!.history.at(-1)!.bankArrearsCents).toBeGreaterThan(0);
+  expect(org(s,RIVAL_ID).debtCents).toBe(openingPrincipal-paid);
+  expect(actualRivalPowerBid(s,12)).toBe(0);
+  expect(validateGameState(s)).toEqual([]);
+ });
  it('uses ordinary quarter settlement to repay principal and interest to Northstar',()=>{
   let {next:s,row}=financed();
   const draw=row.creditDrawCents!;
