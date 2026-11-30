@@ -3,7 +3,7 @@ import {getInitiativeDefinition} from '../scenario/initiatives';
 import type {GameState} from '../domain/types';
 import {buildQuarterReport} from './quarterReport';
 import {dilemmaOperatingState, premiumTerms, type Dilemma} from './dilemmas';
-import {allocateContractWorkload,calculateEffectiveCapacityMW} from './economy';
+import {allocateContractWorkload,calculateEffectiveCapacityMW,tierGrossRevenue} from './economy';
 import {counterRisk} from './commercialRisk';
 import {outageInputs,outageQuote,RESERVE_RATE_CENTS_PER_MW_WEEK,type OutageResponse} from './outageModel';
 import {QUANTA_TERMS,quantaFollowOn} from './quantaForge';
@@ -13,7 +13,7 @@ export type DecisionPreview =
  | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; rateCentsPerMWWeek?:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number; minCreditsCents:number; maxCreditsCents:number; minShortfallMW:number; maxShortfallMW:number}
  | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
- | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number; maxRevenueDeltaCents?:number; revenueBreakEvenPossible?:boolean}
+ | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number; maxRevenueDeltaCents?:number; revenueBreakEvenPossible?:boolean; baselineMW?:number}
  | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
  | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate}
@@ -69,9 +69,12 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
   const existing=buildQuarterReport(state).companies.find(c=>c.companyId==='nodeworks')?.operations.fulfilledContracts.find(c=>c.contractId==='flexible-workload')?.deliveredMW??0;
   const committed=company.contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0);
   const spareMW=Math.max(0,calculateEffectiveCapacityMW(company)-committed-existing);
-  const discountCostCents=Math.round(existing*(offer.basePriceCents-offer.priceCents));
+  const currentRevenue=Math.round(existing*offer.basePriceCents);
+  const quoteRevenue=(mw:number)=>offer.baselineMW===undefined?Math.round(mw*offer.priceCents):tierGrossRevenue(mw,offer.basePriceCents,{baselineMW:offer.baselineMW,priceCents:offer.priceCents});
+  const discountCostCents=currentRevenue-quoteRevenue(existing);
+  const maxRevenueDeltaCents=quoteRevenue(existing+spareMW)-currentRevenue;
   // Revenue-only break-even, not a profit guarantee. Extra energy and other costs are excluded.
-  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents,...(state.decisionBalanceVersion===1?{maxRevenueDeltaCents:Math.round(spareMW*offer.priceCents)-discountCostCents,revenueBreakEvenPossible:Math.round(spareMW*offer.priceCents)>=discountCostCents}:{})}:{})};
+  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents,...(offer.baselineMW!==undefined?{baselineMW:offer.baselineMW}:{}),...(state.decisionBalanceVersion===1?{maxRevenueDeltaCents,revenueBreakEvenPossible:maxRevenueDeltaCents>=0}:{})}:{})};
  }
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
