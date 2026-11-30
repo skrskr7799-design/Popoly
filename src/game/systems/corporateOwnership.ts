@@ -1,4 +1,4 @@
-import {assemblyRestricted,ASSEMBLY_MESSAGE} from './shareholderAssembly';
+import {assemblyRestricted,ASSEMBLY_MESSAGE,clearObligations,distributionTransfers} from './shareholderAssembly';
 import { sovereignDistributionRestricted, sovereignVote } from './sovereignCapital';
 import { OPTION_NET_SHARES } from './executiveManagement';
 import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
@@ -30,10 +30,7 @@ export function hasVotingControl(state: GameState): boolean {
   const issued = company(state)?.issuedShares ?? 0;
   return issued > 0 && (stake(state,state.holding.organizationId)?.votingShares ?? 0) > issued / 2;
 }
-function financiallyClear(state: GameState) {
-  return !(state.operatingPayables ?? []).some(p=>p.entityId===ownId && p.outstandingAmountCents>0) &&
-    !state.debts.some(d=>d.borrowerId===ownId && ((d.arrearsInterestCents??0)>0 || (d.arrearsPrincipalCents??0)>0 || d.paymentStatus==='defaulted' || d.covenantStatus==='breached'));
-}
+const financiallyClear=(state:GameState)=>clearObligations(state,ownId);
 function ballot(state: GameState, action: CorporateAction): CorporateVote[] {
   if(action!=='subscribe-equity' && action!=='distribute-dividend') return [];
   return state.ownership.filter(s=>s.companyId===ownId && s.votingShares>0).map(s=>({
@@ -85,13 +82,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
       transfer(holding,ownId,shares*SHARE_PRICE_CENTS);
     } else {
       if(!financiallyClear(state) || cash(state,ownId)-DIVIDEND_CENTS<SUBSIDIARY_RESERVE_CENTS) return failure('corporate.reserve','Distribution requires cleared obligations and a USD 3m subsidiary cash reserve.');
-      const owners=state.ownership.filter(s=>s.companyId===ownId && s.shares>0).sort((a,b)=>a.ownerId.localeCompare(b.ownerId));
-      let allocated=0;
-      // Integer-cent pro rata allocation, deterministic remainder to last owner.
-      owners.forEach((s,i)=>{
-        const cents=i===owners.length-1?DIVIDEND_CENTS-allocated:Number(BigInt(DIVIDEND_CENTS)*BigInt(s.shares)/BigInt(target.issuedShares));
-        allocated+=cents;if(cents>0) transfer(ownId,s.ownerId,cents);
-      });
+      transfers.push(...distributionTransfers(ownId,DIVIDEND_CENTS,target.issuedShares,state.ownership.filter(s=>s.companyId===ownId)));
     }
   }
   if(next.executiveManagement?.optionVestQuarter !== undefined && (stake(next,holding)?.votingShares ?? 0) - OPTION_NET_SHARES <= nextCompany.issuedShares / 2) return failure('executive.option_reserve','The holding lacks sufficient shares to reserve the option without losing control.');
