@@ -316,6 +316,8 @@ export interface GameState {
   rivalStrategyVersion?: 1;
   /** Purchased firm rights required before rival equipment commissioning. */
   rivalPowerVersion?: 1;
+  /** Arrears-driven operating workout and disciplined recovery. */
+  rivalCrisisVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
