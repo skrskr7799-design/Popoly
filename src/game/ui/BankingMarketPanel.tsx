@@ -12,11 +12,11 @@ export function BankingMarketPanel({state}:{state:GameState}){
  return <article className="pop-identity-profile" key={p.lenderId} data-testid={'bank-policy-'+p.lenderId}>
  <h3>{name}</h3><strong>{gameText(stances[p.stance])}</strong>
  <div className="pop-identity-metrics">
- <div><small>{gameText('Bank cash')}</small><strong>{formatMoney(p.cashCents)}</strong></div>
+ {!state.rivalCreditVersion&&<><div><small>{gameText('Bank cash')}</small><strong>{formatMoney(p.cashCents)}</strong></div>
  <div><small>{gameText('Outstanding loan portfolio')}</small><strong>{formatMoney(p.portfolioPrincipalCents)}</strong></div>
  <div><small>{gameText('Portfolio liquidity ratio')}</small><strong>{formatPercent(p.liquidityRatio,1)}</strong></div>
  <div><small>{gameText('Distressed principal share')}</small><strong>{formatPercent(p.distressedRatio,1)}</strong></div>
- <div><small>{gameText('Internal liquidity reserve')}</small><strong>{formatMoney(p.reserveCents)}</strong></div>
+ <div><small>{gameText('Internal liquidity reserve')}</small><strong>{formatMoney(p.reserveCents)}</strong></div></>}
  <div><small>{gameText('Indicative new loan limit')}</small><strong>{formatMoney(p.newLendingCapacityCents)}</strong></div>
  <div><small>{gameText('Base quarterly lending rate')}</small><strong>{formatPercent(p.baseQuarterlyInterestRate,2)}</strong></div>
  <div><small>{gameText('Minimum borrower score')}</small><strong>{p.minimumCreditScore}</strong></div>
