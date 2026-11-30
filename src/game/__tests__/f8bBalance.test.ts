@@ -108,7 +108,7 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=fals
    follow=next.state;followUpQuarters++;
   }
   let extended:Observation['extended'];
-  if(strictFollowUp&&(event.family==='quanta-offer'||event.family==='quanta-recovery'||event.family==='equipment-window')&&followUpQuarters===3){
+  if(strictFollowUp&&(event.family==='quanta-offer'||event.family==='quanta-recovery'||event.family==='equipment-window'||event.family.startsWith('exclusive-'))&&followUpQuarters===3){
    let later=follow,quarters=4;
    for(let i=0;i<4;i++){
     if(own(later).status==='liquidated')break;
@@ -365,7 +365,11 @@ async function investmentMatrix(seedSet:readonly number[],expanded=false){
      if(event){
       const tech=event.family==='quanta-offer'||event.family==='equipment-window';
       const useful=tech&&(equipmentInvestmentEstimate(opening,6,85_000_000)?.incrementalContributionCents??0)>0;
-      const key=event.family+(event.family==='exclusive-counter'?':'+(opening.exclusiveOffer?.packageId??'unknown'):tech?(useful?':useful':':constrained'):'');
+      const commercial=event.family.startsWith('exclusive-');
+      const offerChoice=event.choices.find(c=>c.id.startsWith('accept-'));
+      const preview=commercial&&offerChoice?decisionPreview(opening,event,offerChoice.id):undefined;
+      const room=preview?.kind==='exclusive'&&preview.revenueBreakEvenPossible;
+      const key=event.family+(commercial?':'+(opening.exclusiveOffer?.packageId??'standard')+(room?':room':':constrained'):tech?(useful?':useful':':constrained'):'');
       if(!sampledFamilies.has(key)){sampledFamilies.add(key);auditChoices(opening,'growth',event,true,true);}
      }
     }
