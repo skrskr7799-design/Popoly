@@ -29,7 +29,7 @@ walk(parse('src/i18n/localizationAudit.ts').ast,n=>{
  }
 });
 assert.ok(exempt.has('Selene Ardent'),'Explicit canonical name exemptions must be loaded');
-const readDict=n=>{for(const p of props(n)){const k=name(p.key);if(k!==undefined)dict.add(k);}};
+const readDict=n=>{for(const p of props(n)){const k=name(p.key);if(k!==undefined){assert.ok(!dict.has(k),'Duplicate RU dictionary key: '+k);dict.add(k);}}};
 walk(parse('src/i18n/game.ts').ast,n=>{
  if(n.type==='VariableDeclarator'&&name(n.id)==='ru')readDict(n.init);
  if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&name(n.callee.object)==='Object'&&name(n.callee.property)==='assign'&&name(n.arguments[0])==='ru')
