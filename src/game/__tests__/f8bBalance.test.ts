@@ -4,6 +4,7 @@ import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatib
 import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
 import {getDilemma,type Dilemma} from '../systems/dilemmas';
 import {decisionPreview} from '../systems/dilemmaPreview';
+import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {getRenewalOpportunities} from '../systems/renewalOpportunities';
 import {quantaFollowOn} from '../systems/quantaForge';
 import {validateGameState} from '../domain/invariants';
@@ -165,4 +166,90 @@ describe('F8B campaign balance audit',()=>{
  it('replays the same policy and seed without changes to state or aggregate results',()=>{
   for(const policy of policies)expect(run(42,policy,false)).toEqual(run(42,policy,false));
  },60_000);
+});
+
+
+// Separate the effects of utilization and commercial policy; do not replace
+// the original 36-trajectory baseline or compare different seeds.
+const financialModes=['baseline','utilization','price-hold','combined'] as const;
+type FinancialMode=typeof financialModes[number];
+function financialPlan(state:GameState,policy:Policy,mode:FinancialMode):QuarterCommands{
+ const base=plan(state,policy);
+ let commands=base;
+ if(mode==='price-hold'||mode==='combined'){
+  // Keep existing nominal terms, rather than compound an automatic 5% discount.
+  // Binding counteroffers are still accepted as offered, and rejection remains possible.
+  const revised={...commands,contractRenewals:commands.contractRenewals?.map(r=>{
+   const c=own(state).contracts.find(c=>c.id===r.contractId);
+   return c&&!r.acceptCounteroffer?{...r,offeredPriceCentsPerMWQuarter:c.priceCentsPerMWQuarter}:r;
+  })};
+  if(!validateCommands(state,revised).length)commands=revised;
+ }
+ if(mode==='utilization'||mode==='combined'){
+  const company=own(state);
+  const desiredWorkloadMW=Math.min(calculateEffectiveCapacityMW(company),company.contracts.reduce((n,c)=>n+c.workloadMW,0));
+  const revised={...commands,workloadDecisions:[{companyId:company.organizationId,desiredWorkloadMW}]};
+  if(!validateCommands(state,revised).length)commands=revised;
+ }
+ return commands;
+}
+function financeSnapshot(s:GameState){
+ const group=new Set([s.holding.organizationId,'nodeworks']);
+ const debts=s.debts.filter(d=>group.has(d.borrowerId));
+ const principalCents=debts.reduce((n,d)=>n+d.principalCents,0);
+ const interestArrearsCents=debts.reduce((n,d)=>n+(d.arrearsInterestCents??0),0);
+ // Principal arrears are already included in outstanding principal.
+ const principalArrearsCents=debts.reduce((n,d)=>n+(d.arrearsPrincipalCents??0),0);
+ const payablesCents=(s.operatingPayables??[]).filter(p=>group.has(p.entityId)).reduce((n,p)=>n+p.outstandingAmountCents,0);
+ const holdingCashCents=s.organizations.find(o=>o.id===s.holding.organizationId)!.cashCents;
+ const operatingCashCents=s.organizations.find(o=>o.id==='nodeworks')!.cashCents;
+ const bookAssetsCents=(s.assets??[]).filter(a=>group.has(a.ownerId)&&a.disposedQuarter===undefined).reduce((n,a)=>n+a.bookValueCents,0);
+ const realizableAssetsCents=(s.assets??[]).filter(a=>group.has(a.ownerId)&&a.disposedQuarter===undefined).reduce((n,a)=>n+a.realizableValueCents,0);
+ return {holdingCashCents,operatingCashCents,principalCents,interestArrearsCents,principalArrearsCents,payablesCents,bookAssetsCents,realizableAssetsCents,
+  cashLessLiabilitiesCents:holdingCashCents+operatingCashCents-principalCents-interestArrearsCents-payablesCents,
+  effectiveMW:calculateEffectiveCapacityMW(own(s)),equipmentMW:own(s).capacity.commissionedEquipmentMW,plannedMW:own(s).deliveredWorkloadMW,
+  reliability:own(s).capacity.reliability,contractMW:own(s).contracts.reduce((n,c)=>n+c.workloadMW,0),status:own(s).status??'operating'};
+}
+describe('F8B financial diagnostic',()=>{
+ it('isolates workload management and renewal pricing while reconciling legal-entity cash',()=>{
+  const rows=[];
+  const problems:Array<{seed:number;policy:Policy;mode:FinancialMode;quarter:number;code:string}>=[];
+  for(const seed of [1,11,42,99,511,2035])for(const policy of policies)for(const mode of financialModes){
+   const session=CampaignSession.start({seed,eventRulesVersion:1,ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
+   const initial=financeSnapshot(session.state);
+   const trace=[];
+   let terminal='horizon';
+   for(let n=0;n<horizon;n++){
+    const opening=session.state;
+    if(own(opening).status==='liquidated'){terminal='liquidated';break;}
+    const commands=financialPlan(opening,policy,mode);
+    const result=session.advance(commands);
+    if(!result.ok){
+     terminal=result.issues.map(i=>i.code).join(',');
+     problems.push({seed,policy,mode,quarter:opening.quarter,code:terminal});
+     break;
+    }
+    const o=ops(result.report),closing=financeSnapshot(result.state);
+    const bridges=result.report.entityCashBridges.filter(b=>b.organizationId==='nodeworks'||b.organizationId===opening.holding.organizationId).map(b=>{
+     // Financing includes principal receipts. Replace accrued operating costs
+     // with actual payments to reconstruct cash, without double-counting them.
+     const expected=b.openingCashCents+b.operatingCashContributionCents-b.interestPaidCents+b.interestIncomeCents+b.financingCashFlowCents+b.investmentCashFlowCents+(b.operatingPayablesAccruedCents??0)-(b.operatingPayablesPaidCents??0);
+     const finalCash=result.state.organizations.find(x=>x.id===b.organizationId)!.cashCents;
+     const error=b.closingCashCents-expected;
+     if(error!==0||b.closingCashCents-b.openingCashCents!==b.netCashChangeCents)problems.push({seed,policy,mode,quarter:opening.quarter,code:'cash_bridge_mismatch:'+b.organizationId});
+     // Later automatic systems can change the balance. Keep this delta visible
+     // rather than silently forcing a quarter report to equal the final state.
+     return {...b,bridgeErrorCents:error,postBridgeCashChangeCents:finalCash-b.closingCashCents};
+    });
+    trace.push({quarter:opening.quarter,...closing,deliveredMW:o.deliveredWorkloadMW,revenueCents:o.revenueCents,creditsCents:o.serviceCreditCents,operatingContributionCents:o.operatingCashContributionCents,energyCostCents:o.energyCostCents,nonEnergyCostCents:o.nonEnergyOperatingCostCents,projectCommitmentsCents:result.report.projectCashCommitmentCents??0,renewals:result.report.contractRenewals??[],event:result.report.dilemmaOutcome?.eventId,choice:result.report.dilemmaOutcome?.choiceId,bridges});
+   }
+   rows.push({seed,policy,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,trace});
+  }
+  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-finance.json',JSON.stringify(report));
+  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length}));
+  expect(problems).toEqual([]);
+  expect(rows).toHaveLength(72);
+ },120_000);
 });
