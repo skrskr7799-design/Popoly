@@ -29,7 +29,6 @@ import { CampaignStoragePanel } from './CampaignStoragePanel';
 import type { ContractRenewalDraft } from './ContractPortfolioPanel';
 import { CommandWorkspace } from './command/CommandWorkspace';
 import { CommandCenterBriefing } from './CommandCenterBriefing';
-import { QuarterStrategyOverview } from './QuarterStrategyOverview';
 import { WorldEventsPanel } from './WorldEventsPanel';
 import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
@@ -37,12 +36,14 @@ import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '.
 
 import { dilemmaDescription } from '../systems/dilemmas';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
-import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
+import type { ExecutiveView, PlanEntry } from './ExecutivePlanReview';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
-// Event and execution workspaces are not needed for the initial command view.
+// Event, strategy and execution workspaces are not needed for the initial command view.
+const QuarterStrategyOverview = lazy(()=>import('./QuarterStrategyOverview').then(m=>({default:m.QuarterStrategyOverview})));
+const ExecutivePlanReview = lazy(()=>import('./ExecutivePlanReview').then(m=>({default:m.ExecutivePlanReview})));
 const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
 const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
 const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
