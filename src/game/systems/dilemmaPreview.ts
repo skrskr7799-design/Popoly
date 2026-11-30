@@ -71,8 +71,8 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
   const spareMW=Math.max(0,calculateEffectiveCapacityMW(company)-committed-existing);
   const currentRevenue=Math.round(existing*offer.basePriceCents);
   const quoteRevenue=(mw:number)=>offer.baselineMW===undefined?Math.round(mw*offer.priceCents):tierGrossRevenue(mw,offer.basePriceCents,{baselineMW:offer.baselineMW,priceCents:offer.priceCents});
-  const discountCostCents=currentRevenue-quoteRevenue(existing);
-  const maxRevenueDeltaCents=quoteRevenue(existing+spareMW)-currentRevenue;
+  const discountCostCents=offer.baselineMW===undefined?Math.round(existing*(offer.basePriceCents-offer.priceCents)):currentRevenue-quoteRevenue(existing);
+  const maxRevenueDeltaCents=offer.baselineMW===undefined?Math.round(spareMW*offer.priceCents)-discountCostCents:quoteRevenue(existing+spareMW)-currentRevenue;
   // Revenue-only break-even, not a profit guarantee. Extra energy and other costs are excluded.
   return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents,...(offer.baselineMW!==undefined?{baselineMW:offer.baselineMW}:{}),...(state.decisionBalanceVersion===1?{maxRevenueDeltaCents,revenueBreakEvenPossible:maxRevenueDeltaCents>=0}:{})}:{})};
  }
