@@ -40,7 +40,7 @@ const paidAuction=(s:GameState)=>s.economicIntegration?.auction?.winner==='kestr
 const LOT_PREFIX='rival-equipment:';
 /** Only a fully commissioned expansion lot, oldest first; no opening fleet or unbuilt orders. */
 function saleLot(history:RivalSettlement[],quarter:number){
- return history.find(r=>r.orderId&&r.quarter+3<quarter&&!history.some(x=>x.soldOrderId===r.orderId));
+ return history.find(r=>r.orderId&&r.quarter+3<quarter&&!history.some(x=>x.soldOrderId===r.orderId)&&disposalPrice(r,quarter)>0);
 }
 function disposalPrice(lot:RivalSettlement,quarter:number){return equipmentLotValues(lot.equipmentCostCents,lot.quarter+2,quarter).realizableValueCents;}
 function eligibleDisposal(opening:RivalCrisisPhase,closing:RivalCrisisPhase,prior:RivalCrisisPhase|undefined,arrears:number,cash:number,reserve:number,capacity:number,restructured:number){
