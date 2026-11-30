@@ -93,3 +93,22 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
  await expect.poll(()=>articles.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-news-id')))).toEqual(ids);
  await expect(articles.first().locator('[data-editorial-art]')).toHaveAttribute('data-editorial-art',cover);
 });
+
+test('F8B experimental campaign accepts a validated custom seed and restores it',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await expect(page.getByTestId('campaign-seed')).toHaveCount(0);
+ await page.getByTestId('bounded-events-opt-in').check();
+ const input=page.getByTestId('campaign-seed'),start=page.getByTestId('start-campaign');
+ await expect(input).toHaveValue('2035');
+ await input.fill('-1');await expect(start).toBeDisabled();
+ await input.fill('4294967296');await expect(start).toBeDisabled();
+ await input.fill('42');await expect(start).toBeEnabled();
+ await start.click();
+ await expect(page.getByTestId('active-campaign-seed')).toContainText('42');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await expect(page.getByTestId('active-campaign-seed')).toContainText('42');
+});
