@@ -1,3 +1,4 @@
+import {initializeEarlyRival} from '../systems/rivalEconomy';
 import { recordPublicNews } from '../news/archive';
 import { executeStrategicIntel, type StrategicIntelAction, type StrategicIntelResult } from '../systems/strategicIntelligence';
 import { executePolicy, type PolicyAction, type PolicyResult } from '../systems/politicalInfluence';
@@ -55,6 +56,7 @@ export interface CampaignSessionOptions {
   outageBalanceVersion?: 1;
   decisionBalanceVersion?: 1;
   exclusiveTierVersion?: 1;
+  earlyRivalVersion?: 1;
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
   campaignId?: string;
@@ -152,7 +154,7 @@ export class CampaignSession {
     const initial = initializeGame(options.seed);
     if(options.eventRulesVersion===1){initial.eventRulesVersion=1;initial.commercialRulesVersion=1;initial.scenarioRulesVersion=1;if(options.outageBalanceVersion===1){initial.outageBalanceVersion=1;if(options.decisionBalanceVersion===1){initial.decisionBalanceVersion=1;if(options.exclusiveTierVersion===1)initial.exclusiveTierVersion=1;}if(options.assetLedgerVersion===1){initial.assetLedgerVersion=1;if(options.gridExpansionVersion===1)initial.gridExpansionVersion=1;}}}
     return new CampaignSession({
-      state: options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
+      state: options.earlyRivalVersion===1?initializeEarlyRival(options.ambition ? withCampaignIdentity(initial, options.ambition) : initial):options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,
       createdAt,
       simulationVersion: CAMPAIGN_SIMULATION_VERSION,
