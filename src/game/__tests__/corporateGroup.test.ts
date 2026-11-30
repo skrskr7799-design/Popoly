@@ -144,8 +144,11 @@ describe('corporate group',()=>{
 
 describe('F8F subsidiary assembly cadence',()=>{
  it('separates ordinary dividend votes from operating decisions and validates historic dates',()=>{
-  const s=fixture();
-  Object.assign(s,{eventRulesVersion:1,commercialRulesVersion:1,scenarioRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,assemblyVersion:1});
+  const session=CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,assemblyVersion:1});
+  for(let q=1;q<6;q++){const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));}
+  const acquired=session.executeAcquisition(6,'friendly-control');
+  if(!acquired.ok)throw Error(JSON.stringify(acquired.issues));
+  const s=acquired.state;
   const first=act(s,'dividend').state;
   const odd=next(first).state;
   expect(odd.quarter).toBe(7);
