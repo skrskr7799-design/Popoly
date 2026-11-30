@@ -5,23 +5,40 @@ on:
     branches:
       - main
       - docs/game-foundation
-      - 'work/**'
   workflow_dispatch:
   pull_request:
     branches:
       - main
       - 'work/**'
 
+# Work branches are checked on PR open/synchronize, not twice on push and PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' }}
+
+env:
+  POPOLY_FULL_CI: ${{ github.event_name != 'pull_request' || github.base_ref == 'main' || endsWith(github.head_ref, '-acceptance') }}
+
 jobs:
   game-engine:
     runs-on: ubuntu-24.04
     steps:
+      - name: Report selected CI mode
+        run: |
+          case "$POPOLY_FULL_CI" in
+            true) mode="FULL — all economic, browser and release checks" ;;
+            false) mode="FAST — development checks; full acceptance not run" ;;
+            *) echo "Unexpected CI mode: $POPOLY_FULL_CI"; exit 1 ;;
+          esac
+          echo "$mode"
+          echo "## $mode" >> "$GITHUB_STEP_SUMMARY"
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund
       - name: Verify dependency manifest and lockfile unchanged
@@ -45,10 +62,14 @@ jobs:
           name: localization-inventory
           path: audit-results/localization.json
           if-no-files-found: warn
-      - name: Game engine tests
+      - name: Game engine tests (fast)
+        if: env.POPOLY_FULL_CI == 'false'
+        run: npm test -- --exclude 'src/game/__tests__/f8bBalance.test.ts'
+      - name: Game engine tests (full)
+        if: env.POPOLY_FULL_CI == 'true'
         run: npm test
       - name: Upload F8B balance evidence
-        if: always()
+        if: always() && env.POPOLY_FULL_CI == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: f8b-balance-evidence
@@ -65,14 +86,24 @@ jobs:
           if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Browser experience tests
+      - name: Browser smoke tests (fast)
+        if: env.POPOLY_FULL_CI == 'false'
+        run: |
+          pattern='desktop: plan|mobile: Russian navigation|character dossiers: observed memory|F8C fresh campaign|F8C real distressed sale'
+          npx playwright test browser/game-experience.browser.mjs browser/f8a-localization.browser.mjs --grep "$pattern" --list | tee /tmp/popoly-smoke-list.txt
+          grep -Fq 'Total: 5 tests in 2 files' /tmp/popoly-smoke-list.txt
+          npx playwright test browser/game-experience.browser.mjs browser/f8a-localization.browser.mjs --grep "$pattern"
+      - name: Browser experience tests (full)
+        if: env.POPOLY_FULL_CI == 'true'
         run: npm run test:browser
       - name: Install WebKit
+        if: env.POPOLY_FULL_CI == 'true'
         run: npx playwright install --with-deps webkit
       - name: WebKit responsive acceptance
+        if: env.POPOLY_FULL_CI == 'true'
         run: POPOLY_BROWSER=webkit npx playwright test browser/f7-polish.browser.mjs browser/f8a-localization.browser.mjs --config=playwright.config.mjs --output=test-results-webkit
       - name: Upload F7 visual acceptance screenshots
-        if: always()
+        if: always() && env.POPOLY_FULL_CI == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: f7-visual-acceptance
@@ -87,7 +118,7 @@ jobs:
             test-results-webkit/**/f7g-*.png
           if-no-files-found: warn
       - name: Upload editorial visual acceptance screenshots
-        if: always()
+        if: always() && env.POPOLY_FULL_CI == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: f8a-editorial-acceptance
@@ -105,8 +136,10 @@ jobs:
             test-results-webkit/
           if-no-files-found: ignore
       - name: Build production Docker image
+        if: env.POPOLY_FULL_CI == 'true'
         run: docker build --pull=false -t popoly:ci .
       - name: Smoke-test production container
+        if: env.POPOLY_FULL_CI == 'true'
         run: |
           docker run --detach --name popoly-ci -p 127.0.0.1:3847:3000 popoly:ci
           trap 'docker stop popoly-ci >/dev/null 2>&1 || true' EXIT
@@ -120,12 +153,25 @@ jobs:
           grep -q '<div id="root"></div>' /tmp/popoly.html
           grep -q '/assets/.*\.js' /tmp/popoly.html
 
+      - name: Check dependency changes (fast)
+        if: env.POPOLY_FULL_CI == 'false'
+        id: dependency_changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if git diff --quiet "$BASE_SHA" HEAD -- package.json package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Audit locked npm dependencies
+        if: env.POPOLY_FULL_CI == 'true' || steps.dependency_changes.outputs.changed == 'true'
         run: |
           mkdir -p audit-results
           npm audit --audit-level=high --json > audit-results/npm-audit.json
       - name: Upload dependency audit report
-        if: always()
+        if: always() && (env.POPOLY_FULL_CI == 'true' || steps.dependency_changes.outputs.changed == 'true')
         uses: actions/upload-artifact@v4
         with:
           name: npm-dependency-audit
@@ -136,6 +182,7 @@ jobs:
   # Keep the full acceptance experiment out of the fast unit-test process.
   # Four independent jobs cover the same 100 fixed seeds without overlap.
   f8b-acceptance:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || endsWith(github.head_ref, '-acceptance')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -149,6 +196,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund
       - name: Verify dependency manifest and lockfile unchanged
@@ -169,7 +217,7 @@ jobs:
   f8b-acceptance-summary:
     runs-on: ubuntu-24.04
     needs: f8b-acceptance
-    if: always()
+    if: always() && (github.event_name != 'pull_request' || github.base_ref == 'main' || endsWith(github.head_ref, '-acceptance'))
     steps:
       - name: Checkout
         uses: actions/checkout@v4
