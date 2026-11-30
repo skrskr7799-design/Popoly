@@ -96,6 +96,7 @@ test('F8A Russian resolved news renders translated headlines and preserves facts
 
 test('F8B experimental campaign accepts a validated custom seed and restores it',async({page})=>{
  await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
  await page.goto('/');
  await expect(page.getByTestId('campaign-seed')).toHaveCount(0);
  await page.getByTestId('bounded-events-opt-in').check();
