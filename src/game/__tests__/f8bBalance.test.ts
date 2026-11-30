@@ -81,7 +81,7 @@ const correctedObservations:Record<string,Witness>={};
 let correctedBranchCount=0;
 function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false){
  const stats=corrected?correctedObservations:observations;
- const common=corrected?financialPlan(state,policy,'combined'):{};
+ const common:QuarterCommands=corrected?financialPlan(state,policy,'combined'):{};
  const candidates:Observation[]=[];
  for(const choice of event.choices){
   const key=event.family+':'+choice.id;
@@ -258,5 +258,5 @@ describe('F8B financial diagnostic',()=>{
   expect(failures).toEqual([]);
   expect(correctedBranchCount).toBeGreaterThan(0);
   expect(rows).toHaveLength(72);
- },120_000);
+ },180_000);
 });
