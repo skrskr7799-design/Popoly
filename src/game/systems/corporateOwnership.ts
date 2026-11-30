@@ -1,3 +1,4 @@
+import {assemblyRestricted,ASSEMBLY_MESSAGE} from './shareholderAssembly';
 import { sovereignDistributionRestricted, sovereignVote } from './sovereignCapital';
 import { OPTION_NET_SHARES } from './executiveManagement';
 import { activistVote, HALDEN_ID, HALDEN_EXIT_PRICE } from './activistInvestors';
@@ -49,6 +50,7 @@ export function executeCorporateAction(state: GameState, quarter: number, action
   if(!target || target.status==='administration' || target.status==='liquidated' || !hasVotingControl(state)) return failure('corporate.control','Corporate actions require an operating subsidiary under voting control.');
   if((state.corporateHistory??[]).some(row=>row.quarter===quarter)) return failure('corporate.limit','A corporate action has already been executed this quarter.');
   if(!state.organizations.some(o=>o.id===founders) || !state.organizations.some(o=>o.id===fund)) return failure('corporate.counterparty','The corporate counterparties are unavailable.');
+  if((action==='subscribe-equity'||action==='distribute-dividend')&&assemblyRestricted(state))return failure('corporate.assembly',ASSEMBLY_MESSAGE);
   if(action==='distribute-dividend'&&sovereignDistributionRestricted(state))return failure('sovereign.distribution_restricted','The sovereign strategic agreement temporarily prohibits NodeWorks dividends.');
   const next=structuredClone(state);
   const nextCompany=company(next)!;
@@ -128,6 +130,7 @@ export function validateCorporateHistory(state:GameState):ValidationIssue[]{
   for(const row of history){
     if(!isCorporateRecord(row)||row.quarter<=last||row.quarter>state.quarter||row.transfers.some(t=>!ids.has(t.fromId)||!ids.has(t.toId)||t.fromId===t.toId)||row.votes.some(v=>!ids.has(v.ownerId)))return invalid();
     const resolution=row.action==='subscribe-equity'||row.action==='distribute-dividend';
+    if(resolution&&assemblyRestricted(state,row.quarter))return invalid();
     if(resolution!==Boolean(row.votes.length)||new Set(row.votes.map(v=>v.ownerId)).size!==row.votes.length)return invalid();
     const total=row.transfers.reduce((sum,t)=>sum+t.cents,0);
     if(row.action==='distribute-dividend'){
