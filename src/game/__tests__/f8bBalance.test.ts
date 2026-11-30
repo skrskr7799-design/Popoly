@@ -4,6 +4,7 @@ import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatib
 import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
 import {getDilemma,type Dilemma} from '../systems/dilemmas';
 import {decisionPreview} from '../systems/dilemmaPreview';
+import {GRID_EXPANSION_COST_CENTS,gridExpansionReason} from '../systems/gridExpansion';
 import {equipmentInvestmentEstimate,pendingEquipmentMW} from '../systems/equipmentInvestment';
 import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {getRenewalOpportunities} from '../systems/renewalOpportunities';
@@ -301,11 +302,11 @@ function disciplinedPlan(state:GameState):QuarterCommands{
  return commands;
 }
 describe('F8B long-horizon investment audit',()=>{
- it('compares matched 40-quarter growth trajectories with and without investment discipline',()=>{
+ it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',()=>{
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
-  for(const seed of seeds)for(const mode of ['growth','disciplined'] as const){
-   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,ambition:'scale'});
+  for(const seed of seeds)for(const mode of ['growth','disciplined','grid-disciplined'] as const){
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,assetLedgerVersion:1,...(mode==='grid-disciplined'?{gridExpansionVersion:1 as const}:{}),ambition:'scale'});
    const initial=financeSnapshot(session.state);
    const trace=[];
    for(let n=0;n<40;n++){
@@ -325,13 +326,19 @@ describe('F8B long-horizon investment audit',()=>{
      auctions.push(bid.ok?'energy:high':'energy:unavailable');
      opening=session.state;
     }
-    const commands=mode==='disciplined'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
+    let gridContributionCents=0;
+    if(mode==='grid-disciplined'&&!gridExpansionReason(opening)&&own(opening).capacity.gridAllocationMW<=Math.min(own(opening).capacity.installedITMW,own(opening).capacity.operationalLimitMW,own(opening).capacity.commissionedEquipmentMW+pendingEquipmentMW(opening))&&cash(opening)>GRID_EXPANSION_COST_CENTS*2){
+     const r=session.executeEnergy(opening.quarter,'expand-grid');
+     if(r.ok){gridContributionCents=GRID_EXPANSION_COST_CENTS;opening=session.state;}
+     else problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(i=>i.code)});
+    }
+    const commands=mode!=='growth'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
     const r=session.advance(commands);
     if(!r.ok){problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(x=>x.code)});break;}
     const closing=financeSnapshot(r.state),cap=own(r.state).capacity;
     const violations=validateGameState(r.state);
     if(violations.length)problems.push({seed,mode,quarter:opening.quarter,codes:violations.map(x=>x.code)});
-    trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions});
+    trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions,gridContributionCents,regionalSupplyMW:r.state.regionalMarkets[0]?.availablePowerMW,gridProjects:r.state.gridExpansionProjects??[]});
    }
    rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,trace});
   }
@@ -340,7 +347,8 @@ describe('F8B long-horizon investment audit',()=>{
   writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
   console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
   expect(problems).toEqual([]);
-  expect(rows).toHaveLength(24);
-  expect(report.settledQuarters).toBeGreaterThanOrEqual(24*8);
+  expect(rows).toHaveLength(36);
+  expect(report.settledQuarters).toBeGreaterThanOrEqual(36*8);
+  expect(rows.some(r=>r.mode==='grid-disciplined'&&r.trace.some(t=>t.gridContributionCents>0))).toBe(true);
  },180_000);
 });
