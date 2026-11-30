@@ -83,7 +83,7 @@ const correctedObservations:Record<string,Witness>={};
 let correctedBranchCount=0;
 const tunedObservations:Record<string,Witness>={};
 let tunedBranchCount=0;
-function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false){
+function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false,strictFollowUp=false){
  const tuned=state.outageBalanceVersion===1;
  const stats=tuned?tunedObservations:corrected?correctedObservations:observations;
  const common:QuarterCommands=corrected?financialPlan(state,policy,'combined'):{};
@@ -104,7 +104,7 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=fals
   for(let i=0;i<3;i++){
    if(own(follow).status==='liquidated')break;
    const next=advanceQuarter(follow,corrected?financialPlan(follow,policy,'combined'):plan(follow,policy));
-   if(!next.ok)break;
+   if(!next.ok){if(strictFollowUp)failures.push({seed:state.seed,policy,quarter:follow.quarter,codes:next.issues.map(x=>x.code)});break;}
    follow=next.state;followUpQuarters++;
   }
   candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
@@ -302,7 +302,7 @@ function disciplinedPlan(state:GameState):QuarterCommands{
  return commands;
 }
 const investmentModes=['growth','disciplined','grid-disciplined'] as const;
-function investmentMatrix(seedSet:readonly number[],expanded=false){
+async function investmentMatrix(seedSet:readonly number[],expanded=false){
   const rows=[];
   const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}> = [];
   for(const seed of seedSet)for(const mode of investmentModes){
@@ -344,7 +344,7 @@ function investmentMatrix(seedSet:readonly number[],expanded=false){
     // Keep the sample bounded; choice comparisons remain four-quarter estimates.
     if(expanded&&mode==='grid-disciplined'){
      const event=getDilemma(opening);
-     if(event&&!sampledFamilies.has(event.family)){sampledFamilies.add(event.family);auditChoices(opening,'growth',event,true);}
+     if(event&&!sampledFamilies.has(event.family)){sampledFamilies.add(event.family);auditChoices(opening,'growth',event,true,true);}
     }
     const commands=mode!=='growth'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
     const r=session.advance(commands);
@@ -363,13 +363,23 @@ function investmentMatrix(seedSet:readonly number[],expanded=false){
     if(violations.length)problems.push({seed,mode,quarter:opening.quarter,codes:violations.map(x=>x.code)});
     trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions,gridContributionCents,regionalSupplyMW:r.state.regionalMarkets[0]?.availablePowerMW,gridProjects:r.state.gridExpansionProjects??[]});
    }
+   if(expanded){
+    const state=session.state;
+    const save=await createCampaignSave(state,{campaignId:'acceptance-'+seed+'-'+mode,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+    if(!save.ok)problems.push({seed,mode,quarter:state.quarter,codes:[save.error.code]});
+    else {
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)problems.push({seed,mode,quarter:state.quarter,codes:[loaded.error.code]});
+     else {try{expect(loaded.value.state).toEqual(state);}catch{problems.push({seed,mode,quarter:state.quarter,codes:['audit.save_roundtrip_mismatch']});}}
+    }
+   }
    rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,redirectedMW,trace});
   }
   return {assetLedgerVersion:1,rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
 }
 describe('F8B long-horizon investment audit',()=>{
- it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',()=>{
-  const report=investmentMatrix(seeds),{rows,problems}=report;
+ it('compares matched 40-quarter growth, disciplined and grid-investment trajectories',async()=>{
+  const report=await investmentMatrix(seeds),{rows,problems}=report;
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
   console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
@@ -386,12 +396,12 @@ describe('F8B long-horizon investment audit',()=>{
 // retains the smaller regression matrix. The CI matrix runs only this test.
 const acceptanceSeeds=[...new Set([...seeds,...Array.from({length:100},(_,i)=>i+1)])].slice(0,100);
 const shardText=process.env.POPOLY_BALANCE_SHARD;
-it.skipIf(shardText===undefined)('expanded acceptance shard',()=>{
+it.skipIf(shardText===undefined)('expanded acceptance shard',async()=>{
  const shard=Number(shardText);
  expect(Number.isInteger(shard)&&shard>=0&&shard<4).toBe(true);
  expect(new Set(acceptanceSeeds).size).toBe(100);
  const selected=acceptanceSeeds.slice(shard*25,(shard+1)*25);
- const report=investmentMatrix(selected,true);
+ const report=await investmentMatrix(selected,true);
  const eventCounts:Record<string,number>={};
  for(const row of report.rows)for(const t of row.trace)if(t.event&&t.choice){
   const key=t.event+':'+t.choice;
