@@ -210,6 +210,12 @@ export function validateCommands(state: GameState, commands: QuarterCommands): V
   commands = expandDilemmaCommands(state, commands);
   if (regulatoryPowerRestricted(state) && (commands.launchInitiatives ?? []).some(id=>getInitiativeDefinition(id)?.effect.type==='firm-power')) issues.push(issue('regulatory.power_restricted','New firm-power initiatives are suspended during regulatory review or conditions.'));
   issues.push(...validateBoardPlan(state, commands.launchInitiatives ?? []));
+  // Rival debt decisions belong only to the autonomous corporation.
+  if(state.rivalCreditVersion===1){
+    const rivalDebt=(id:string)=>state.debts.some(d=>d.id===id&&d.borrowerId==='kestrel-compute');
+    const rivalOffer=(id:string)=>state.loanOffers.some(o=>o.id===id&&o.borrowerId==='kestrel-compute');
+    if((commands.requestCredit??[]).some(c=>c.borrowerId==='kestrel-compute')||(commands.acceptLoanOffers??[]).some(c=>rivalOffer(c.offerId))||[...(commands.debtRepayments??[]),...(commands.debtDrawdowns??[]),...(commands.refinanceDebts??[]),...(commands.restructureDebts??[]),...(commands.accelerateDebts??[])].some(c=>rivalDebt(c.debtId))||(commands.refinanceDebts??[]).some(c=>rivalOffer(c.offerId)))issues.push(issue('rival.finance_authority','Kestrel financing is managed autonomously.'));
+  }
   // Company-scoped commands require current authority after group activation.
   const velaDebt = (id: string) => state.debts.some(d=>d.id===id&&d.borrowerId===VELA_ID);
   const velaOffer = (id: string) => state.loanOffers.some(o=>o.id===id&&o.borrowerId===VELA_ID);
@@ -1748,7 +1754,7 @@ export function advanceQuarter(state: GameState, commands: QuarterCommands = {})
 
     const activistTurn = advanceActivistInvestors(closingState);
     const managementTurn = advanceExecutiveManagement(activistTurn.state);
-    const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state);
+    const settledState = advanceRivalEconomy(advanceResourceEconomy(advanceCapitalMarket(advanceEconomicIntegration(advanceEnergyMarket(advanceBankingMarket(advanceTender(advanceTechnologyResearch(introduceAcquisitionMarket(advanceCorporateGroup(managementTurn.state))))))))),state,report);
     const nextState = advanceStrategicIntel(advancePolicy(advanceSovereign(advanceStateProcurement(advanceRegulatory(advanceIntelligence(advanceAlliance(advanceCyber(advancePress(settledState,{...report,factoryExpansion:settledState.resourceEconomy?.investment?.completedQuarter===settledState.quarter?settledState.resourceEconomy.investment:undefined})),report))),report),operatingInput,report)));
     if(nextState.economicIntegration?.activatedQuarter===nextState.quarter)report.economicShock=nextState.economicIntegration;
     if(nextState.economicIntegration?.auction?.closedQuarter===nextState.quarter&&state.economicIntegration?.auction?.closedQuarter===undefined)report.integratedAuctionOutcome=nextState.economicIntegration.auction;

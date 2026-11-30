@@ -1,3 +1,4 @@
+import {rivalCreditAmount,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {rivalCrisisPhase,rivalServiceReliability,RIVAL_WORKOUT_SAVINGS_BPS} from '../systems/rivalCrisis';
 import {rivalPosture,rivalReserve,RIVAL_POSTURES,RIVAL_MAINTENANCE_COST_CENTS,type RivalPosture} from '../systems/rivalStrategy';
 import {actualRivalPowerBid} from '../systems/economicIntegration';
@@ -5,7 +6,7 @@ import 'fake-indexeddb/auto';
 import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
-import {advanceQuarter} from '../engine/advanceQuarter';
+import {advanceQuarter,validateCommands} from '../engine/advanceQuarter';
 import {advanceAutonomousActors,getRivalRenewalBid,allocateAsterionFlexibleDemand} from '../systems/actors';
 import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {kestrelPolicy} from '../systems/characters';
@@ -380,5 +381,120 @@ describe('F8C operating workout and recovery',()=>{
   expect(validateRivalEconomy(first)).toEqual([]);
   const invalid:GameState=structuredClone(revised);delete invalid.rivalPowerVersion;
   expect(validateRivalEconomy(invalid)).not.toEqual([]);
+ });
+});
+
+
+describe('F8C autonomous credit',()=>{
+ const start=()=>{
+  let seed=1;while(rivalPosture({seed,rivalStrategyVersion:1})!=='scale')seed++;
+  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1}).state;
+ };
+ function priceForMargin(s:GameState,margin:number){
+  const flows=rivalOperatingFlows(s),m=s.regionalMarkets[0]!,a=actor(s).hiddenMetrics;
+  m.referenceEnergyPriceCentsPerMWh=moneyFromCents(Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(Math.min(a.currentWorkloadMW!,a.effectiveCapacityMW!)*m.quarterHours)));
+ }
+ function financed(fullQuarter=false,headroomMW=3){
+  // Controlled boundary fixture: one expensive operating period consumes
+  // savings without crossing the reserve, then a profitable period restores
+  // some liquidity but not enough to fund both expansion resources.
+  let s=start();actor(s).hiddenMetrics.currentWorkloadMW=24;
+  // Q3 Boreal auction consumes 1 MW before autonomous credit is considered.
+  // Expose one additional already-uncommitted MW in the positive fixture only.
+  // Total regional supply and committed power are unchanged.
+  if(fullQuarter)s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=headroomMW;
+  priceForMargin(s,120_000_000-cash(s,RIVAL_ID));
+  const close=(state:GameState)=>{
+   if(!fullQuarter)return boundary(state);
+   const result=advanceQuarter(state);
+   if(!result.ok)throw Error(JSON.stringify(result.issues));
+   expect(validateGameState(result.state)).toEqual([]);
+   return result.state;
+  };
+  s=close(s);
+  expect(s.rivalEconomy!.history[0]!.orderId).toBeUndefined();
+  expect(rivalCrisisPhase(s)).toBe('normal');
+  actor(s).hiddenMetrics.currentWorkloadMW=24;
+  priceForMargin(s,40_000_000);
+  const next=close(s);
+  if(!fullQuarter||headroomMW>=3)expect(next.rivalEconomy!.history.at(-1)!.creditDrawCents).toBeGreaterThan(0);
+  if(fullQuarter)expect(next.energyMarket?.auction?.winner).toBe('boreal');
+  return {opening:s,next,row:next.rivalEconomy!.history.at(-1)!};
+ }
+ it('requires positive coverage and actual bank liquidity',()=>{
+  const s=start();
+  expect(rivalCreditAmount({...s,quarter:2},50_000_000,40_000_000)).toBe(50_000_000);
+  expect(rivalCreditAmount({...s,quarter:2},50_000_000,0)).toBe(0);
+  expect(rivalCreditAmount({...s,quarter:2},100_000_001,40_000_000)).toBe(0);
+  const restricted=structuredClone(s);restricted.quarter=2;
+  org(restricted,RIVAL_CREDIT_BANK).cashCents=moneyFromCents(0);
+  expect(rivalCreditAmount(restricted,50_000_000,40_000_000)).toBe(0);
+ });
+ it('funds only the remaining investment shortfall, conserves cash and blocks player commands',()=>{
+  const {opening:s,next,row}=financed(),draw=row.creditDrawCents!;
+  expect(draw).toBeGreaterThan(0);expect(draw).toBeLessThanOrEqual(100_000_000);
+  expect(row.orderId).toBeDefined();
+  expect(row.closingCashCents).toBe(rivalReserve(next));
+  expect(cash(s,RIVAL_CREDIT_BANK)-cash(next,RIVAL_CREDIT_BANK)).toBe(draw);
+  expect(s.lenders.find(l=>l.organizationId===RIVAL_CREDIT_BANK)!.availableCapacityCents-next.lenders.find(l=>l.organizationId===RIVAL_CREDIT_BANK)!.availableCapacityCents).toBe(draw);
+  expect(org(next,RIVAL_ID).debtCents).toBe(draw);
+  expect(next.debts.find(d=>d.id===RIVAL_LOAN_ID)).toMatchObject({principalCents:draw,lenderId:RIVAL_CREDIT_BANK,quarterlyInterestRate:RIVAL_CREDIT_RATE,maturityQuarter:next.quarter+7});
+  expect(total(next)-total(s)).toBe(row.receiptsCents-row.externalCostsPaidCents);
+  expect(validateRivalEconomy(next)).toEqual([]);
+  expect(validateCommands(next,{debtRepayments:[{debtId:RIVAL_LOAN_ID,principalCents:1}]}).map(i=>i.code)).toContain('rival.finance_authority');
+  const forged=structuredClone(next);forged.rivalEconomy!.history.at(-1)!.creditDrawCents=draw+1;
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+  expect(rivalCreditAmount(next,1,40_000_000)).toBe(0);
+ });
+ it('does not borrow when the earlier Boreal auction leaves insufficient firm power',()=>{
+  const {next,row}=financed(true,2);
+  expect(next.regionalMarkets[0]!.immediateFirmPowerHeadroomMW).toBe(1);
+  expect(row.creditDrawCents).toBe(0);
+  expect(row.orderId).toBeUndefined();
+  expect(next.debts.some(d=>d.borrowerId===RIVAL_ID)).toBe(false);
+  expect(validateGameState(next)).toEqual([]);
+ });
+ it('persists an active debt and puts missed bank service into workout without forgiveness',async()=>{
+  let {next:s}=financed(true);
+  const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-credit-active'});
+  const save=await createCampaignSave(s,{campaignId:'f8c-credit-active',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+  if(!save.ok)throw Error(save.error.message);
+  expect((await repository.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('f8c-credit-active',repository);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(s);
+  const openingPrincipal=org(s,RIVAL_ID).debtCents;
+  let paid=0;
+  for(let i=0;i<3;i++){
+   s=structuredClone(s);s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(100_000);
+   const r=advanceQuarter(s);
+   if(!r.ok)throw Error(JSON.stringify(r.issues));
+   s=r.state;paid+=s.rivalEconomy!.history.at(-1)!.bankPrincipalPaidCents!;
+  }
+  expect(rivalCrisisPhase(s)).toBe('workout');
+  expect(s.debts.find(d=>d.id===RIVAL_LOAN_ID)?.paymentStatus).toBe('defaulted');
+  expect(s.rivalEconomy!.history.at(-1)!.bankArrearsCents).toBeGreaterThan(0);
+  expect(org(s,RIVAL_ID).debtCents).toBe(openingPrincipal-paid);
+  expect(actualRivalPowerBid(s,12)).toBe(0);
+  expect(validateGameState(s)).toEqual([]);
+ });
+ it('uses ordinary quarter settlement to repay principal and interest to Northstar',()=>{
+  let {next:s,row}=financed(true);
+  const draw=row.creditDrawCents!;
+  s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(7200);
+  let principal=0,interest=0;
+  for(let i=0;i<8;i++){
+   const r=advanceQuarter(s);
+   if(!r.ok)throw Error(JSON.stringify(r.issues));
+   const line=r.state.rivalEconomy!.history.at(-1)!;
+   expect(line.bankInterestPaidCents).toBe(r.report.debtInterestService?.find(l=>l.debtId===RIVAL_LOAN_ID)?.interestPaidCents??0);
+   expect(line.bankPrincipalPaidCents).toBe(r.report.debtRepayments?.find(l=>l.debtId===RIVAL_LOAN_ID)?.principalCents??0);
+   principal+=line.bankPrincipalPaidCents!;interest+=line.bankInterestPaidCents!;
+   s=r.state;
+   expect(validateGameState(s)).toEqual([]);
+  }
+  expect(principal).toBe(draw);expect(interest).toBeGreaterThan(0);
+  expect(org(s,RIVAL_ID).debtCents).toBe(0);
+  expect(s.debts.find(d=>d.id===RIVAL_LOAN_ID)?.paymentStatus).toBe('settled');
  });
 });
