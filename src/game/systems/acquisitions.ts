@@ -78,7 +78,7 @@ export function acquisitionOptions(s:GameState){
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export function isAcquisitionMarket(v:unknown):v is AcquisitionMarket{
- return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=6&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
+ return rec(v)&&Object.keys(v).length===3&&int(v.introducedQuarter)&&v.introducedQuarter>=5&&v.entryCashCents===VELA_ENTRY_CASH&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).length===7&&int(row.quarter)&&ACQUISITION_ACTIONS.some(a=>a===row.action)&&typeof row.fromId==='string'&&typeof row.toId==='string'&&int(row.shares)&&int(row.costCents)&&typeof row.controlAfter==='boolean');
 }
 export function acquisitionTransfers(s:GameState): (AcquisitionRecord | TenderSale | EquityTrade)[]{
  const sale=s.competitiveTender?.sale;
