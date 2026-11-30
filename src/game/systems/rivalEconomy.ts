@@ -1,3 +1,4 @@
+import {rivalPosture,rivalReserve,rivalStrategy,RIVAL_MAINTENANCE_COST_CENTS,RIVAL_RELIABILITY_STEP_BPS,RIVAL_RELIABILITY_CAP_BPS} from './rivalStrategy';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 export const RIVAL_ECONOMY_START=14,RIVAL_CAPITAL=200_000_000,RIVAL_RESERVE=100_000_000,RIVAL_ID='kestrel-compute';
@@ -9,6 +10,7 @@ export interface RivalSettlement {
  openingArrearsCents:number;openingEnergyArrearsCents:number;energyPaidCents:number;externalCostsPaidCents:number;closingArrearsCents:number;
  /** Immediate or boundary integration auction payment since previous settlement. */
  auctionCostCents?:number;
+ maintenanceCostCents?:number;
  equipmentCostCents:number;closingCashCents:number;stance:RivalStance;orderId?:string;
 }
 export interface RivalEconomy {activatedQuarter:number;entryCapitalCents:number;arrearsCents:number;history:RivalSettlement[]}
@@ -39,9 +41,9 @@ export function rivalOperatingFlows(s:GameState){
 export function rivalStance(s:GameState):RivalStance{
  const t=s.rivalEconomy,firm=org(s,RIVAL_ID),a=actor(s);
  if(!t||!firm||!a)return 'hold';
- if(t.arrearsCents>0||firm.cashCents<RIVAL_RESERVE)return 'conserve';
+ if(t.arrearsCents>0||firm.cashCents<rivalReserve(s))return 'conserve';
  const cap=Math.max(1,a.hiddenMetrics.effectiveCapacityMW??0),work=a.hiddenMetrics.currentWorkloadMW??0;
- return work/cap>=.8?'expand':'hold';
+ return work/cap>=(rivalStrategy(s)?.expansionUtilization??.8)?'expand':'hold';
 }
 /** At a settled boundary only. Opening-quarter state supplies the previous
  * service economics; closing balances include any other actual transactions.
@@ -66,18 +68,29 @@ export function advanceRivalEconomy(s:GameState,opening:GameState):GameState{
  grid.cashCents=moneyFromCents(grid.cashCents+energySettlement);
  t.arrearsCents=totalEnergy-energySettlement+externalDue-externalSettlement;
  firm.cashCents=moneyFromCents(funds);
+ const reserve=rivalReserve(next);
+ let maintenanceCostCents=0;
+ // Paid maintenance improves future reliability, not represented capacity.
+ const reliabilityBps=Math.round((a.hiddenMetrics.reliability??.975)*10000);
+ if(rivalPosture(next)==='technology'&&t.arrearsCents===0&&reliabilityBps<RIVAL_RELIABILITY_CAP_BPS&&funds-RIVAL_MAINTENANCE_COST_CENTS>=reserve){
+  maintenanceCostCents=RIVAL_MAINTENANCE_COST_CENTS;funds-=maintenanceCostCents;
+  firm.cashCents=moneyFromCents(funds);
+  a.hiddenMetrics.reliability=Math.min(RIVAL_RELIABILITY_CAP_BPS,reliabilityBps+RIVAL_RELIABILITY_STEP_BPS)/10000;
+  a.hiddenMetrics.reliabilityMin=Math.max(a.hiddenMetrics.reliabilityMin??0,a.hiddenMetrics.reliability-.015);
+  a.hiddenMetrics.reliabilityMax=Math.max(a.hiddenMetrics.reliabilityMax??0,a.hiddenMetrics.reliability);
+ }
  const stance=rivalStance(next),index=next.resourceEconomy?.quotes.at(-1)?.unitPriceIndexBps??10000;
  const cost=Math.round(60_000_000*index/10000),deliveryQuarter=s.quarter+2;
  const reserved=next.equipmentOrders.filter(o=>o.status==='reserved'&&o.deliveryQuarter===deliveryQuarter).reduce((n,o)=>n+o.quantityMWEquivalent,0);
  let equipmentCost=0,orderId:string|undefined;
  if(stance==='expand'&&(a.hiddenMetrics.expansionPipelineQuarters??0)===0&&m.equipmentDeliveryPoolMWEquivalentPerQuarter-2-reserved>=2&&
-  (m.immediateFirmPowerHeadroomMW>=2||(a.hiddenMetrics.auctionReservedPowerMW??0)>=2)&&funds-cost>=RIVAL_RESERVE){
+  (m.immediateFirmPowerHeadroomMW>=2||(a.hiddenMetrics.auctionReservedPowerMW??0)>=2)&&funds-cost>=reserve){
    orderId='kestrel-equipment-q'+s.quarter;equipmentCost=cost;
    firm.cashCents=moneyFromCents(funds-cost);supplier.cashCents=moneyFromCents(supplier.cashCents+cost);
    next.equipmentOrders.push({id:orderId,buyerId:RIVAL_ID,quantityMWEquivalent:2,placedQuarter:s.quarter,deliveryQuarter,status:'reserved'});
    a.hiddenMetrics.expansionPipelineQuarters=2;a.hiddenMetrics.expansionOrderPlacedQuarter=s.quarter;
  }
- t.history.push({quarter:s.quarter,openingCashCents:openingCash,...flows,openingArrearsCents:openingArrears,openingEnergyArrearsCents:oldEnergy,energyPaidCents:energySettlement,externalCostsPaidCents:externalSettlement,closingArrearsCents:t.arrearsCents,equipmentCostCents:equipmentCost,closingCashCents:firm.cashCents,stance,...(auctionCostCents!==undefined?{auctionCostCents}:{}),...(orderId?{orderId}:{})});
+ t.history.push({quarter:s.quarter,openingCashCents:openingCash,...flows,openingArrearsCents:openingArrears,openingEnergyArrearsCents:oldEnergy,energyPaidCents:energySettlement,externalCostsPaidCents:externalSettlement,closingArrearsCents:t.arrearsCents,equipmentCostCents:equipmentCost,closingCashCents:firm.cashCents,stance,...(auctionCostCents!==undefined?{auctionCostCents}:{}),...(next.rivalStrategyVersion===1?{maintenanceCostCents}:{}),...(orderId?{orderId}:{})});
  return next;
 }
 /** Public evidence only: confirmed supplier booking, or an observable unpaid
@@ -91,16 +104,17 @@ export function rivalPublicSignals(s:GameState){
  }).slice(-6).reverse();
 }
 export function isRivalEconomy(v:unknown):v is RivalEconomy{
- return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&(v.activatedQuarter===1?v.entryCapitalCents===EARLY_RIVAL_CAPITAL:v.activatedQuarter>=RIVAL_ECONOMY_START&&v.entryCapitalCents===RIVAL_CAPITAL)&&int(v.arrearsCents)&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents','stance','orderId','auctionCostCents'].includes(k))&&['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents'].every(k=>int(row[k]))&&['expand','hold','conserve'].some(x=>x===row.stance)&&(row.orderId===undefined||typeof row.orderId==='string')&&(row.auctionCostCents===undefined||int(row.auctionCostCents)));
+ return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&(v.activatedQuarter===1?v.entryCapitalCents===EARLY_RIVAL_CAPITAL:v.activatedQuarter>=RIVAL_ECONOMY_START&&v.entryCapitalCents===RIVAL_CAPITAL)&&int(v.arrearsCents)&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents','stance','orderId','auctionCostCents','maintenanceCostCents'].includes(k))&&['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents'].every(k=>int(row[k]))&&['expand','hold','conserve'].some(x=>x===row.stance)&&(row.orderId===undefined||typeof row.orderId==='string')&&(row.auctionCostCents===undefined||int(row.auctionCostCents))&&(row.maintenanceCostCents===undefined||int(row.maintenanceCostCents)));
 }
 export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  const t=s.rivalEconomy,bad=():ValidationIssue[]=>[{code:'rival.history_invalid',message:'Autonomous corporation history is invalid.'}];
  const early=s.earlyRivalVersion===1;
  if(s.earlyRivalVersion!==undefined&&!early)return bad();
+ if(s.rivalStrategyVersion!==undefined&&(s.rivalStrategyVersion!==1||!early))return bad();
  if(!t)return early?bad():[];
  if(!isRivalEconomy(t)||!org(s,RIVAL_ID)||!actor(s)||t.activatedQuarter>s.quarter||t.history.length!==s.quarter-t.activatedQuarter)return bad();
  if(early?t.activatedQuarter!==1||t.entryCapitalCents!==EARLY_RIVAL_CAPITAL:t.activatedQuarter===1)return bad();
- let previousCash=t.entryCapitalCents,auctionPaid=0;
+ let previousCash=t.entryCapitalCents,auctionPaid=0,maintenanceCount=0;
  let quarter=t.activatedQuarter,arrears=0,energyArrears=0;
  for(const row of t.history){
   if(row.quarter!==++quarter||row.openingArrearsCents!==arrears||row.openingEnergyArrearsCents!==energyArrears)return bad();
@@ -113,12 +127,18 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
   const totalEnergy=row.energyDueCents+energyArrears,external=row.externalCostsDueCents+arrears-energyArrears,funds=row.openingCashCents+row.receiptsCents;
   if(row.energyPaidCents!==Math.min(funds,totalEnergy)||row.externalCostsPaidCents!==Math.min(funds-row.energyPaidCents,external))return bad();
   energyArrears=totalEnergy-row.energyPaidCents;arrears=energyArrears+external-row.externalCostsPaidCents;
-  if(row.closingArrearsCents!==arrears||row.closingCashCents!==funds-row.energyPaidCents-row.externalCostsPaidCents-row.equipmentCostCents)return bad();
+  const maintenance=row.maintenanceCostCents??0;
+  if(s.rivalStrategyVersion===1){
+   if(row.maintenanceCostCents===undefined||![0,RIVAL_MAINTENANCE_COST_CENTS].includes(maintenance))return bad();
+   if(maintenance>0){maintenanceCount++;if(rivalPosture(s)!=='technology'||arrears>0||maintenanceCount>3||row.closingCashCents<rivalReserve(s))return bad();}
+  }else if(row.maintenanceCostCents!==undefined)return bad();
+  if(row.closingArrearsCents!==arrears||row.closingCashCents!==funds-row.energyPaidCents-row.externalCostsPaidCents-row.equipmentCostCents-maintenance)return bad();
   if(row.orderId){const order=s.equipmentOrders.find(o=>o.id===row.orderId),index=s.resourceEconomy?.quotes.find(q=>q.quarter===row.quarter)?.unitPriceIndexBps??10000;
-   if(!order||order.id!=='kestrel-equipment-q'+row.quarter||order.buyerId!==RIVAL_ID||order.placedQuarter!==row.quarter||order.deliveryQuarter!==row.quarter+2||order.quantityMWEquivalent!==2||row.equipmentCostCents!==Math.round(60_000_000*index/10000)||row.stance!=='expand'||row.closingCashCents<RIVAL_RESERVE)return bad();
+   if(!order||order.id!=='kestrel-equipment-q'+row.quarter||order.buyerId!==RIVAL_ID||order.placedQuarter!==row.quarter||order.deliveryQuarter!==row.quarter+2||order.quantityMWEquivalent!==2||row.equipmentCostCents!==Math.round(60_000_000*index/10000)||row.stance!=='expand'||row.closingCashCents<rivalReserve(s))return bad();
   }else if(row.equipmentCostCents!==0)return bad();
  }
  if(s.equipmentOrders.some(o=>o.buyerId===RIVAL_ID&&o.placedQuarter>=t.activatedQuarter&&!t.history.some(row=>row.orderId===o.id)))return bad();
+ if(s.rivalStrategyVersion===1&&Math.round((actor(s)!.hiddenMetrics.reliability??0)*10000)!==9750+maintenanceCount*RIVAL_RELIABILITY_STEP_BPS)return bad();
  if(early){
   const outstanding=paidAuction(s)-auctionPaid;
   if(outstanding<0||outstanding>0&&s.economicIntegration?.auction?.closedQuarter!==s.quarter||org(s,RIVAL_ID)!.cashCents!==previousCash-outstanding)return bad();
