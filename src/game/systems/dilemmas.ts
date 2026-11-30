@@ -170,7 +170,7 @@ function choicesFor(def: Definition, state: GameState, targetId: string): readon
   if(def.family==='grid-inspection'&&inspectionContext(state))return def.choices.map(c=>c.id==='defer'?{...c,detail:'Defer corrective work under the applicable inspection conditions. Prior compliance and incident severity affect the reliability penalty.'}:c);
   if(def.family==='substation-outage'&&state.eventRulesVersion===1){
     const quote=outageQuote(state,'reserve');
-    return def.choices.filter(c=>c.id!=='reserve'||(quote?.reservedMW??0)>0).map(c=>c.id==='reserve'?{...c,costCents:quote!.maximumCostCents,detail:'Rent available emergency power for the actual repair duration, up to the displayed maximum cost.'}:c.id==='curtail'?{...c,detail:'Pause flexible workload during repairs and preserve reliability.'}:{...c,detail:'Keep normal workload priorities, with reduced grid power and reliability during repairs.'});
+    return def.choices.filter(c=>c.id!=='reserve'||(quote?.reservedMW??0)>0).map(c=>c.id==='reserve'?{...c,costCents:quote!.maximumCostCents,detail:state.outageBalanceVersion===1?'Book emergency power at a scarcity tariff based on allocated demand. Pay for the reserved volume and actual repair duration.':'Rent available emergency power for the actual repair duration, up to the displayed maximum cost.'}:c.id==='curtail'?{...c,detail:'Pause flexible workload during repairs and preserve reliability.'}:{...c,detail:'Keep normal workload priorities, with reduced grid power and reliability during repairs.'});
   }
   if (def.family === 'project-milestone') {
     const project = state.projects.find((entry) => entry.id === targetId);
@@ -308,6 +308,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const history = state.dilemmaHistory ?? [];
   if((state.eventRulesVersion!==undefined&&state.eventRulesVersion!==1)||(state.commercialRulesVersion!==undefined&&(state.commercialRulesVersion!==1||state.eventRulesVersion!==1)))return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
+  if(state.outageBalanceVersion!==undefined&&(state.outageBalanceVersion!==1||state.scenarioRulesVersion!==1))return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
   if(state.scenarioRulesVersion!==undefined&&(state.scenarioRulesVersion!==1||state.commercialRulesVersion!==1||state.eventRulesVersion!==1))return [{code:'dilemma.history_invalid',message:'Event history is malformed.'}];
   if (!Array.isArray(history)) return [{ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }];
   let previousQuarter = 1;
@@ -315,7 +316,7 @@ export function validateDilemmaHistory(state: GameState): ValidationIssue[] {
     if (!isDilemmaRecord(entry)) { issues.push({ code: 'dilemma.history_invalid', message: 'Event history is malformed.' }); continue; }
     const def = catalog.find((item) => item.family === entry.family);
     const selected = def ? (entry.family==='substation-outage'?def.choices:choicesFor(def, state, entry.targetId)).find((item) => item.id === entry.choiceId) : undefined;
-    const validOutage=entry.outage===undefined ? !(state.eventRulesVersion===1&&entry.family==='substation-outage') : state.eventRulesVersion===1&&entry.family==='substation-outage'&&entry.outage.weeks===outageDuration(state.seed,entry.quarter,entry.targetId)&&(entry.choiceId==='reserve'?entry.outage.reservedMW>0:entry.outage.reservedMW===0);
+    const validOutage=entry.outage===undefined ? !(state.eventRulesVersion===1&&entry.family==='substation-outage') : state.eventRulesVersion===1&&entry.family==='substation-outage'&&(entry.outage.rateCentsPerMWWeek!==undefined)===(state.outageBalanceVersion===1)&&entry.outage.weeks===outageDuration(state.seed,entry.quarter,entry.targetId)&&(entry.choiceId==='reserve'?entry.outage.reservedMW>0:entry.outage.reservedMW===0);
     const targetValid = entry.family === 'sla-premium' || entry.family === 'sla-bargain' ? entry.targetId.startsWith('asterion-contract-') : entry.family === 'quanta-recovery' ? entry.targetId === 'quanta-q' + (entry.quarter - 1) : exclusiveRound(entry.family) ? entry.targetId === 'flexible-workload' : entry.family === 'project-milestone' ? state.projects.some((project) => project.id === entry.targetId && project.risk && project.startedQuarter + 1 === entry.quarter) : entry.targetId === 'nodeworks';
     if (!def || !selected || !validOutage || !validateExclusiveDecision(state, entry) || entry.quarter <= previousQuarter || entry.quarter >= state.quarter ||
       !targetValid || entry.eventId !== eventId(entry.family, entry.quarter, entry.targetId) ||
