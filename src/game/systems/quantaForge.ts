@@ -102,3 +102,20 @@ export function validateQuantaProjects(state: GameState): ValidationIssue[] {
   if (activeCount > 1 || (state.dilemmaHistory ?? []).some((row) => row.family === 'quanta-offer' && (row.choiceId === 'pilot' || row.choiceId === 'full') && !ids.has(idFor(row.quarter)))) return [{ code: 'quanta.invalid', message: 'Quanta project history is invalid.' }];
   return [];
 }
+
+/** A fully successful pilot earns one discounted six-MW follow-on order.
+ * Derive entitlement from settled delivery and subsequent purchase history,
+ * never from a mutable UI flag or a speculative milestone. */
+export const QUANTA_OPTION_COST_CENTS=70_000_000;
+export const QUANTA_OPTION_QUARTERS=8;
+export function quantaFollowOn(state:GameState,quarter=state.quarter){
+ if(state.scenarioRulesVersion!==1)return undefined;
+ const pilot=(state.quantaProjects??[]).filter(p=>p.mode==='pilot'&&p.status==='delivered'&&p.deliveredMW===QUANTA_TERMS.pilot.quantity&&
+ !quantaMilestoneFailed(state.seed,p)&&p.deliveryQuarter<quarter&&quarter<=p.deliveryQuarter+QUANTA_OPTION_QUARTERS&&
+ !(state.quantaProjects??[]).some(full=>full.mode==='full'&&full.startedQuarter>p.deliveryQuarter&&full.startedQuarter<quarter))
+ .sort((a,b)=>b.deliveryQuarter-a.deliveryQuarter)[0];
+ return pilot?{pilotId:pilot.id,expiresQuarter:pilot.deliveryQuarter+QUANTA_OPTION_QUARTERS,costCents:QUANTA_OPTION_COST_CENTS}:undefined;
+}
+export function quantaPurchaseCost(state:GameState,mode:QuantaMode,quarter=state.quarter){
+ return mode==='full'?(quantaFollowOn(state,quarter)?.costCents??QUANTA_TERMS.full.costCents):QUANTA_TERMS.pilot.costCents;
+}
