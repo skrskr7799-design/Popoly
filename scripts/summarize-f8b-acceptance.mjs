@@ -9,12 +9,12 @@ const issues=[],rows=[],choices={},eventCounts={};
 let sampledBranches=0;
 const expectedKey=new Set(seeds.flatMap(seed=>modes.map(mode=>seed+':'+mode)));
 const keys=new Set();
-const counters=['seen','feasible','cashWins','deliveryWins','pareto','longCashWins','equipmentWins'];
+const counters=['seen','feasible','cashWins','deliveryWins','pareto','longCashWins','equipmentWins','eightQuarterCashWins','eightQuarterAssetWins','eightQuarterCapacityWins'];
 for(let shard=0;shard<4;shard++){
  const file=join(root,'f8b-acceptance-'+shard,'f8b-acceptance-'+shard+'.json');
  let d;
  try{d=JSON.parse(readFileSync(file,'utf8'));}catch(error){issues.push('Missing or invalid shard '+shard+': '+error.message);continue;}
- if(d.shard!==shard||JSON.stringify(d.seeds)!==JSON.stringify(seeds.slice(shard*25,(shard+1)*25))||JSON.stringify(d.policies)!==JSON.stringify(modes)||d.horizon!==40||d.rows.length!==75)issues.push('Shard metadata mismatch '+shard);
+ if(d.decisionBalanceVersion!==1||d.shard!==shard||JSON.stringify(d.seeds)!==JSON.stringify(seeds.slice(shard*25,(shard+1)*25))||JSON.stringify(d.policies)!==JSON.stringify(modes)||d.horizon!==40||d.rows.length!==75)issues.push('Shard metadata mismatch '+shard);
  if(d.problems.length||d.branchFailures.length)issues.push('Simulation failures in shard '+shard);
  if(d.settledQuarters!==d.rows.reduce((sum,r)=>sum+r.settled,0))issues.push('Incorrect quarter total '+shard);
  for(const r of d.rows){
@@ -29,7 +29,7 @@ for(let shard=0;shard<4;shard++){
  for(const [key,row] of Object.entries(d.sampledChoices)){
   const target=choices[key]??(choices[key]=Object.fromEntries(counters.map(c=>[c,0])));
   for(const c of counters)target[c]+=row[c]??0;
-  for(const c of ['cashWitness','deliveryWitness','longCashWitness','equipmentWitness'])if(row[c]!==undefined&&target[c]===undefined)target[c]=row[c];
+  for(const c of ['cashWitness','deliveryWitness','longCashWitness','equipmentWitness','eightQuarterWitness'])if(row[c]!==undefined&&target[c]===undefined)target[c]=row[c];
  }
 }
 for(const key of expectedKey)if(!keys.has(key))issues.push('Missing trajectory '+key);
@@ -58,8 +58,8 @@ for(const [base,target] of [['growth','disciplined'],['disciplined','grid-discip
 }
 // Missing winning witnesses are evidence for design review, not silently
 // excluded, nor treated as a technical simulation failure.
-const balanceReview=Object.entries(choices).filter(([,v])=>v.feasible>0&&v.cashWins+v.deliveryWins+v.longCashWins+v.equipmentWins===0).map(([choice,v])=>({choice,feasible:v.feasible,pareto:v.pareto}));
-const summary={seeds,trajectories:rows.length,settledQuarters:rows.reduce((n,r)=>n+r.settled,0),sampledBranches,byMode,paired,eventCounts,choices,balanceReview,issues};
+const balanceReview=Object.entries(choices).filter(([,v])=>v.feasible>0&&v.cashWins+v.deliveryWins+v.longCashWins+v.equipmentWins+v.eightQuarterCashWins+v.eightQuarterAssetWins+v.eightQuarterCapacityWins===0).map(([choice,v])=>({choice,feasible:v.feasible,pareto:v.pareto}));
+const summary={decisionBalanceVersion:1,seeds,trajectories:rows.length,settledQuarters:rows.reduce((n,r)=>n+r.settled,0),sampledBranches,byMode,paired,eventCounts,choices,balanceReview,issues};
 mkdirSync('audit-results',{recursive:true});
 writeFileSync('audit-results/f8b-acceptance-summary.json',JSON.stringify(summary,null,2));
 console.log(JSON.stringify({trajectories:summary.trajectories,settledQuarters:summary.settledQuarters,sampledBranches,byMode,paired,balanceReview,issues},null,2));
