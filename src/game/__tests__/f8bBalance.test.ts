@@ -3,6 +3,8 @@ import {RIVAL_LOAN_ID,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {getPublicCharacters,maraCompetitionQuarter,kestrelPolicy} from '../systems/characters';
 import {counterRisk} from '../systems/commercialRisk';
 import {inspectionContext} from '../systems/inspectionContext';
+import {acquisitionEntryQuarter,acquisitionReadiness,VELA_ID} from '../systems/acquisitions';
+import {tenderTerms} from '../systems/competitiveTender';
 import {projectNews} from '../news/projectNews';
 import {intelligenceEvidence} from '../systems/marketIntelligence';
 import {rivalOperatingFlows,rivalPublicSignals} from '../systems/rivalEconomy';
@@ -884,5 +886,80 @@ describe('F8D final reputation acceptance',()=>{
   expect(problems).toEqual([]);expect(rows).toHaveLength(48);
   expect(rows.every(r=>r.settled===32||r.terminal==='liquidated')).toBe(true);
   expect(rows.every(r=>r.roundTrips>0)).toBe(true);
+ },180_000);
+});
+
+
+describe('F8E final progression acceptance',()=>{
+ it('compares matched opening paths and actual later opportunities across three policies',async()=>{
+  type EntryTrace={quarter:number;entry:number;readiness:ReturnType<typeof acquisitionReadiness>;finance:ReturnType<typeof financeSnapshot>;headroom:number;acquisition?:number;equity?:number;publicOffer?:number;sovereign?:number};
+  const rows:Array<{seed:number;policy:Policy;enabled:boolean;terminal:string;settled:number;roundTrips:number;trace:EntryTrace[];acquisitions:number;trades:number;publicOutcome:string;sovereignDecision:string;velaShares:number}>= [];
+  const problems:Array<{seed:number;policy:Policy;enabled:boolean;quarter:number;code:string}>= [];
+  const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
+  for(const seed of seeds)for(const policy of policies)for(const enabled of [false,true]){
+   const session=CampaignSession.start({seed,ambition:policy==='growth'?'scale':policy==='resilience'?'resilience':'bottleneck',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,rivalRestructureVersion:1,rivalDisposalVersion:1,reputationMemoryVersion:1,...(enabled?{progressionVersion:1 as const}:{})});
+   let terminal='horizon',roundTrips=0,settled=0;
+   const trace:EntryTrace[]=[];
+   const record=(s:GameState):EntryTrace=>({quarter:s.quarter,entry:acquisitionEntryQuarter(s),readiness:acquisitionReadiness(s),finance:financeSnapshot(s),headroom:s.regionalMarkets[0]!.immediateFirmPowerHeadroomMW,acquisition:s.acquisitionMarket?.introducedQuarter,equity:s.capitalMarket?.openedQuarter,publicOffer:s.stateProcurement?.openedQuarter,sovereign:s.sovereignCapital?.openedQuarter});
+   const flag=(quarter:number,code:string)=>problems.push({seed,policy,enabled,quarter,code});
+   for(let i=0;i<28;i++){
+    let state=session.state;trace.push(record(state));
+    if(own(state).status==='liquidated'){terminal='liquidated';break;}
+    // Apply identical public-information policies in both arms. Never inject funds or capacity.
+    const q=state.quarter,m=state.acquisitionMarket;
+    const settle=(result:{ok:boolean},before:number)=>{if(result.ok){state=session.state;if(total(state)!==before)flag(q,'audit.transaction_cash');}};
+    if(m&&m.history.length===0&&!state.capitalMarket&&!state.competitiveTender&&policy!=='cash'){
+     settle(session.executeAcquisition(q,policy==='growth'?'friendly-control':'minority-block'),total(state));
+    }
+    const terms=tenderTerms(state);
+    const term=terms.find(t=>t.available&&t.action===(policy==='cash'?'withdraw':policy==='growth'?'premium-bid':'base-bid'))??terms.find(t=>t.available&&t.action===(policy==='cash'?'withdraw':'accept-counter'))??terms.find(t=>t.action==='withdraw');
+    if(term)settle(session.executeTender(q,term.action),total(state));
+    if(state.capitalMarket&&q%4===0&&policy!=='cash')settle(session.executeMarket(q,'buy'),total(state));
+    if(state.stateProcurement?.openedQuarter===q&&!state.stateProcurement.decision){
+     const result=session.executeStateBid(q,policy==='cash'?'pass':'competitive');
+     if(!result.ok)settle(session.executeStateBid(q,'pass'),total(state));else state=session.state;
+    }
+    if(state.sovereignCapital?.openedQuarter===q&&!state.sovereignCapital.decision){
+     const before=total(state),result=session.executeSovereign(q,policy==='growth'?'minority':'decline');
+     if(!result.ok)settle(session.executeSovereign(q,'decline'),before);else settle(result,before);
+    }
+    const commands=policy==='growth'?disciplinedPlan(state):financialPlan(state,policy,'combined');
+    const result=session.advance(commands);
+    if(!result.ok){for(const issue of result.issues)flag(q,issue.code);terminal='invalid';break;}
+    settled++;state=result.state;
+    for(const issue of validateGameState(state))flag(state.quarter,issue.code);
+    const expected=acquisitionEntryQuarter(state),actual=state.acquisitionMarket?.introducedQuarter;
+    if((actual!==undefined&&actual!==expected)||(state.quarter>=expected&&actual===undefined))flag(state.quarter,'audit.acquisition_entry');
+    if(state.capitalMarket&&state.capitalMarket.openedQuarter<10||state.stateProcurement&&state.stateProcurement.openedQuarter<23||state.sovereignCapital&&state.sovereignCapital.openedQuarter<24)flag(state.quarter,'audit.institutional_lower_bound');
+    if(i===3||i===7||i===23||i===27||own(state).status==='liquidated'){
+     const save=await createCampaignSave(state,{campaignId:'f8e-'+seed+'-'+policy+'-'+enabled,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+     if(!save.ok)throw Error(save.error.message);
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)throw Error(loaded.error.message);
+     expect(loaded.value.state).toEqual(state);expect(record(loaded.value.state)).toEqual(record(state));roundTrips++;
+    }
+   }
+   const s=session.state;if(own(s).status==='liquidated')terminal='liquidated';
+   trace.push(record(s));
+   rows.push({seed,policy,enabled,terminal,settled,roundTrips,trace,acquisitions:s.acquisitionMarket?.history.length??0,trades:s.capitalMarket?.trades.filter(t=>t.marketTrade==='player').length??0,publicOutcome:s.stateProcurement?.decision?.outcome??'none',sovereignDecision:s.sovereignCapital?.decision?.action??'none',velaShares:s.ownership.find(o=>o.companyId===VELA_ID&&o.ownerId===s.holding.organizationId)?.shares??0});
+  }
+  for(const row of rows.filter(r=>r.enabled)){
+   const control=rows.find(r=>!r.enabled&&r.seed===row.seed&&r.policy===row.policy)!;
+   for(const t of row.trace.filter(t=>t.quarter<=5)){
+    const matched=control.trace.find(x=>x.quarter===t.quarter);
+    if(!matched||JSON.stringify(t.finance)!==JSON.stringify(matched.finance)||t.headroom!==matched.headroom)problems.push({seed:row.seed,policy:row.policy,enabled:true,quarter:t.quarter,code:'audit.pre_entry_equivalence'});
+   }
+  }
+  const groups=[false,true].flatMap(enabled=>policies.map(policy=>{
+   const g=rows.filter(r=>r.enabled===enabled&&r.policy===policy),end=g.map(r=>r.trace.at(-1)!);
+   return {enabled,policy,campaigns:g.length,quarters:g.reduce((n,r)=>n+r.settled,0),roundTrips:g.reduce((n,r)=>n+r.roundTrips,0),liquidations:g.filter(r=>r.terminal==='liquidated').length,early:end.filter(t=>t.acquisition===5).length,fallback:end.filter(t=>t.acquisition===6).length,growthWitnesses:end.filter(t=>t.readiness.growth).length,healthyWitnesses:end.filter(t=>t.readiness.healthy===3).length,equityOpened:end.filter(t=>t.equity!==undefined).length,publicOpened:end.filter(t=>t.publicOffer!==undefined).length,sovereignOpened:end.filter(t=>t.sovereign!==undefined).length,acquisitions:g.reduce((n,r)=>n+r.acquisitions,0),trades:g.reduce((n,r)=>n+r.trades,0),awards:g.filter(r=>r.publicOutcome==='awarded').length,subscriptions:g.filter(r=>['minority','strategic'].includes(r.sovereignDecision)).length,velaShares:g.map(r=>r.velaShares),closingCashCents:end.map(t=>t.finance.holdingCashCents+t.finance.operatingCashCents),closingCapacityMW:end.map(t=>t.finance.effectiveMW)};
+  }));
+  const report={rows,groups,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8e-final-acceptance.json',JSON.stringify(report));
+  console.log('F8E_FINAL_ACCEPTANCE',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,groups,problems:problems.slice(0,30)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(72);
+  expect(rows.every(r=>r.settled===28||r.terminal==='liquidated')).toBe(true);
+  expect(rows.every(r=>r.roundTrips>0)).toBe(true);
+  expect(groups.filter(g=>g.enabled).some(g=>g.early>0)).toBe(true);
  },180_000);
 });
