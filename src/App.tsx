@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useGameStore } from './store/gameStore';
 import { SECTOR_ABILITIES, SECTOR_ADJACENCY } from './data/sectors';
 import type { Sector, EconomyPhase } from './entities/types';
-import { useI18n } from './i18n';
+import { useI18n } from './i18n/legacy';
 
 type MobileTab = 'players' | 'market' | 'actions';
 
