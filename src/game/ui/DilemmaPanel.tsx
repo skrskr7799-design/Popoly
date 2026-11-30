@@ -5,7 +5,7 @@ import {NegotiationScene} from './characters/NegotiationScene';
 import {dilemmaArt} from './characters/characterArt';
 import { EXCLUSIVE_PACKAGES, exclusiveOfferFor, exclusiveRound } from '../systems/exclusiveNegotiation';
 import { getInitiativeDefinition } from '../scenario/initiatives';
-import { QUANTA_TERMS } from '../systems/quantaForge';
+import { QUANTA_TERMS, quantaFollowOn, quantaPurchaseCost } from '../systems/quantaForge';
 import { gameText } from '../../i18n/game';
 import type { GameState } from '../domain/types';
 import { pulseCommands, pulseDilemma, type QuarterPulse } from '../campaign/quarterPulse';
@@ -84,12 +84,14 @@ export function EventChronicle({ state }: { state: GameState }) {
 
 export function QuantaProjectsPanel({ state }: { state: GameState }) {
   const projects = state.quantaProjects ?? [];
+  const option=quantaFollowOn(state);
   if (!projects.length) return null;
   return <section className="pop-panel pop-dilemma" id="quanta-projects">
     <span className="pop-eyebrow">QUANTA FORGE</span><h3>{gameText('Technology project portfolio')}</h3>
+    {option&&<div className="pop-character-signal" data-testid="quanta-follow-on"><strong>{gameText('Pilot supply option available')}</strong><span>{formatMoney(option.costCents)} · {formatEquipment(QUANTA_TERMS.full.quantity)}</span><small>{gameText('Expires after')}: {formatQuarter(option.expiresQuarter)} · {gameText('Requires a new Quanta offer')}</small></div>}
     {projects.slice().reverse().map((project) => <article className="pop-pulse-row" key={project.id}>
       <div><strong>{gameText(project.mode === 'pilot' ? 'Fund a pilot lot' : 'Fund the full lot')}</strong>
-      <p>{gameText('Ordered equipment')}: {formatEquipment(QUANTA_TERMS[project.mode].quantity)} · {formatMoney(QUANTA_TERMS[project.mode].costCents)}</p>
+      <p>{gameText('Ordered equipment')}: {formatEquipment(QUANTA_TERMS[project.mode].quantity)} · {formatMoney(quantaPurchaseCost(state,project.mode,project.startedQuarter))}</p>
       <small>{gameText('Milestone')}: {formatQuarter(project.startedQuarter + 1)} · {gameText('Delivery')}: {formatQuarter(project.deliveryQuarter)}</small></div>
       <div><strong>{gameText('Quanta status: ' + project.status)}</strong><small>{gameText('Commissioned equipment')}: {formatEquipment(project.deliveredMW)}</small></div>
     </article>)}
