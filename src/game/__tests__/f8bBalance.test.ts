@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import {describe,it,expect} from 'vitest';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
 import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
