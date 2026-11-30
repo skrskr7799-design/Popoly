@@ -1,9 +1,10 @@
+import {rivalEvidence,type RivalPublicSignal} from './rivalEconomy';
 import type {GameState,ValidationIssue} from '../domain/types';
 import {moneyFromCents} from '../domain/money';
 import {hasVotingControl} from './corporateOwnership';
 export const INTEL_START=20,RESEARCH_FEE=7_500_000,OUTREACH_FEE=5_000_000,INTEL_PROVIDER='regional-market-advisory';
 export type IntelligenceAction='research'|'outreach';
-export interface IntelligenceEvidence {quarter:number;kind:'equipment-booked'|'payment-delay'}
+export type IntelligenceEvidence=RivalPublicSignal;
 export interface IntelligenceDossier {quarter:number;costCents:number;evidence:IntelligenceEvidence[];assessment:'expansion'|'distress'|'mixed'|'insufficient';confidence:'limited'|'moderate';outreach?:{quarter:number;costCents:number;baselineMW?:number;allocatedMW?:number;resolvedQuarter?:number}}
 export interface MarketIntelligence {activatedQuarter:number;dossiers:IntelligenceDossier[]}
 export type IntelligenceResult={ok:true;state:GameState}|{ok:false;issues:ValidationIssue[]};
@@ -13,15 +14,10 @@ const eligible=(s:GameState)=>!!node(s)&&(node(s)!.status??'operating')==='opera
 const fail=(code:string,message:string):IntelligenceResult=>({ok:false,issues:[{code,message}]});
 /** Only observed, already published supplier/grid events, never treasury or private intent. */
 export function intelligenceEvidence(s:GameState,quarter=s.quarter):IntelligenceEvidence[]{
- return (s.rivalEconomy?.history??[]).filter(row=>row.quarter<=quarter&&row.quarter>=quarter-2).flatMap(row=>{
-  const result:IntelligenceEvidence[]=[];
-  if(row.orderId)result.push({quarter:row.quarter,kind:'equipment-booked'});
-  if(row.energyDueCents+row.openingEnergyArrearsCents>row.energyPaidCents)result.push({quarter:row.quarter,kind:'payment-delay'});
-  return result;
- });
+ return rivalEvidence(s,quarter,quarter-2);
 }
 function classify(evidence:IntelligenceEvidence[]){
- const expansion=evidence.some(e=>e.kind==='equipment-booked'),distress=evidence.some(e=>e.kind==='payment-delay');
+ const expansion=evidence.some(e=>e.kind==='equipment-booked'),distress=evidence.some(e=>e.kind==='payment-delay'||e.kind==='equipment-sold');
  return {assessment:(expansion&&distress?'mixed':distress?'distress':expansion?'expansion':'insufficient') as IntelligenceDossier['assessment'],
  confidence:(new Set(evidence.map(e=>e.quarter)).size>=2?'moderate':'limited') as IntelligenceDossier['confidence']};
 }
@@ -66,7 +62,7 @@ const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Ar
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const mw=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
 export function isMarketIntelligence(v:unknown):v is MarketIntelligence{
- return rec(v)&&Object.keys(v).length===2&&int(v.activatedQuarter)&&v.activatedQuarter>=INTEL_START&&Array.isArray(v.dossiers)&&v.dossiers.every(d=>rec(d)&&Object.keys(d).every(k=>['quarter','costCents','evidence','assessment','confidence','outreach'].includes(k))&&int(d.quarter)&&d.costCents===RESEARCH_FEE&&Array.isArray(d.evidence)&&d.evidence.every(e=>rec(e)&&Object.keys(e).length===2&&int(e.quarter)&&(e.kind==='equipment-booked'||e.kind==='payment-delay'))&&['expansion','distress','mixed','insufficient'].includes(String(d.assessment))&&['limited','moderate'].includes(String(d.confidence))&&
+ return rec(v)&&Object.keys(v).length===2&&int(v.activatedQuarter)&&v.activatedQuarter>=INTEL_START&&Array.isArray(v.dossiers)&&v.dossiers.every(d=>rec(d)&&Object.keys(d).every(k=>['quarter','costCents','evidence','assessment','confidence','outreach'].includes(k))&&int(d.quarter)&&d.costCents===RESEARCH_FEE&&Array.isArray(d.evidence)&&d.evidence.every(e=>rec(e)&&Object.keys(e).length===2&&int(e.quarter)&&(e.kind==='equipment-booked'||e.kind==='payment-delay'||e.kind==='equipment-sold'))&&['expansion','distress','mixed','insufficient'].includes(String(d.assessment))&&['limited','moderate'].includes(String(d.confidence))&&
  (d.outreach===undefined||rec(d.outreach)&&Object.keys(d.outreach).every(k=>['quarter','costCents','baselineMW','allocatedMW','resolvedQuarter'].includes(k))&&d.outreach.quarter===d.quarter&&d.outreach.costCents===OUTREACH_FEE&&(d.outreach.resolvedQuarter===undefined?d.outreach.baselineMW===undefined&&d.outreach.allocatedMW===undefined:int(d.outreach.resolvedQuarter)&&mw(d.outreach.baselineMW)&&mw(d.outreach.allocatedMW))));
 }
 export function validateIntelligence(s:GameState):ValidationIssue[]{
