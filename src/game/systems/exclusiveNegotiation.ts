@@ -9,6 +9,7 @@ export const EXCLUSIVE_PACKAGES = {
   short: { discount: 10, term: 2, priorityMW: 3 },
 } as const;
 export type ExclusivePackage = keyof typeof EXCLUSIVE_PACKAGES;
+export const exclusiveTerms=(state:GameState,id:ExclusivePackage)=>state.decisionBalanceVersion===1&&id==='strict'?{discount:8,term:4,priorityMW:6}:EXCLUSIVE_PACKAGES[id];
 export interface ExclusiveOffer {
   round: 2 | 3; quarter: number; packageId: ExclusivePackage;
   basePriceCents: number; priceCents: number;
@@ -26,7 +27,7 @@ export interface ExclusiveAgreement {
 }
 const contract = (state: GameState) => state.operatingCompanies.find((entry) => entry.organizationId === 'nodeworks')?.contracts.find((entry) => entry.id === 'flexible-workload' && entry.customerId === 'asterion-ai' && entry.flexibility === 'flexible');
 const packageId = (value: unknown): value is ExclusivePackage => typeof value === 'string' && Object.prototype.hasOwnProperty.call(EXCLUSIVE_PACKAGES, value);
-const priceFor = (base: number, id: ExclusivePackage) => Math.round(base * (100 - EXCLUSIVE_PACKAGES[id].discount) / 100);
+const priceFor = (state:GameState,base: number, id: ExclusivePackage) => Math.round(base * (100 - exclusiveTerms(state,id).discount) / 100);
 export function exclusiveOpeningEligible(state: GameState) {
   return Boolean(state.negotiationProgramEnabled && !state.exclusiveAgreement && !state.exclusiveOffer && contract(state) && (contract(state)?.priceCentsPerMWQuarter ?? 0) > 0);
 }
@@ -35,14 +36,14 @@ export function exclusiveOfferFor(state: GameState, round: 1 | 2 | 3): (Omit<Exc
   const basePriceCents = contract(state)?.priceCentsPerMWQuarter;
   if (!exclusiveOpeningEligible(state) || !basePriceCents) return undefined;
   // Round one is the authored standard package, not a persisted counter.
-  return { round: 1, quarter: state.quarter, packageId: 'standard', basePriceCents, priceCents: priceFor(basePriceCents, 'standard') };
+  return { round: 1, quarter: state.quarter, packageId: 'standard', basePriceCents, priceCents: priceFor(state,basePriceCents, 'standard') };
 }
 export const exclusiveRound = (family: string): 1 | 2 | 3 | undefined =>
   family === 'exclusive-offer' ? 1 : family === 'exclusive-counter' ? 2 : family === 'exclusive-final' ? 3 : undefined;
 
 export function exclusivePriorityForNextQuarter(state: GameState): number {
   const agreement = state.exclusiveAgreement;
-  return agreement && state.quarter + 1 >= agreement.startQuarter && state.quarter + 1 <= agreement.endQuarter ? EXCLUSIVE_PACKAGES[agreement.packageId].priorityMW : 0;
+  return agreement && state.quarter + 1 >= agreement.startQuarter && state.quarter + 1 <= agreement.endQuarter ? exclusiveTerms(state,agreement.packageId).priorityMW : 0;
 }
 export function exclusivePriceLocked(state: GameState): boolean {
   return Boolean(state.exclusiveAgreement || state.exclusiveOffer);
@@ -70,7 +71,7 @@ export function settleExclusive(candidate: GameState, opening: GameState, family
   const offer = exclusiveOfferFor(opening, round);
   if (!offer) return next;
   if (choiceId === 'accept-' + offer.packageId) {
-    const terms = EXCLUSIVE_PACKAGES[offer.packageId];
+    const terms = exclusiveTerms(opening,offer.packageId);
     const agreement: ExclusiveAgreement = { packageId: offer.packageId, startQuarter: opening.quarter + 1,
       endQuarter: opening.quarter + terms.term, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents };
     return withPrice({ ...next, exclusiveAgreement: agreement }, offer.priceCents);
@@ -81,7 +82,7 @@ export function settleExclusive(candidate: GameState, opening: GameState, family
     if (opening.commercialRulesVersion===1 ? counterRefused(opening,round) : round === 2 && relationship < 55) return next;
     const id: ExclusivePackage = round === 1 ? (relationship >= 65 ? 'balanced' : 'strict') : 'short';
     const base = offer.basePriceCents;
-    return { ...next, exclusiveOffer: { round: round === 1 ? 2 : 3, quarter: opening.quarter + 1, packageId: id, basePriceCents: base, priceCents: priceFor(base, id) } };
+    return { ...next, exclusiveOffer: { round: round === 1 ? 2 : 3, quarter: opening.quarter + 1, packageId: id, basePriceCents: base, priceCents: priceFor(opening,base, id) } };
   }
   return next;
 }
@@ -108,7 +109,7 @@ export function isExclusiveDecision(value: unknown): value is ExclusiveDecision 
 export function validateExclusiveDecision(state: GameState, row: NonNullable<GameState['dilemmaHistory']>[number]): boolean {
   const round = exclusiveRound(row.family), decision = row.exclusiveDecision;
   if (!round) return decision === undefined;
-  if (!isExclusiveDecision(decision) || decision.priceCents !== priceFor(decision.basePriceCents, decision.packageId) ||
+  if (!isExclusiveDecision(decision) || decision.priceCents !== priceFor(state,decision.basePriceCents, decision.packageId) ||
     (round === 1 ? decision.packageId !== 'standard' : round === 2 ? !['balanced','strict'].includes(decision.packageId) : decision.packageId !== 'short')) return false;
   if (round > 1) {
     const parent = state.dilemmaHistory?.find((entry) => entry?.eventId === row.parentEventId)?.exclusiveDecision;
@@ -143,7 +144,7 @@ export function validateExclusiveNegotiation(state: GameState): ValidationIssue[
     if (existingContract && history.some((row) => {
       const decision = row?.exclusiveDecision;
       if (!isExclusiveDecision(decision)) return false;
-      return decision.outcome === 'accepted' ? row.quarter < state.quarter && state.quarter <= row.quarter + EXCLUSIVE_PACKAGES[decision.packageId].term :
+      return decision.outcome === 'accepted' ? row.quarter < state.quarter && state.quarter <= row.quarter + exclusiveTerms(state,decision.packageId).term :
         decision.outcome === 'counter-issued' && row.quarter + 1 === state.quarter;
     })) return invalid();
     return [];
@@ -151,11 +152,11 @@ export function validateExclusiveNegotiation(state: GameState): ValidationIssue[
   if (!state.negotiationProgramEnabled || (offer && agreement) || !existingContract) return invalid();
   if (offer && (!isExclusiveOffer(offer) || offer.quarter !== state.quarter ||
     (offer.round === 2 ? !['balanced','strict'].includes(offer.packageId) : offer.packageId !== 'short') ||
-    offer.priceCents !== priceFor(offer.basePriceCents, offer.packageId) || contract(state)?.priceCentsPerMWQuarter !== offer.basePriceCents ||
+    offer.priceCents !== priceFor(state,offer.basePriceCents, offer.packageId) || contract(state)?.priceCentsPerMWQuarter !== offer.basePriceCents ||
     !history.some((row) => row.quarter === offer.quarter - 1 && row.family === (offer.round === 2 ? 'exclusive-offer' : 'exclusive-counter') && row.choiceId === 'counter' && row.exclusiveDecision?.nextPackageId === offer.packageId && row.exclusiveDecision?.basePriceCents === offer.basePriceCents))) return invalid();
   if (agreement && (!isExclusiveAgreement(agreement) || agreement.startQuarter > state.quarter || agreement.endQuarter < state.quarter ||
-    agreement.endQuarter !== agreement.startQuarter + EXCLUSIVE_PACKAGES[agreement.packageId].term - 1 ||
-    agreement.priceCents !== priceFor(agreement.basePriceCents, agreement.packageId) || contract(state)?.priceCentsPerMWQuarter !== agreement.priceCents ||
+    agreement.endQuarter !== agreement.startQuarter + exclusiveTerms(state,agreement.packageId).term - 1 ||
+    agreement.priceCents !== priceFor(state,agreement.basePriceCents, agreement.packageId) || contract(state)?.priceCentsPerMWQuarter !== agreement.priceCents ||
     !history.some((row) => exclusiveRound(row.family) && row.quarter === agreement.startQuarter - 1 && row.choiceId === 'accept-' + agreement.packageId && row.exclusiveDecision?.priceCents === agreement.priceCents && row.exclusiveDecision?.basePriceCents === agreement.basePriceCents))) return invalid();
   return [];
 }
