@@ -217,7 +217,7 @@ export default function CampaignApp() {
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
   const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number) => {
-    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,assetLedgerVersion:1 as const}:{}) });
+    const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
