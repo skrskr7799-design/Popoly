@@ -1,3 +1,4 @@
+import {deferredInspectionPenalty} from './inspectionContext';
 import { STATE_CONTRACT, debitStateCustomer } from './stateContracts';
 import { applyCyberPressure, cyberMultiplier } from './cyberResilience';
 import { energyEfficiency } from './technologyResearch';
@@ -185,7 +186,9 @@ export function buildQuarterReport(state: GameState, outage?: {response:OutageRe
     const market = state.regionalMarkets[0];
     if (!market) throw new Error('Scenario has no regional market for operating company.');
     const pressureResult = applyOperatingCreditorPressure(company, state.operatingPayables ?? [], state.quarter);
-    const normal=applyCyberPressure(state,pressureResult.company);
+    const residual=company.organizationId==='nodeworks'?deferredInspectionPenalty(state):0;
+    const pressured=pressureResult.company;
+    const normal=applyCyberPressure(state,residual>0?{...pressured,capacity:{...pressured.capacity,reliability:Math.max(0,pressured.capacity.reliability-residual)}}:pressured);
     const fixed=fixedPowerContract(state,company.organizationId), efficiency=energyEfficiency(state,company.organizationId);
     const operations = outage&&company.organizationId==='nodeworks' ? calculateInterruptedQuarter(normal,impairedCompany(normal,outage.response,outage.outcome.reservedMW),market,outage.outcome.weeks,fixed,efficiency) : calculateOperatingQuarter(normal,market,fixed,efficiency);
     const organization = state.organizations.find((item) => item.id === company.organizationId);
