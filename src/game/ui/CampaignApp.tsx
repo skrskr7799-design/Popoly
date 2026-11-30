@@ -593,34 +593,11 @@ export default function CampaignApp() {
         selectedTurnaroundActionIds={selectedTurnaroundActions}
         onToggleTurnaroundAction={(actionId) => setSelectedTurnaroundActions((current) =>
           current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId])}
-        onTender={(quarter,action)=>{
-          const result=session.executeTender(quarter,action);
-          if(!result.ok){setIssues(result.issues);return;}
-          setIssues([]);setRevision(v=>v+1);
-        }}
-        onExecuteGroup={(quarter,companyId,action) => {
-          const result=session.executeGroup(quarter,companyId,action);
-          if(!result.ok){setIssues(result.issues);return;}
-          setIssues([]);setRevision(value=>value+1);
-        }}
-        onExecuteAcquisition={(quarter, action) => {
-          const result = session.executeAcquisition(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
-        onExecuteExecutive={(quarter, action) => {
-          const result = session.executeExecutive(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
-        onExecuteCorporate={(quarter, action) => {
-          const result = session.executeCorporate(quarter, action);
-          if (!result.ok) { setIssues(result.issues); return; }
-          setIssues([]);
-          setRevision((value) => value + 1);
-        }}
+        onTender={(quarter,action)=>applyResult(session.executeTender(quarter,action))}
+        onExecuteGroup={(quarter,companyId,action) => applyResult(session.executeGroup(quarter,companyId,action))}
+        onExecuteAcquisition={(quarter, action) => applyResult(session.executeAcquisition(quarter, action))}
+        onExecuteExecutive={(quarter, action) => applyResult(session.executeExecutive(quarter, action))}
+        onExecuteCorporate={(quarter, action) => applyResult(session.executeCorporate(quarter, action))}
         onFileAdministration={fileNodeWorksAdministration}
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}
