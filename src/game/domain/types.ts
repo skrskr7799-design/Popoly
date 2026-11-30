@@ -322,6 +322,8 @@ export interface GameState {
   rivalCreditVersion?: 1;
   /** One lender-approved rescheduling of distressed autonomous debt. */
   rivalRestructureVersion?: 1;
+  /** Distressed disposal of commissioned expansion equipment and firm rights. */
+  rivalDisposalVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
