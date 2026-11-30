@@ -43,7 +43,7 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
       {(state.activistHistory??[]).slice().reverse().map(p=><div className="pop-pulse-row" key={p.quarter}><div><strong>{formatQuarter(p.quarter)} · {gameText('Halden purchased shares')}</strong><small>{name(p.sellerId)} · {p.shares.toLocaleString()} {gameText('shares')}</small></div><strong>{formatMoney(p.costCents)}</strong></div>)}
     </article>}
     <h3>{gameText('Corporate resolutions')}</h3>
-    {state.assemblyVersion===1&&<p data-testid="shareholder-assembly">{gameText('Shareholder assembly')} · {formatQuarter(state.quarter+Number(assemblyRestricted(state)))}</p>
+    {state.assemblyVersion===1&&<p data-testid="shareholder-assembly">{gameText('Shareholder assembly')} · {formatQuarter(state.quarter+Number(assemblyRestricted(state)))}</p>}
     <p>{gameText('One corporate transaction per quarter, settled before operations. Review the exact cash transfers before confirming.')}</p>
     <div className="pop-identity-goals">
       {options.map(o=><div className="pop-identity-goal" key={o.action}><strong>{gameText(labels[o.action])}</strong>
