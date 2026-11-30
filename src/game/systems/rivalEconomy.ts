@@ -142,7 +142,7 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  if(!isRivalEconomy(t)||!org(s,RIVAL_ID)||!actor(s)||t.activatedQuarter>s.quarter||t.history.length!==s.quarter-t.activatedQuarter)return bad();
  if(early?t.activatedQuarter!==1||t.entryCapitalCents!==EARLY_RIVAL_CAPITAL:t.activatedQuarter===1)return bad();
  let previousCash=t.entryCapitalCents,auctionPaid=0,maintenanceCount=0,auctionRightsUsed=0,paidOrders=0;
- let loanPrincipal=0,loanIssued=0,loanQuarter=0,loanInterestArrears=0,loanPrincipalArrears=0;
+ let loanPrincipal=0,loanIssued=0,loanQuarter=0,loanInterestArrears=0,loanPrincipalArrears=0,bankOverdue=0;
  let quarter=t.activatedQuarter,arrears=0,energyArrears=0,clean=0;
  let phase:RivalCrisisPhase='normal',priorCapacity=24;
  for(const row of t.history){
@@ -152,9 +152,14 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
    if([row.creditDrawCents,row.bankInterestPaidCents,row.bankPrincipalPaidCents,row.bankArrearsCents].some(x=>x===undefined))return bad();
    const interestDue=loanInterestArrears+Math.round(loanPrincipal*RIVAL_CREDIT_RATE);
    const principalDue=row.quarter-1>=loanQuarter+RIVAL_CREDIT_TERM-1?loanPrincipal:Math.min(loanPrincipal,loanPrincipalArrears+Math.ceil(loanIssued/RIVAL_CREDIT_TERM));
-   if(interest!==Math.min(previousCash,interestDue)||principal!==(previousCash-interest>=principalDue?principalDue:0))return bad();
+   // A manual auction may settle in the opening quarter, before shared debt service;
+   // the automatic deadline settles afterwards at the new boundary.
+   const auctionBeforeService=s.economicIntegration?.auction?.closedQuarter===row.quarter-1?(row.auctionCostCents??0):0;
+   const serviceCash=previousCash-auctionBeforeService;
+   if(serviceCash<0||interest!==Math.min(serviceCash,interestDue)||principal!==(serviceCash-interest>=principalDue?principalDue:0))return bad();
    loanInterestArrears=interestDue-interest;loanPrincipalArrears=principalDue-principal;loanPrincipal-=principal;
    if(bankArrears!==loanInterestArrears+loanPrincipalArrears)return bad();
+   bankOverdue=bankArrears>0?bankOverdue+1:0;
   }else if([row.creditDrawCents,row.bankInterestPaidCents,row.bankPrincipalPaidCents,row.bankArrearsCents].some(x=>x!==undefined))return bad();
   if(early){
    const cost=row.auctionCostCents,a=s.economicIntegration?.auction;
@@ -198,7 +203,7 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  }
  if(s.rivalCreditVersion===1){
   const debts=s.debts.filter(d=>d.borrowerId===RIVAL_ID),debt=debts[0];
-  if(debts.length!==(loanIssued>0?1:0)||loanIssued>0&&(!debt||debt.id!==RIVAL_LOAN_ID||debt.lenderId!==RIVAL_CREDIT_BANK||debt.principalCents!==loanPrincipal||debt.quarterlyInterestRate!==RIVAL_CREDIT_RATE||debt.scheduledPrincipalCentsPerQuarter!==Math.ceil(loanIssued/RIVAL_CREDIT_TERM)||debt.maturityQuarter!==loanQuarter+RIVAL_CREDIT_TERM-1||(debt.arrearsInterestCents??0)!==loanInterestArrears||(debt.arrearsPrincipalCents??0)!==loanPrincipalArrears))return bad();
+  if(debts.length!==(loanIssued>0?1:0)||loanIssued>0&&(!debt||debt.id!==RIVAL_LOAN_ID||debt.lenderId!==RIVAL_CREDIT_BANK||debt.principalCents!==loanPrincipal||debt.quarterlyInterestRate!==RIVAL_CREDIT_RATE||debt.scheduledPrincipalCentsPerQuarter!==Math.ceil(loanIssued/RIVAL_CREDIT_TERM)||debt.maturityQuarter!==loanQuarter+RIVAL_CREDIT_TERM-1||(debt.arrearsInterestCents??0)!==loanInterestArrears||(debt.arrearsPrincipalCents??0)!==loanPrincipalArrears||(debt.overdueQuarters??0)!==bankOverdue||debt.paymentStatus!==(bankOverdue>=2?'defaulted':bankOverdue===1?'overdue':loanPrincipal===0?'settled':'current')))return bad();
  }
  if(s.equipmentOrders.some(o=>o.buyerId===RIVAL_ID&&o.placedQuarter>=t.activatedQuarter&&!t.history.some(row=>row.orderId===o.id)))return bad();
  if(s.rivalPowerVersion===1){
