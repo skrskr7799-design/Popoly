@@ -11,7 +11,7 @@ import {validateGameState} from '../domain/invariants';
 import {CampaignSession,CAMPAIGN_SIMULATION_VERSION} from '../campaign/session';
 import {IndexedDbCampaignSaveRepository} from '../persistence/indexedDbRepository';
 import {createCampaignSave} from '../persistence/save';
-import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID} from '../systems/rivalEconomy';
+import {advanceRivalEconomy,rivalOperatingFlows,rivalStance,rivalPublicSignals,validateRivalEconomy,RIVAL_CAPITAL,RIVAL_RESERVE,RIVAL_ID,EARLY_RIVAL_CAPITAL} from '../systems/rivalEconomy';
 import type {GameState} from '../domain/types';
 const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
 const cash=(s:GameState,id:string)=>org(s,id).cashCents;
@@ -116,5 +116,59 @@ describe('autonomous rival economy',()=>{
   const restored=await CampaignSession.restore('rival',repo);if(!restored.ok)throw Error(restored.error.message);
   expect(restored.value.session.state).toEqual(result.state);
   expect(rivalPublicSignals(restored.value.session.state)).toEqual(rivalPublicSignals(result.state));
+ });
+});
+
+
+describe('F8C opening-funded competitor',()=>{
+ const start=(seed=2035)=>CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1});
+ it('capitalizes once at opening and never starts an unpaid expansion',()=>{
+  const s=start().state;
+  expect(s.rivalEconomy).toEqual({activatedQuarter:1,entryCapitalCents:EARLY_RIVAL_CAPITAL,arrearsCents:0,history:[]});
+  expect(cash(s,RIVAL_ID)).toBe(EARLY_RIVAL_CAPITAL);
+  expect(EARLY_RIVAL_CAPITAL).toBe(350_000_000);
+  expect(validateGameState(s)).toEqual([]);
+  expect(CampaignSession.start({seed:2035,ambition:'scale'}).state.rivalEconomy).toBeUndefined();
+  actor(s).hiddenMetrics.currentWorkloadMW=22;
+  expect(advanceAutonomousActors(s).state.equipmentOrders).toEqual(s.equipmentOrders);
+  const next=boundary(s),row=next.rivalEconomy!.history[0]!;
+  expect(row.auctionCostCents).toBe(0);
+  expect(row.openingCashCents).toBe(EARLY_RIVAL_CAPITAL);
+  expect(row.orderId).toBe('kestrel-equipment-q2');
+  expect(cash(next,'silicon-vein')-cash(s,'silicon-vein')).toBe(row.equipmentCostCents);
+  expect(cash(next,'solara-grid')-cash(s,'solara-grid')).toBe(row.energyPaidCents);
+  expect(total(next)-total(s)).toBe(row.receiptsCents-row.externalCostsPaidCents);
+  expect(validateRivalEconomy(next)).toEqual([]);
+  const wrong=structuredClone(next);org(wrong,RIVAL_ID).cashCents=moneyFromCents(cash(wrong,RIVAL_ID)+1);
+  expect(validateRivalEconomy(wrong)).not.toEqual([]);
+  const invented=structuredClone(next);invented.rivalEconomy!.history[0]!.openingCashCents++;
+  expect(validateRivalEconomy(invented)).not.toEqual([]);
+  const missing=structuredClone(next);delete missing.earlyRivalVersion;
+  expect(validateRivalEconomy(missing)).not.toEqual([]);
+ });
+ it('runs early settlement across late activation and persists exact history',async()=>{
+  const session=start();
+  for(let i=0;i<16;i++){
+   const state=session.state;
+   const auction=state.economicIntegration?.auction;
+   if(auction&&auction.closedQuarter===undefined){
+    const action=session.executeIntegrationAuction(state.quarter,'pass');
+    if(action.ok)expect(validateGameState(session.state)).toEqual([]);
+   }
+   const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));
+   expect(validateGameState(r.state)).toEqual([]);
+   expect(r.state.rivalEconomy?.history).toHaveLength(i+1);
+   expect(r.state.rivalEconomy?.entryCapitalCents).toBe(EARLY_RIVAL_CAPITAL);
+   if(r.state.economicIntegration?.auction)expect(r.state.economicIntegration.auction.entryCapitalCents).toBe(0);
+  }
+  const s=session.state;
+  expect(s.rivalEconomy?.history.reduce((n,row)=>n+(row.auctionCostCents??0),0)).toBe(s.economicIntegration?.auction?.winner==='kestrel'?s.economicIntegration.auction.paidCents:0);
+  const repo=new IndexedDbCampaignSaveRepository({databaseName:'early-rival'});
+  const save=await createCampaignSave(s,{campaignId:'early-rival',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+  if(!save.ok)throw Error(save.error.message);
+  expect((await repo.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('early-rival',repo);if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(s);
+  expect(restored.value.session.advance()).toEqual(session.advance());
  });
 });

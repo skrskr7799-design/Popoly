@@ -311,6 +311,8 @@ export interface GameState {
   outageBalanceVersion?: 1;
   decisionBalanceVersion?: 1;
   exclusiveTierVersion?: 1;
+  /** Opening-funded autonomous competitor with continuous cash history. */
+  earlyRivalVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;

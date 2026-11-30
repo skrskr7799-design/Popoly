@@ -445,3 +445,41 @@ it.skipIf(shardText===undefined)('expanded acceptance shard',async()=>{
  expect(report.rows.every(r=>r.settled===40||r.terminal==='liquidated')).toBe(true);
  expect(tunedBranchCount).toBeGreaterThan(0);
 },300_000);
+
+
+describe('F8C early rival finance comparison',()=>{
+ it('compares funded opening with legacy late activation across the same twelve seeds',()=>{
+  const rows=[],problems:Array<{seed:number;mode:string;quarter:number;codes:string[]}>=[];
+  for(const seed of seeds)for(const mode of ['legacy','early'] as const){
+   const session=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,...(mode==='early'?{earlyRivalVersion:1 as const}:{})});
+   const trace=[];
+   for(let i=0;i<24;i++){
+    let opening=session.state;
+    if(own(opening).status==='liquidated')break;
+    const auction=opening.economicIntegration?.auction;
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===opening.quarter){
+     // Alternate passing and bidding by seed, not by the hidden rival bid.
+     session.executeIntegrationAuction(opening.quarter,seed%2===0?'high':'pass');
+     opening=session.state;
+    }
+    const result=session.advance(disciplinedPlan(opening));
+    if(!result.ok){problems.push({seed,mode,quarter:opening.quarter,codes:result.issues.map(x=>x.code)});break;}
+    const s=result.state,rival=s.actors.find(a=>a.organizationId==='kestrel-compute')!,firm=s.organizations.find(o=>o.id==='kestrel-compute')!,market=s.regionalMarkets[0]!;
+    const issues=validateGameState(s);
+    if(issues.length)problems.push({seed,mode,quarter:s.quarter,codes:issues.map(x=>x.code)});
+    const ledger=s.rivalEconomy,settlement=ledger?.history.at(-1);
+    trace.push({quarter:s.quarter,cashCents:firm.cashCents,arrearsCents:ledger?.arrearsCents??null,settlement: settlement?.quarter===s.quarter?settlement:null,capacityMW:rival.hiddenMetrics.effectiveCapacityMW,workloadMW:rival.hiddenMetrics.currentWorkloadMW,priceCents:rival.hiddenMetrics.priceCentsPerMWQuarter,regionalSupplyMW:market.availablePowerMW,committedMW:market.committedPowerMW,firmHeadroomMW:market.immediateFirmPowerHeadroomMW,playerCashCents:cash(s),playerEffectiveMW:calculateEffectiveCapacityMW(own(s)),rivalOrders:s.equipmentOrders.filter(o=>o.buyerId==='kestrel-compute').map(o=>({id:o.id,status:o.status,placedQuarter:o.placedQuarter,deliveryQuarter:o.deliveryQuarter})),auction:s.economicIntegration?.auction??null});
+   }
+   rows.push({seed,mode,settled:trace.length,trace});
+  }
+  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8c-rival-finance.json',JSON.stringify(report));
+  console.log('F8C_RIVAL_FINANCE',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);
+  expect(rows).toHaveLength(24);
+  expect(rows.every(r=>r.settled===24)).toBe(true);
+  expect(rows.some(r=>r.mode==='early'&&r.trace.some(t=>t.quarter<14&&t.settlement?.orderId))).toBe(true);
+  expect(rows.filter(r=>r.mode==='early').every(r=>r.trace.every(t=>t.settlement!==null))).toBe(true);
+ },180_000);
+});
