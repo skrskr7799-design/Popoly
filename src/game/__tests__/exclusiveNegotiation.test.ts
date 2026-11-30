@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
 import { getDilemma, validateDilemmaHistory } from '../systems/dilemmas';
-import { EXCLUSIVE_PACKAGES, exclusiveTerms, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
+import {allocateContractWorkload,tierGrossRevenue} from '../systems/economy';
+import {buildQuarterReport} from '../systems/quarterReport';
+import { EXCLUSIVE_PACKAGES, exclusiveTerms, activeExclusiveTier, validateExclusiveNegotiation } from '../systems/exclusiveNegotiation';
 import { counterRisk,counterRefused } from '../systems/commercialRisk';
 import { decisionPreview } from '../systems/dilemmaPreview';
 import { validateGameState } from '../domain/invariants';
@@ -283,5 +285,49 @@ describe('F8B revised strict commercial package',()=>{
   const corrupt=structuredClone(accepted);delete corrupt.decisionBalanceVersion;
   expect(validateExclusiveNegotiation(corrupt)).not.toEqual([]);
   expect(customer(accepted).nodeworksFlexibleMW!+customer(accepted).kestrelFlexibleMW!+customer(accepted).otherFlexibleMW!).toBeCloseTo(customer(accepted).flexibleDemandMW!,8);
+ });
+});
+
+
+describe('Incremental preferential pricing',()=>{
+ it('binds the quoted volume threshold through acceptance, actual billing, expiry and history',()=>{
+  let witness:{state:GameState;event:NonNullable<ReturnType<typeof getDilemma>>}|undefined;
+  for(let seed=1;seed<2000;seed++){
+   const state=initializeGame(seed);state.quarter=2;state.riskProgramEnabled=true;state.negotiationProgramEnabled=true;
+   state.eventRulesVersion=1;state.commercialRulesVersion=1;state.scenarioRulesVersion=1;state.outageBalanceVersion=1;state.decisionBalanceVersion=1;state.exclusiveTierVersion=1;
+   customer(state).relationshipScore=40;
+   const event=getDilemma(state);
+   if(event?.family==='exclusive-offer'&&!counterRefused(state,1)){witness={state,event};break;}
+  }
+  if(!witness)throw Error('Missing tiered negotiation witness');
+  const {state,event}=witness,threshold=flexible(state).workloadMW,base=flexible(state).priceCentsPerMWQuarter;
+  const pending=resolve(state,response(event,'counter')).state;
+  expect(pending.exclusiveOffer).toMatchObject({packageId:'strict',baselineMW:threshold,basePriceCents:base,priceCents:Math.round(base*.92)});
+  expect(pending.dilemmaHistory?.at(-1)?.exclusiveDecision?.nextBaselineMW).toBe(threshold);
+  const counter=getDilemma(pending)!;
+  const accepted=resolve(pending,response(counter,'accept-strict')).state;
+  expect(flexible(accepted).priceCentsPerMWQuarter).toBe(base);
+  expect(accepted.exclusiveAgreement?.baselineMW).toBe(threshold);
+  expect(accepted.dilemmaHistory?.at(-1)?.exclusiveDecision?.baselineMW).toBe(threshold);
+  const tier=activeExclusiveTier(accepted)!;
+  expect(tier).toEqual({contractId:'flexible-workload',baselineMW:threshold,priceCents:Math.round(base*.92)});
+  expect(tierGrossRevenue(threshold,base,tier)).toBe(Math.round(threshold*base));
+  expect(tierGrossRevenue(threshold+2,base,tier)).toBe(Math.round(threshold*base+2*tier.priceCents));
+  const synthetic={...flexible(accepted),workloadMW:threshold+2};
+  const fulfilled=allocateContractWorkload([synthetic],threshold+2,1,tier)[0]!;
+  expect(fulfilled.revenueCents+fulfilled.serviceCreditCents).toBe(tierGrossRevenue(threshold+2,base,tier));
+  const report=buildQuarterReport(accepted);
+  const service=report.companies.find(c=>c.companyId==='nodeworks')!.operations.fulfilledContracts.find(c=>c.contractId==='flexible-workload')!;
+  expect(service.revenueCents+service.serviceCreditCents).toBe(tierGrossRevenue(service.deliveredMW,base,tier));
+  expect(validateGameState(accepted)).toEqual([]);
+  const tampered=structuredClone(accepted);tampered.exclusiveAgreement!.baselineMW=threshold+1;
+  expect(validateExclusiveNegotiation(tampered)).not.toEqual([]);
+  const corrupt=structuredClone(accepted);delete corrupt.exclusiveTierVersion;
+  expect(validateExclusiveNegotiation(corrupt)).not.toEqual([]);
+  let next=accepted;
+  while(next.quarter<=7)next=resolve(next).state;
+  expect(activeExclusiveTier(next)).toBeUndefined();
+  expect(flexible(next).priceCentsPerMWQuarter).toBe(base);
+  expect(validateGameState(next)).toEqual([]);
  });
 });
