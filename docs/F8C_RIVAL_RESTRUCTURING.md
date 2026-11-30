@@ -1,0 +1,14 @@
+# F8C.3c — Distressed rival debt, first pass
+
+## Accepted parent
+PR #66 exact head fcb18e7068979c25e8c6de3eeac1ab13cbad4f5c, [CI #2179](https://github.com/skrskr7799-design/Popoly/actions/runs/46421204644): six jobs passed, 526 unit tests passed, one skipped, 46 Chromium and 7 WebKit tests passed. All 12 controlled credit campaigns completed 192 quarters with no invariant failures; six credit-enabled seeds (1,4,5,7,8,9) drew a loan. These are sensitivity fixtures with sufficient released headroom and stressed margins, not observed natural borrowing frequency. Entry JS gzip 267027 bytes, total JS 328167, CSS 38718.
+
+## F8C.3c.1
+Opt-in rivalRestructureVersion 1 requires rivalCreditVersion 1; legacy saves unchanged. One Northstar-specific rescheduling of the existing DebtInstrument, not a new loan or capital injection. After two consecutive overdue periods, with principal arrears and zero outstanding operating arrears, lender accepts only when actual observed operating margin covers revised next payment by 1.5x but does not cover original catch-up payment by 1.5x. No restructuring later than one quarter after original maturity. Extend original maturity three quarters; reamortize full remaining principal across remaining periods; reclassify principal arrears into the revised schedule. Keep interest arrears, rate, principal balance, overdue count and default status. Only a subsequent actual service period can clear default. No standstill, haircut, fee, equity conversion or reset of interest arrears. This is a provisional deterministic product, not the general operating-company creditor voting system, which requires an operating company and its own payables ledger.
+
+Settlement history records pre-rescheduling bank arrears and the principal arrears rescheduled. Replay derives the exact contract terms, payments, and one-time eligibility from history; reject inconsistent save. No changes to player authority, public signals or UI activation.
+
+Tests: lower burden acceptance, rejection without adequate margin or with trade arrears, full-quarter origination, default, rescheduling, unchanged debt, persistence and full revised principal payment. CI pending. No local runtime verification available.
+
+## Remaining F8C.3c.2
+Asset disposal and power release require additional historical capacity and title reconciliation. Only actual paid and commissioned incremental equipment can be considered for sale; proceeds require a real funded counterparty, released firm rights must return to the shared pool, and historical orders must remain auditable. No free equipment or automatic transfer to NodeWorks. Verify legacy saves, market capacity constraints, recovery and matched crisis trajectories before accepting all of F8C.3c. News/intelligence and UI privacy review remain subsequent stages.

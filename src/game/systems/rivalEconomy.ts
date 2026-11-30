@@ -1,5 +1,5 @@
 import type {QuarterReport} from './quarterReport';
-import {rivalCreditAmount,fundRivalExpansion,rivalBankArrears,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE,RIVAL_CREDIT_TERM,RIVAL_CREDIT_LIMIT,RIVAL_CREDIT_MIN_COVERAGE} from './rivalCredit';
+import {rivalRestructureTerms,rivalCreditAmount,fundRivalExpansion,rivalBankArrears,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE,RIVAL_CREDIT_TERM,RIVAL_CREDIT_LIMIT,RIVAL_CREDIT_MIN_COVERAGE} from './rivalCredit';
 import {nextRivalCrisis,rivalCrisisPhase,rivalCostSavings,RIVAL_WORKOUT_SAVINGS_BPS,type RivalCrisisPhase} from './rivalCrisis';
 import {rivalPosture,rivalReserve,rivalStrategy,RIVAL_MAINTENANCE_COST_CENTS,RIVAL_RELIABILITY_STEP_BPS,RIVAL_RELIABILITY_CAP_BPS} from './rivalStrategy';
 import type {GameState,ValidationIssue} from '../domain/types';
@@ -17,6 +17,8 @@ export interface RivalSettlement {
  maintenanceCostCents?:number;
  firmPowerCostCents?:number;
  creditDrawCents?:number;bankInterestPaidCents?:number;bankPrincipalPaidCents?:number;bankArrearsCents?:number;
+ /** Principal arrears rescheduled, not written off; bankArrearsCents records pre-rescheduling service. */
+ restructuredPrincipalCents?:number;
  crisisOpening?:RivalCrisisPhase;crisisClosing?:RivalCrisisPhase;crisisCleanQuarters?:number;workoutSavingsCents?:number;openingCapacityMW?:number;
  equipmentCostCents:number;closingCashCents:number;stance:RivalStance;orderId?:string;
 }
@@ -81,6 +83,14 @@ export function advanceRivalEconomy(s:GameState,opening:GameState,report?:Quarte
  const reserve=rivalReserve(next);
  const crisisOpening=rivalCrisisPhase(opening);
  const crisis=nextRivalCrisis(crisisOpening,previous?.crisisCleanQuarters??0,t.arrearsCents+bankArrearsCents,funds,reserve);
+ let restructuredPrincipalCents=0;
+ if(next.rivalRestructureVersion===1&&!previous?.restructuredPrincipalCents&&!t.history.some(row=>(row.restructuredPrincipalCents??0)>0)){
+  const debt=next.debts.find(d=>d.id===RIVAL_LOAN_ID);
+  if(debt){
+   const terms=rivalRestructureTerms(next.quarter,debt.principalCents,debt.arrearsPrincipalCents??0,debt.arrearsInterestCents??0,debt.overdueQuarters??0,debt.maturityQuarter??0,debt.scheduledPrincipalCentsPerQuarter??0,t.arrearsCents,flows.receiptsCents-flows.energyDueCents-flows.externalCostsDueCents);
+   if(terms){restructuredPrincipalCents=debt.arrearsPrincipalCents!;debt.arrearsPrincipalCents=moneyFromCents(0);debt.maturityQuarter=terms.maturityQuarter;debt.scheduledPrincipalCentsPerQuarter=moneyFromCents(terms.scheduledPrincipalCentsPerQuarter);}
+  }
+ }
  const blocked=next.rivalCrisisVersion===1&&(crisisOpening==='workout'||crisis.crisisClosing==='workout');
  const openingCapacityMW=Math.max(0,actor(opening)?.hiddenMetrics.effectiveCapacityMW??0);
  const workoutSavingsCents=rivalCostSavings(opening,Math.round(240_000_000+openingCapacityMW*6_000_000));
@@ -114,7 +124,7 @@ export function advanceRivalEconomy(s:GameState,opening:GameState,report?:Quarte
    a.hiddenMetrics.expansionPipelineQuarters=2;a.hiddenMetrics.expansionOrderPlacedQuarter=s.quarter;
    }
  }
- t.history.push({quarter:s.quarter,openingCashCents:openingCash,...flows,openingArrearsCents:openingArrears,openingEnergyArrearsCents:oldEnergy,energyPaidCents:energySettlement,externalCostsPaidCents:externalSettlement,closingArrearsCents:t.arrearsCents,equipmentCostCents:equipmentCost,closingCashCents:firm.cashCents,stance,...(auctionCostCents!==undefined?{auctionCostCents}:{}),...(next.rivalStrategyVersion===1?{maintenanceCostCents}:{}),...(next.rivalPowerVersion===1?{firmPowerCostCents}:{}),...(next.rivalCreditVersion===1?{creditDrawCents,bankInterestPaidCents,bankPrincipalPaidCents,bankArrearsCents}:{}),...(next.rivalCrisisVersion===1?{crisisOpening,...crisis,workoutSavingsCents,openingCapacityMW}:{}),...(orderId?{orderId}:{})});
+ t.history.push({quarter:s.quarter,openingCashCents:openingCash,...flows,openingArrearsCents:openingArrears,openingEnergyArrearsCents:oldEnergy,energyPaidCents:energySettlement,externalCostsPaidCents:externalSettlement,closingArrearsCents:t.arrearsCents,equipmentCostCents:equipmentCost,closingCashCents:firm.cashCents,stance,...(auctionCostCents!==undefined?{auctionCostCents}:{}),...(next.rivalStrategyVersion===1?{maintenanceCostCents}:{}),...(next.rivalPowerVersion===1?{firmPowerCostCents}:{}),...(next.rivalCreditVersion===1?{creditDrawCents,bankInterestPaidCents,bankPrincipalPaidCents,bankArrearsCents}:{}),...(next.rivalRestructureVersion===1?{restructuredPrincipalCents}:{}),...(next.rivalCrisisVersion===1?{crisisOpening,...crisis,workoutSavingsCents,openingCapacityMW}:{}),...(orderId?{orderId}:{})});
  return next;
 }
 /** Public evidence only: confirmed supplier booking, or an observable unpaid
@@ -128,7 +138,7 @@ export function rivalPublicSignals(s:GameState){
  }).slice(-6).reverse();
 }
 export function isRivalEconomy(v:unknown):v is RivalEconomy{
- return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&(v.activatedQuarter===1?v.entryCapitalCents===EARLY_RIVAL_CAPITAL:v.activatedQuarter>=RIVAL_ECONOMY_START&&v.entryCapitalCents===RIVAL_CAPITAL)&&int(v.arrearsCents)&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents','stance','orderId','auctionCostCents','maintenanceCostCents','firmPowerCostCents','crisisOpening','crisisClosing','crisisCleanQuarters','workoutSavingsCents','openingCapacityMW','creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents'].includes(k))&&['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents'].every(k=>int(row[k]))&&['expand','hold','conserve'].some(x=>x===row.stance)&&(row.orderId===undefined||typeof row.orderId==='string')&&(row.auctionCostCents===undefined||int(row.auctionCostCents))&&(row.maintenanceCostCents===undefined||int(row.maintenanceCostCents))&&(row.firmPowerCostCents===undefined||int(row.firmPowerCostCents))&&(row.crisisOpening===undefined||['normal','workout'].includes(String(row.crisisOpening)))&&(row.crisisClosing===undefined||['normal','workout'].includes(String(row.crisisClosing)))&&(row.crisisCleanQuarters===undefined||int(row.crisisCleanQuarters))&&(row.workoutSavingsCents===undefined||int(row.workoutSavingsCents))&&(row.openingCapacityMW===undefined||int(row.openingCapacityMW))&&['creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents'].every(k=>row[k]===undefined||int(row[k])));
+ return rec(v)&&Object.keys(v).length===4&&int(v.activatedQuarter)&&(v.activatedQuarter===1?v.entryCapitalCents===EARLY_RIVAL_CAPITAL:v.activatedQuarter>=RIVAL_ECONOMY_START&&v.entryCapitalCents===RIVAL_CAPITAL)&&int(v.arrearsCents)&&Array.isArray(v.history)&&v.history.every(row=>rec(row)&&Object.keys(row).every(k=>['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents','stance','orderId','auctionCostCents','maintenanceCostCents','firmPowerCostCents','crisisOpening','crisisClosing','crisisCleanQuarters','workoutSavingsCents','openingCapacityMW','creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents','restructuredPrincipalCents'].includes(k))&&['quarter','openingCashCents','receiptsCents','energyDueCents','externalCostsDueCents','openingArrearsCents','openingEnergyArrearsCents','energyPaidCents','externalCostsPaidCents','closingArrearsCents','equipmentCostCents','closingCashCents'].every(k=>int(row[k]))&&['expand','hold','conserve'].some(x=>x===row.stance)&&(row.orderId===undefined||typeof row.orderId==='string')&&(row.auctionCostCents===undefined||int(row.auctionCostCents))&&(row.maintenanceCostCents===undefined||int(row.maintenanceCostCents))&&(row.firmPowerCostCents===undefined||int(row.firmPowerCostCents))&&(row.crisisOpening===undefined||['normal','workout'].includes(String(row.crisisOpening)))&&(row.crisisClosing===undefined||['normal','workout'].includes(String(row.crisisClosing)))&&(row.crisisCleanQuarters===undefined||int(row.crisisCleanQuarters))&&(row.workoutSavingsCents===undefined||int(row.workoutSavingsCents))&&(row.openingCapacityMW===undefined||int(row.openingCapacityMW))&&['creditDrawCents','bankInterestPaidCents','bankPrincipalPaidCents','bankArrearsCents','restructuredPrincipalCents'].every(k=>row[k]===undefined||int(row[k])));
 }
 export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  const t=s.rivalEconomy,bad=():ValidationIssue[]=>[{code:'rival.history_invalid',message:'Autonomous corporation history is invalid.'}];
@@ -138,11 +148,13 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  if(s.rivalPowerVersion!==undefined&&(s.rivalPowerVersion!==1||s.rivalStrategyVersion!==1))return bad();
  if(s.rivalCrisisVersion!==undefined&&(s.rivalCrisisVersion!==1||s.rivalPowerVersion!==1))return bad();
  if(s.rivalCreditVersion!==undefined&&(s.rivalCreditVersion!==1||s.rivalCrisisVersion!==1))return bad();
+ if(s.rivalRestructureVersion!==undefined&&(s.rivalRestructureVersion!==1||s.rivalCreditVersion!==1))return bad();
  if(!t)return early?bad():[];
  if(!isRivalEconomy(t)||!org(s,RIVAL_ID)||!actor(s)||t.activatedQuarter>s.quarter||t.history.length!==s.quarter-t.activatedQuarter)return bad();
  if(early?t.activatedQuarter!==1||t.entryCapitalCents!==EARLY_RIVAL_CAPITAL:t.activatedQuarter===1)return bad();
  let previousCash=t.entryCapitalCents,auctionPaid=0,maintenanceCount=0,auctionRightsUsed=0,paidOrders=0;
- let loanPrincipal=0,loanIssued=0,loanQuarter=0,loanInterestArrears=0,loanPrincipalArrears=0,bankOverdue=0;
+ let loanPrincipal=0,loanIssued=0,loanInterestArrears=0,loanPrincipalArrears=0,bankOverdue=0;
+ let maturity=0,scheduled=0,restructured=false;
  let quarter=t.activatedQuarter,arrears=0,energyArrears=0,clean=0;
  let phase:RivalCrisisPhase='normal',priorCapacity=24;
  for(const row of t.history){
@@ -151,7 +163,7 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
   if(s.rivalCreditVersion===1){
    if([row.creditDrawCents,row.bankInterestPaidCents,row.bankPrincipalPaidCents,row.bankArrearsCents].some(x=>x===undefined))return bad();
    const interestDue=loanInterestArrears+Math.round(loanPrincipal*RIVAL_CREDIT_RATE);
-   const principalDue=row.quarter-1>=loanQuarter+RIVAL_CREDIT_TERM-1?loanPrincipal:Math.min(loanPrincipal,loanPrincipalArrears+Math.ceil(loanIssued/RIVAL_CREDIT_TERM));
+   const principalDue=row.quarter-1>=maturity?loanPrincipal:Math.min(loanPrincipal,loanPrincipalArrears+scheduled);
    // A manual auction may settle in the opening quarter, before shared debt service;
    // the automatic deadline settles afterwards at the new boundary.
    const auctionBeforeService=s.economicIntegration?.auction?.closedQuarter===row.quarter-1?(row.auctionCostCents??0):0;
@@ -180,6 +192,11 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
    if((phase==='workout'||result.crisisClosing==='workout')&&(row.stance!=='conserve'||row.orderId||row.maintenanceCostCents!==0||row.firmPowerCostCents!==0))return bad();
    phase=result.crisisClosing;clean=result.crisisCleanQuarters;
   }else if([row.crisisOpening,row.crisisClosing,row.crisisCleanQuarters,row.workoutSavingsCents,row.openingCapacityMW].some(x=>x!==undefined))return bad();
+  if(s.rivalRestructureVersion===1){
+   const terms=!restructured&&rivalRestructureTerms(row.quarter,loanPrincipal,loanPrincipalArrears,loanInterestArrears,bankOverdue,maturity,scheduled,arrears,row.receiptsCents-row.energyDueCents-row.externalCostsDueCents);
+   if(row.restructuredPrincipalCents!==(terms?loanPrincipalArrears:0))return bad();
+   if(terms){restructured=true;loanPrincipalArrears=0;maturity=terms.maturityQuarter;scheduled=terms.scheduledPrincipalCentsPerQuarter;}
+  }else if(row.restructuredPrincipalCents!==undefined)return bad();
   const maintenance=row.maintenanceCostCents??0;
   if(s.rivalStrategyVersion===1){
    if(row.maintenanceCostCents===undefined||![0,RIVAL_MAINTENANCE_COST_CENTS].includes(maintenance))return bad();
@@ -194,7 +211,7 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
    const margin=row.receiptsCents-row.energyDueCents-row.externalCostsDueCents;
    const needed=rivalReserve(s)+row.equipmentCostCents+power-(funds-row.energyPaidCents-row.externalCostsPaidCents-maintenance);
    if(loanIssued>0||draw>RIVAL_CREDIT_LIMIT||draw!==needed||!row.orderId||arrears>0||bankArrears>0||row.crisisOpening!=='normal'||row.crisisClosing!=='normal'||margin<(Math.ceil(draw/RIVAL_CREDIT_TERM)+Math.round(draw*RIVAL_CREDIT_RATE))*RIVAL_CREDIT_MIN_COVERAGE)return bad();
-   loanIssued=draw;loanPrincipal=draw;loanQuarter=row.quarter;
+   loanIssued=draw;loanPrincipal=draw;maturity=row.quarter+RIVAL_CREDIT_TERM-1;scheduled=Math.ceil(draw/RIVAL_CREDIT_TERM);
   }
   if(row.closingArrearsCents!==arrears||row.closingCashCents!==funds+draw-row.energyPaidCents-row.externalCostsPaidCents-row.equipmentCostCents-maintenance-power)return bad();
   if(row.orderId){const order=s.equipmentOrders.find(o=>o.id===row.orderId),index=s.resourceEconomy?.quotes.find(q=>q.quarter===row.quarter)?.unitPriceIndexBps??10000;
@@ -203,7 +220,7 @@ export function validateRivalEconomy(s:GameState):ValidationIssue[]{
  }
  if(s.rivalCreditVersion===1){
   const debts=s.debts.filter(d=>d.borrowerId===RIVAL_ID),debt=debts[0];
-  if(debts.length!==(loanIssued>0?1:0)||loanIssued>0&&(!debt||debt.id!==RIVAL_LOAN_ID||debt.lenderId!==RIVAL_CREDIT_BANK||debt.principalCents!==loanPrincipal||debt.quarterlyInterestRate!==RIVAL_CREDIT_RATE||debt.scheduledPrincipalCentsPerQuarter!==Math.ceil(loanIssued/RIVAL_CREDIT_TERM)||debt.maturityQuarter!==loanQuarter+RIVAL_CREDIT_TERM-1||(debt.arrearsInterestCents??0)!==loanInterestArrears||(debt.arrearsPrincipalCents??0)!==loanPrincipalArrears||(debt.overdueQuarters??0)!==bankOverdue||debt.paymentStatus!==(bankOverdue>=2?'defaulted':bankOverdue===1?'overdue':loanPrincipal===0?'settled':'current')))return bad();
+  if(debts.length!==(loanIssued>0?1:0)||loanIssued>0&&(!debt||debt.id!==RIVAL_LOAN_ID||debt.lenderId!==RIVAL_CREDIT_BANK||debt.principalCents!==loanPrincipal||debt.quarterlyInterestRate!==RIVAL_CREDIT_RATE||debt.scheduledPrincipalCentsPerQuarter!==scheduled||debt.maturityQuarter!==maturity||(debt.arrearsInterestCents??0)!==loanInterestArrears||(debt.arrearsPrincipalCents??0)!==loanPrincipalArrears||(debt.overdueQuarters??0)!==bankOverdue||debt.paymentStatus!==(bankOverdue>=2?'defaulted':bankOverdue===1?'overdue':loanPrincipal===0?'settled':'current')))return bad();
  }
  if(s.equipmentOrders.some(o=>o.buyerId===RIVAL_ID&&o.placedQuarter>=t.activatedQuarter&&!t.history.some(row=>row.orderId===o.id)))return bad();
  if(s.rivalPowerVersion===1){

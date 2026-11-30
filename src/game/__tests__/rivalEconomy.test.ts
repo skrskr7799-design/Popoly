@@ -1,4 +1,4 @@
-import {rivalCreditAmount,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
+import {rivalRestructureTerms,rivalCreditAmount,RIVAL_LOAN_ID,RIVAL_CREDIT_BANK,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {rivalCrisisPhase,rivalServiceReliability,RIVAL_WORKOUT_SAVINGS_BPS} from '../systems/rivalCrisis';
 import {rivalPosture,rivalReserve,RIVAL_POSTURES,RIVAL_MAINTENANCE_COST_CENTS,type RivalPosture} from '../systems/rivalStrategy';
 import {actualRivalPowerBid} from '../systems/economicIntegration';
@@ -386,19 +386,19 @@ describe('F8C operating workout and recovery',()=>{
 
 
 describe('F8C autonomous credit',()=>{
- const start=()=>{
+ const start=(restructure=false)=>{
   let seed=1;while(rivalPosture({seed,rivalStrategyVersion:1})!=='scale')seed++;
-  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1}).state;
+  return CampaignSession.start({seed,ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,...(restructure?{rivalRestructureVersion:1 as const}:{})}).state;
  };
  function priceForMargin(s:GameState,margin:number){
   const flows=rivalOperatingFlows(s),m=s.regionalMarkets[0]!,a=actor(s).hiddenMetrics;
   m.referenceEnergyPriceCentsPerMWh=moneyFromCents(Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(Math.min(a.currentWorkloadMW!,a.effectiveCapacityMW!)*m.quarterHours)));
  }
- function financed(fullQuarter=false,headroomMW=3){
+ function financed(fullQuarter=false,headroomMW=3,restructure=false){
   // Controlled boundary fixture: one expensive operating period consumes
   // savings without crossing the reserve, then a profitable period restores
   // some liquidity but not enough to fund both expansion resources.
-  let s=start();actor(s).hiddenMetrics.currentWorkloadMW=24;
+  let s=start(restructure);actor(s).hiddenMetrics.currentWorkloadMW=24;
   // Q3 Boreal auction consumes 1 MW before autonomous credit is considered.
   // Expose one additional already-uncommitted MW in the positive fixture only.
   // Total regional supply and committed power are unchanged.
@@ -477,6 +477,61 @@ describe('F8C autonomous credit',()=>{
   expect(org(s,RIVAL_ID).debtCents).toBe(openingPrincipal-paid);
   expect(actualRivalPowerBid(s,12)).toBe(0);
   expect(validateGameState(s)).toEqual([]);
+ });
+ it('requires a viable lower service burden and refuses distressed or already affordable terms',()=>{
+  const args=[6,40_000_000,10_000_000,2_000_000,2,10,6_000_000] as const;
+  expect(rivalRestructureTerms(...args,0,16_000_000)).toEqual({maturityQuarter:13,scheduledPrincipalCentsPerQuarter:5_000_000});
+  expect(rivalRestructureTerms(...args,1,16_000_000)).toBeUndefined();
+  expect(rivalRestructureTerms(...args,0,0)).toBeUndefined();
+  expect(rivalRestructureTerms(...args,0,40_000_000)).toBeUndefined();
+  expect(rivalRestructureTerms(6,40_000_000,10_000_000,2_000_000,1,10,6_000_000,0,16_000_000)).toBeUndefined();
+ });
+ it('reschedules defaulted principal once through the full engine without write-off, then services the revised contract',async()=>{
+  let {next:s,row}=financed(true,3,true);
+  const original=row.creditDrawCents!;
+  const debt=()=>s.debts.find(d=>d.id===RIVAL_LOAN_ID)!;
+  const maturity=debt().maturityQuarter!,scheduled=debt().scheduledPrincipalCentsPerQuarter!;
+  function close(margin:number){
+   s=structuredClone(s);
+   actor(s).hiddenMetrics.currentWorkloadMW=actor(s).hiddenMetrics.effectiveCapacityMW;
+   priceForMargin(s,margin);
+   const result=advanceQuarter(s);
+   if(!result.ok)throw Error(JSON.stringify(result.issues));
+   s=result.state;
+   expect(validateGameState(s)).toEqual([]);
+   return s.rivalEconomy!.history.at(-1)!;
+  }
+  close(-cash(s,RIVAL_ID)+scheduled+Math.round(original*RIVAL_CREDIT_RATE)-1_000_000);
+  close(0);
+  const d=debt(),p=d.principalCents;
+  expect(d.paymentStatus).toBe('overdue');
+  const interest=Math.max(0,(d.arrearsInterestCents??0)+Math.round(p*RIVAL_CREDIT_RATE)-cash(s,RIVAL_ID))+Math.round(p*RIVAL_CREDIT_RATE);
+  const oldDue=Math.min(p,(d.arrearsPrincipalCents??0)+2*scheduled);
+  const newDue=Math.ceil(p/(maturity+3-(s.quarter+1)+1));
+  const margin=Math.round(1.5*(interest+(oldDue+newDue)/2));
+  const changed=close(margin);
+  expect(changed.restructuredPrincipalCents).toBeGreaterThan(0);
+  expect(debt().principalCents).toBe(p);
+  expect(debt().maturityQuarter).toBe(maturity+3);
+  expect(debt().scheduledPrincipalCentsPerQuarter).toBe(newDue);
+  expect(debt().arrearsPrincipalCents).toBe(0);
+  expect(debt().paymentStatus).toBe('defaulted');
+  expect(debt().quarterlyInterestRate).toBe(RIVAL_CREDIT_RATE);
+  expect(org(s,RIVAL_ID).debtCents).toBe(p);
+  const forged=structuredClone(s);forged.rivalEconomy!.history.at(-1)!.restructuredPrincipalCents=0;
+  expect(validateRivalEconomy(forged)).not.toEqual([]);
+  const save=await createCampaignSave(s,{campaignId:'f8c-restructure',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
+  if(!save.ok)throw Error(save.error.message);
+  const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-restructure'});
+  expect((await repository.commit(save.value)).ok).toBe(true);
+  const restored=await CampaignSession.restore('f8c-restructure',repository);
+  if(!restored.ok)throw Error(restored.error.message);
+  expect(restored.value.session.state).toEqual(s);
+  while(s.quarter<=maturity+3&&debt().principalCents>0)close(40_000_000);
+  expect(debt().principalCents).toBe(0);
+  expect(debt().paymentStatus).toBe('settled');
+  expect(s.rivalEconomy!.history.reduce((n,r)=>n+(r.bankPrincipalPaidCents??0),0)).toBe(original);
+  expect(s.rivalEconomy!.history.filter(r=>(r.restructuredPrincipalCents??0)>0)).toHaveLength(1);
  });
  it('uses ordinary quarter settlement to repay principal and interest to Northstar',()=>{
   let {next:s,row}=financed(true);
