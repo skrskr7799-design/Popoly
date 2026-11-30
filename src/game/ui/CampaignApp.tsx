@@ -35,15 +35,18 @@ import { ProcurementMarketPanel } from './ProcurementMarketPanel';
 import { getProcurementQuotes, PROCUREMENT_LEADERSHIP } from '../systems/procurementMarket';
 import { EXPEDITE_COST_CENTS, EXPEDITE_LEADERSHIP, pendingSupplyEvents } from '../systems/worldEvents';
 
-import { EventChronicle, QuantaProjectsPanel, ExclusiveAgreementPanel } from './DilemmaPanel';
 import { dilemmaDescription } from '../systems/dilemmas';
-import { QuarterPulsePanel } from './QuarterPulsePanel';
 import { pulseBudget, pulseCommands } from '../campaign/quarterPulse';
 import { ExecutivePlanReview, type ExecutiveView, type PlanEntry } from './ExecutivePlanReview';
 import { getRenewalOpportunities } from '../systems/renewalOpportunities';
 import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
+// Event and execution workspaces are not needed for the initial command view.
+const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
+const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
+const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
+const QuarterPulsePanel = lazy(()=>import('./QuarterPulsePanel').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
