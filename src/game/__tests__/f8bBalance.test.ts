@@ -79,8 +79,11 @@ const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=
 let branchCount=0;
 const correctedObservations:Record<string,Witness>={};
 let correctedBranchCount=0;
+const tunedObservations:Record<string,Witness>={};
+let tunedBranchCount=0;
 function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false){
- const stats=corrected?correctedObservations:observations;
+ const tuned=state.outageBalanceVersion===1;
+ const stats=tuned?tunedObservations:corrected?correctedObservations:observations;
  const common:QuarterCommands=corrected?financialPlan(state,policy,'combined'):{};
  const candidates:Observation[]=[];
  for(const choice of event.choices){
@@ -90,7 +93,7 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=fals
   const commands={...(corrected?{workloadDecisions:common.workloadDecisions,contractRenewals:common.contractRenewals}:{}),dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
   if(validateCommands(state,commands).length)continue;
   const result=advanceQuarter(state,commands);
-  if(corrected)correctedBranchCount++;else branchCount++;
+  if(tuned)tunedBranchCount++;else if(corrected)correctedBranchCount++;else branchCount++;
   if(!result.ok){failures.push({seed:state.seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});continue;}
   counter.feasible++;
   let follow=result.state,followUpQuarters=0;
@@ -175,12 +178,12 @@ describe('F8B campaign balance audit',()=>{
 
 // Separate the effects of utilization and commercial policy; do not replace
 // the original 36-trajectory baseline or compare different seeds.
-const financialModes=['baseline','utilization','price-hold','combined'] as const;
+const financialModes=['baseline','utilization','price-hold','combined','tuned'] as const;
 type FinancialMode=typeof financialModes[number];
 function financialPlan(state:GameState,policy:Policy,mode:FinancialMode):QuarterCommands{
  const base=plan(state,policy);
  let commands=base;
- if(mode==='price-hold'||mode==='combined'){
+ if(mode==='price-hold'||mode==='combined'||mode==='tuned'){
   // Keep existing nominal terms, rather than compound an automatic 5% discount.
   // Binding counteroffers are still accepted as offered, and rejection remains possible.
   const revised={...commands,contractRenewals:commands.contractRenewals?.map(r=>{
@@ -189,7 +192,7 @@ function financialPlan(state:GameState,policy:Policy,mode:FinancialMode):Quarter
   })};
   if(!validateCommands(state,revised).length)commands=revised;
  }
- if(mode==='utilization'||mode==='combined'){
+ if(mode==='utilization'||mode==='combined'||mode==='tuned'){
   const company=own(state);
   const desiredWorkloadMW=Math.min(calculateEffectiveCapacityMW(company),company.contracts.reduce((n,c)=>n+c.workloadMW,0));
   const revised={...commands,workloadDecisions:[{companyId:company.organizationId,desiredWorkloadMW}]};
@@ -219,14 +222,14 @@ describe('F8B financial diagnostic',()=>{
   const rows=[];
   const problems:Array<{seed:number;policy:Policy;mode:FinancialMode;quarter:number;code:string}>=[];
   for(const seed of [1,11,42,99,511,2035])for(const policy of policies)for(const mode of financialModes){
-   const session=CampaignSession.start({seed,eventRulesVersion:1,ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
+   const session=CampaignSession.start({seed,eventRulesVersion:1,...(mode==='tuned'?{outageBalanceVersion:1 as const}:{}),ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
    const initial=financeSnapshot(session.state);
    const trace=[];
    let terminal='horizon';
    for(let n=0;n<horizon;n++){
     const opening=session.state;
     if(own(opening).status==='liquidated'){terminal='liquidated';break;}
-    if(mode==='combined'){const event=getDilemma(opening);if(event)auditChoices(opening,policy,event,true);}
+    if(mode==='combined'||mode==='tuned'){const event=getDilemma(opening);if(event)auditChoices(opening,policy,event,true);}
     const commands=financialPlan(opening,policy,mode);
     const result=session.advance(commands);
     if(!result.ok){
@@ -250,13 +253,14 @@ describe('F8B financial diagnostic',()=>{
    }
    rows.push({seed,policy,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,trace});
   }
-  const report={rows,problems,correctedObservations,correctedBranchCount,branchFailures:failures,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  const report={rows,problems,correctedObservations,correctedBranchCount,tunedObservations,tunedBranchCount,branchFailures:failures,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-finance.json',JSON.stringify(report));
-  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length,correctedBranchCount}));
+  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length,correctedBranchCount,tunedBranchCount}));
   expect(problems).toEqual([]);
   expect(failures).toEqual([]);
   expect(correctedBranchCount).toBeGreaterThan(0);
-  expect(rows).toHaveLength(72);
+  expect(tunedBranchCount).toBeGreaterThan(0);
+  expect(rows).toHaveLength(90);
  },180_000);
 });
