@@ -2,6 +2,8 @@
 
 Hardcore Big Tech economic strategy (local / LAN).
 
+Tech Dominion is the sole maintained game. The original four-player prototype has been retired; its historical source remains in Git. See [legacy cleanup](docs/LEGACY_CLEANUP.md).
+
 ## Play from Docker (recommended)
 
 Image is built automatically on every push to `main` and published to GitHub Container Registry:

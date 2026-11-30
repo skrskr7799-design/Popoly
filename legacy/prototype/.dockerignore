@@ -1,9 +1,0 @@
-node_modules
-dist
-.git
-*.md
-.env
-.env.*
-.DS_Store
-artifacts
-.tmp

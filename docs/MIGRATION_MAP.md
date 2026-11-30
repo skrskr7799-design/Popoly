@@ -1,7 +1,6 @@
 # Legacy Prototype Migration Map
 
-**Status:** The new game foundation is implemented. The original prototype is preserved under `legacy/prototype/`; final cleanup and cutover are tracked in [MIGRATION_REHEARSAL.md](MIGRATION_REHEARSAL.md).
-**Branch:** `docs/game-foundation`
+**Current status:** the original four-player share-market prototype was retired by owner decision after F8E. Tech Dominion is the sole maintained application and simulation. Its previous source is recoverable from [the pre-foundation commit](https://github.com/skrskr7799-design/Popoly/tree/3c8c1183490562111f820dafd602eca18826df11) and [the last pre-cleanup tree](https://github.com/skrskr7799-design/Popoly/tree/4ef46ccad24d0870619ea796002018bcb6fa5c75); no duplicate archive is needed in the live tree. See [LEGACY_CLEANUP.md](LEGACY_CLEANUP.md).
 
 ## 1. Original legacy code shape
 
@@ -48,36 +47,7 @@ The active implementation lives under `src/game/`:
 - `ui/`: campaign application, command center, markets, finance, corporation, and storage screens.
 - `__tests__/`: unit, integration, persistence, campaign, and managed long-horizon tests.
 
-The active entry `src/main.tsx` mounts `src/game/ui/CampaignApp.tsx`. The old `src/App.tsx`, `src/store/`, `src/entities/`, and `src/data/` still exist in the active tree but are not mounted. Their exact pre-foundation versions are also archived in `legacy/prototype/`.
 
-## 4. Legacy archive
+The active entry `src/main.tsx` mounts `src/game/ui/CampaignApp.tsx`. All active engine and persistence code stays in `src/game/`. No campaign save schema or existing migration is removed.
 
-- Source branch: `main`.
-- Exact source commit: `3c8c1183490562111f820dafd602eca18826df11`.
-- Archive path: `legacy/prototype/`.
-- Archived tracked files: 27.
-- `legacy/README.md` records the provenance and explains the snapshot.
-- The archive reuses the original Git blob objects, so the archived file contents match the source commit exactly.
-
-No legacy files have been deleted from `src/`. Keep the archive immutable. Before removing duplicate legacy source from `src/`, audit import references and run the full CI suite.
-
-## 5. Build and CI boundaries
-
-- `npm run lint` runs `oxlint src`, intentionally excluding the historical archive from active application lint.
-- `tsconfig.app.json` continues to compile the active `src/` tree.
-- Root `.dockerignore` excludes `legacy/` from the production Docker build context.
-- The production Docker image serves only the Vite `dist/` output.
-- `game-engine-ci.yml` validates lint, TypeScript/build, tests, Docker image creation, and container HTTP smoke test on pushes to the source branch and PRs targeting `main`.
-- The existing `docker-publish.yml` remains unchanged and continues to publish only after changes reach `main`.
-
-## 6. Migration status
-
-The new scenario initializes and advances through the independent quarterly engine. The campaign UI, persistence, finance, creditor workouts, administration, and liquidation are implemented and covered by automated tests. Managed four-seed, 48-quarter runs and the campaign-session restore cases pass CI.
-
-The old prototype is preserved, but duplicate old source files remain in `src/` pending a deliberate cleanup review. The source branch has a draft migration PR to `main`; it has not been merged.
-
-## 7. Exit criteria
-
-The legacy model is no longer authoritative when the new scenario initializes and advances through the independent engine with valid ledgers, ownership totals, capacity constraints, causal reports, persistence, and player-facing controls. This implementation condition is met on `docs/game-foundation`.
-
-The remaining release gates are the full browser checklist, final review of the 645-commit PR history and merge strategy, and explicit approval before merging. See [MIGRATION_REHEARSAL.md](MIGRATION_REHEARSAL.md).
+Historical cutover evidence remains in [MIGRATION_REHEARSAL.md](MIGRATION_REHEARSAL.md). Full validation is required before accepting the cleanup.
