@@ -148,21 +148,25 @@ describe('F8F subsidiary assembly cadence',()=>{
   for(let q=1;q<6;q++){const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));}
   const acquired=session.executeAcquisition(6,'friendly-control');
   if(!acquired.ok)throw Error(JSON.stringify(acquired.issues));
-  const s=acquired.state;
-  const first=act(s,'dividend').state;
-  const odd=next(first).state;
+  // Group management is introduced at the next boundary after the market.
+  expect(acquired.state.groupManagementEnabled).toBeUndefined();
+  const odd=next(acquired.state).state;
   expect(odd.quarter).toBe(7);
+  expect(odd.groupManagementEnabled).toBe(true);
+  expect(canManageCompany(odd,VELA_ID)).toBe(true);
   const before=structuredClone(odd),denied=executeGroupAction(odd,7,VELA_ID,'dividend');
   expect(denied.ok).toBe(false);
   if(!denied.ok)expect(denied.issues[0]?.code).toBe('corporate.assembly');
   expect(odd).toEqual(before);
   const support=act(odd,'capital-support').state;
   const even=next(support).state;
-  const second=act(even,'dividend').state;
-  expect(second.groupHistory?.at(-1)?.votingShares).toBe(600_000);
-  const forged=structuredClone(first);forged.groupHistory![0]!.quarter=7;forged.quarter=7;
+  const first=act(even,'dividend').state;
+  expect(first.groupHistory?.at(-1)?.votingShares).toBe(600_000);
+  const later=next(first).state;
+  expect(executeGroupAction(later,9,VELA_ID,'dividend').ok).toBe(false);
+  const forged=structuredClone(first);forged.groupHistory!.at(-1)!.quarter=9;forged.quarter=9;
   expect(validateGroupHistory(forged)).not.toEqual([]);
-  const legacy=structuredClone(odd);delete legacy.assemblyVersion;
-  expect(executeGroupAction(legacy,7,VELA_ID,'dividend').ok).toBe(true);
+  const legacy=structuredClone(later);delete legacy.assemblyVersion;
+  expect(executeGroupAction(legacy,9,VELA_ID,'dividend').ok).toBe(true);
  });
 });
