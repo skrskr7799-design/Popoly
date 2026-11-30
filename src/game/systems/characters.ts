@@ -1,3 +1,4 @@
+import {rivalStrategy} from './rivalStrategy';
 import { rivalStance } from './rivalEconomy';
 import type { ActorState, GameState, ServiceContract, ValidationIssue } from '../domain/types';
 import type { QuarterReport } from './quarterReport';
@@ -39,11 +40,12 @@ export function kestrelPolicy(state: GameState, actor: ActorState) {
   const utilization = capacity > 0 ? workload / capacity : 1;
   const market = state.regionalMarkets[0];
   const energyFactor = Math.max(0.9, Math.min(1.12, (market?.referenceEnergyPriceCentsPerMWh ?? 7200) / 7200));
-  const commercial = (state.rivalEconomy && rivalStance(state)==='conserve') || utilization >= 0.9 ? 'protect-margin' : utilization < 0.85 && capacity - workload >= 3 ? 'win-customers' : 'hold-price';
+  const strategy=rivalStrategy(state);
+  const commercial = (state.rivalEconomy && rivalStance(state)==='conserve') || utilization >= (strategy?.marginUtilization??0.9) ? 'protect-margin' : utilization < (strategy?.customerUtilization??0.85) && capacity - workload >= 3 ? 'win-customers' : 'hold-price';
   return {
     commercial, utilization,
     marketPriceCents: Math.round(41_500_000 * energyFactor),
-    discount: 0.035 * traits.pricePressure / 80,
+    discount: strategy?.priceDiscount??(0.035 * traits.pricePressure / 80),
     expansionChance: ((market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 0.3 : 0.12) * traits.ambition / 90 * traits.riskTolerance / 70,
     expansion: (actor.hiddenMetrics.expansionPipelineQuarters ?? 0) > 0 ? 'finish-pipeline' :
       (market?.immediateFirmPowerHeadroomMW ?? 0) >= 2 ? 'seek-expansion' : 'constrained-expansion',
