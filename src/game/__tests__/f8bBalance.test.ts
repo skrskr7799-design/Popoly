@@ -4,6 +4,7 @@ import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatib
 import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
 import {getDilemma,type Dilemma} from '../systems/dilemmas';
 import {decisionPreview} from '../systems/dilemmaPreview';
+import {equipmentInvestmentEstimate,pendingEquipmentMW} from '../systems/equipmentInvestment';
 import {calculateEffectiveCapacityMW} from '../systems/economy';
 import {getRenewalOpportunities} from '../systems/renewalOpportunities';
 import {quantaFollowOn} from '../systems/quantaForge';
@@ -262,5 +263,81 @@ describe('F8B financial diagnostic',()=>{
   expect(correctedBranchCount).toBeGreaterThan(0);
   expect(tunedBranchCount).toBeGreaterThan(0);
   expect(rows).toHaveLength(90);
+ },180_000);
+});
+
+
+// Long-run paired policy experiment. Both policies can use actual available
+// auctions; only the investment discipline differs. No hidden bid or risk roll.
+function disciplinedPlan(state:GameState):QuarterCommands{
+ const base=financialPlan(state,'growth','combined'),company=own(state),cap=company.capacity;
+ const pending=pendingEquipmentMW(state);
+ const demand=company.contracts.reduce((n,c)=>n+c.workloadMW,0);
+ const market=state.regionalMarkets[0];
+ const event=getDilemma(state);
+ const {launchInitiatives:unused,...rest}=base;
+ void unused;
+ let commands:QuarterCommands=rest;
+ const add=(id:string)=>{const next={...commands,launchInitiatives:[...(commands.launchInitiatives??[]),id]};if(!validateCommands(state,next).length)commands=next;};
+ const estimate=equipmentInvestmentEstimate(state,6,120_000_000);
+ const gap=estimate?.remainingEquipmentGapMW??0;
+ if(event?.family==='quanta-offer'||event?.family==='equipment-window'){
+  const selected=event.family==='equipment-window'?(gap>0&&estimate?.incrementalContributionCents&&estimate.incrementalContributionCents>0?'reserve':'decline'):
+   gap<=0?'decline':gap<=2?'pilot':'full';
+  for(const choiceId of [selected,'decline']){
+   const next={...commands,dilemmaResponse:{eventId:event.id,choiceId}};
+   if(event.choices.some(c=>c.id===choiceId)&&!validateCommands(state,next).length){commands=next;break;}
+  }
+ }
+ // Preserve the actual constrained grid: buy new firm rights only if
+ // currently offered and useful. No assumed future regional supply.
+ if(market&&market.immediateFirmPowerHeadroomMW>=2&&cap.gridAllocationMW<=Math.min(cap.installedITMW,cap.operationalLimitMW,cap.commissionedEquipmentMW+pending)&&demand>=calculateEffectiveCapacityMW(company)-.5)add('negotiate-firm-power');
+ if(Math.min(cap.installedITMW,cap.operationalLimitMW)<Math.min(cap.gridAllocationMW,cap.commissionedEquipmentMW+pending)&&demand>=calculateEffectiveCapacityMW(company)-.5)add('capacity-expansion-phase-i');
+ if(gap>0&&estimate&&estimate.incrementalContributionCents>0&&!(commands.dilemmaResponse?.choiceId==='reserve'&&event?.family==='equipment-window')&&!(event?.family==='quanta-offer'&&['pilot','full'].includes(commands.dilemmaResponse?.choiceId??'')))add('secure-equipment-allocation');
+ if(cap.reliability<.99&&state.quarter<=12)add('resilience-security-program');
+ return commands;
+}
+describe('F8B long-horizon investment audit',()=>{
+ it('compares matched 40-quarter growth trajectories with and without investment discipline',()=>{
+  const rows=[];
+  const problems:Array<{seed:number;mode:string;quarter:number;codes:string[]} >=[];
+  for(const seed of seeds)for(const mode of ['growth','disciplined'] as const){
+   const session=CampaignSession.start({seed,eventRulesVersion:1,outageBalanceVersion:1,ambition:'scale'});
+   const initial=financeSnapshot(session.state);
+   const trace=[];
+   for(let n=0;n<40;n++){
+    let opening=session.state;
+    if(own(opening).status==='liquidated')break;
+    const auction=opening.economicIntegration?.auction;
+    // Highest published bid, not a peek at the rival's private bid.
+    const auctions:string[]=[];
+    if(auction&&auction.closedQuarter===undefined&&auction.openedQuarter===opening.quarter){
+     const bid=session.executeIntegrationAuction(opening.quarter,'high');
+     auctions.push(bid.ok?'integration:high':'integration:unavailable');
+     opening=session.state;
+    }
+    const energy=opening.energyMarket?.auction;
+    if(energy&&energy.closedQuarter===undefined&&energy.openedQuarter===opening.quarter){
+     const bid=session.executeEnergy(opening.quarter,'bid-high');
+     auctions.push(bid.ok?'energy:high':'energy:unavailable');
+     opening=session.state;
+    }
+    const commands=mode==='disciplined'?disciplinedPlan(opening):financialPlan(opening,'growth','combined');
+    const r=session.advance(commands);
+    if(!r.ok){problems.push({seed,mode,quarter:opening.quarter,codes:r.issues.map(x=>x.code)});break;}
+    const closing=financeSnapshot(r.state),cap=own(r.state).capacity;
+    const violations=validateGameState(r.state);
+    if(violations.length)problems.push({seed,mode,quarter:opening.quarter,codes:violations.map(x=>x.code)});
+    trace.push({quarter:opening.quarter,...closing,gridMW:cap.gridAllocationMW,installedITMW:cap.installedITMW,operationalLimitMW:cap.operationalLimitMW,pendingEquipmentMW:pendingEquipmentMW(r.state),deliveredMW:ops(r.report).deliveredWorkloadMW,contributionCents:ops(r.report).operatingCashContributionCents,creditsCents:ops(r.report).serviceCreditCents,commitmentsCents:r.report.projectCashCommitmentCents??0,choice:r.report.dilemmaOutcome?.choiceId,event:r.report.dilemmaOutcome?.family,initiatives:commands.launchInitiatives??[],auctions});
+   }
+   rows.push({seed,mode,initial,final:financeSnapshot(session.state),settled:trace.length,trace});
+  }
+  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-investment.json',JSON.stringify(report));
+  console.log('F8B_INVESTMENT_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,20)}));
+  expect(problems).toEqual([]);
+  expect(rows).toHaveLength(24);
+  expect(report.settledQuarters).toBeGreaterThanOrEqual(24*8);
  },180_000);
 });
