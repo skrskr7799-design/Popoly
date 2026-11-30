@@ -56,8 +56,9 @@ export function advanceEconomicIntegration(s:GameState):GameState{
   // Solara unlocks existing uncommitted capacity; no new regional supply.
   const released=Math.max(0,AUCTION_MW-market.immediateFirmPowerHeadroomMW);
   market.immediateFirmPowerHeadroomMW+=released;
-  const competitor=org(next,KESTREL_ID)!;competitor.cashCents=moneyFromCents(competitor.cashCents+KESTREL_ENTRY_CENTS);
-  t.auction={openedQuarter:s.quarter,releasedHeadroomMW:released,entryCapitalCents:KESTREL_ENTRY_CENTS};
+  const entryCapitalCents=next.earlyRivalVersion===1?0:KESTREL_ENTRY_CENTS;
+  const competitor=org(next,KESTREL_ID)!;competitor.cashCents=moneyFromCents(competitor.cashCents+entryCapitalCents);
+  t.auction={openedQuarter:s.quarter,releasedHeadroomMW:released,entryCapitalCents};
  }
  return next;
 }
@@ -75,7 +76,7 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&
 export function isEconomicIntegration(v:unknown):v is EconomicIntegration{
  return rec(v)&&Object.keys(v).every(k=>['activatedQuarter','shock','obsolescence','auction'].includes(k))&&int(v.activatedQuarter)&&v.activatedQuarter>=INTEGRATION_START&&rec(v.shock)&&v.shock.startQuarter===v.activatedQuarter&&v.shock.endQuarter===v.activatedQuarter+SHOCK_DURATION-1&&int(v.shock.preShockPriceCents)&&v.shock.preShockPriceCents>0&&(v.shock.restoredQuarter===undefined||int(v.shock.restoredQuarter))&&
  (v.obsolescence===undefined||rec(v.obsolescence)&&v.obsolescence.assetId==='nodeworks-compute-fleet'&&int(v.obsolescence.beforeCents)&&v.obsolescence.afterCents===Math.floor(v.obsolescence.beforeCents*.8))&&
- (v.auction===undefined||rec(v.auction)&&int(v.auction.openedQuarter)&&typeof v.auction.releasedHeadroomMW==='number'&&Number.isFinite(v.auction.releasedHeadroomMW)&&v.auction.releasedHeadroomMW>=0&&v.auction.releasedHeadroomMW<=AUCTION_MW&&v.auction.entryCapitalCents===KESTREL_ENTRY_CENTS&&(v.auction.closedQuarter===undefined||int(v.auction.closedQuarter))&&(v.auction.playerBidCents===undefined||int(v.auction.playerBidCents))&&(v.auction.rivalBidCents===undefined||int(v.auction.rivalBidCents))&&(v.auction.winner===undefined||['nodeworks','kestrel','no-sale'].includes(String(v.auction.winner)))&&(v.auction.paidCents===undefined||int(v.auction.paidCents)));
+ (v.auction===undefined||rec(v.auction)&&int(v.auction.openedQuarter)&&typeof v.auction.releasedHeadroomMW==='number'&&Number.isFinite(v.auction.releasedHeadroomMW)&&v.auction.releasedHeadroomMW>=0&&v.auction.releasedHeadroomMW<=AUCTION_MW&&(v.auction.entryCapitalCents===KESTREL_ENTRY_CENTS||v.auction.entryCapitalCents===0)&&(v.auction.closedQuarter===undefined||int(v.auction.closedQuarter))&&(v.auction.playerBidCents===undefined||int(v.auction.playerBidCents))&&(v.auction.rivalBidCents===undefined||int(v.auction.rivalBidCents))&&(v.auction.winner===undefined||['nodeworks','kestrel','no-sale'].includes(String(v.auction.winner)))&&(v.auction.paidCents===undefined||int(v.auction.paidCents)));
 }
 export function validateEconomicIntegration(s:GameState):ValidationIssue[]{
  const t=s.economicIntegration,bad=():ValidationIssue[]=>[{code:'integration.history_invalid',message:'Economic integration history is invalid.'}];
@@ -86,6 +87,7 @@ export function validateEconomicIntegration(s:GameState):ValidationIssue[]{
  if(t.obsolescence){const asset=s.assets?.find(a=>a.id===t.obsolescence!.assetId);if(!asset||(asset.disposedQuarter===undefined&&asset.realizableValueCents!==t.obsolescence.afterCents))return bad();}
  const a=t.auction;
  if(!a)return reserved?bad():[];
+ if(a.entryCapitalCents!==(s.earlyRivalVersion===1?0:KESTREL_ENTRY_CENTS))return bad();
  if(a.openedQuarter<t.activatedQuarter||a.openedQuarter>s.quarter||!org(s,KESTREL_ID)||!rival(s))return bad();
  if(a.closedQuarter===undefined)return s.quarter!==a.openedQuarter||a.winner!==undefined||a.playerBidCents!==undefined||a.rivalBidCents!==undefined||a.paidCents!==undefined||reserved!==0?bad():[];
  if(a.closedQuarter<a.openedQuarter||a.closedQuarter>a.openedQuarter+1||a.closedQuarter>s.quarter||a.playerBidCents===undefined||![0,...AUCTION_BIDS].some(x=>x===a.playerBidCents)||a.rivalBidCents!==rivalBid(s.seed,a.openedQuarter)||!a.winner)return bad();
