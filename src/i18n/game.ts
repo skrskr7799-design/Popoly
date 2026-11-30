@@ -7,6 +7,9 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Shareholder assembly": "Собрание акционеров",
+  "Shareholder resolutions require the next even-quarter assembly.": "Решение акционеров возможно на ближайшем собрании в чётном квартале.",
+  "Shareholder assemblies require revised decision rules.": "Собрания акционеров требуют обновлённых правил решений.",
   "Experimental progression (F8E)": "Экспериментальная прогрессия (F8E)",
   "Experimental contextual reputation (F8D)": "Экспериментальная контекстная репутация (F8D)",
   "Strategic promises": "Стратегические обещания",
