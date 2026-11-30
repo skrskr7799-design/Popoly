@@ -55,6 +55,7 @@ jobs:
           path: |
             audit-results/f8b-balance.json
             audit-results/f8b-finance.json
+            audit-results/f8b-investment.json
           if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
