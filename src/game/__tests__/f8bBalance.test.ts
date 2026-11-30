@@ -77,16 +77,20 @@ interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:numb
 const observations:Record<string,Witness>={};
 const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=[];
 let branchCount=0;
-function auditChoices(state:GameState,policy:Policy,event:Dilemma){
+const correctedObservations:Record<string,Witness>={};
+let correctedBranchCount=0;
+function auditChoices(state:GameState,policy:Policy,event:Dilemma,corrected=false){
+ const stats=corrected?correctedObservations:observations;
+ const common=corrected?financialPlan(state,policy,'combined'):{};
  const candidates:Observation[]=[];
  for(const choice of event.choices){
   const key=event.family+':'+choice.id;
-  const counter=observations[key]??(observations[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0,longCashWins:0,equipmentWins:0});
+  const counter=stats[key]??(stats[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0,longCashWins:0,equipmentWins:0});
   counter.seen++;
-  const commands={dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
+  const commands={...(corrected?{workloadDecisions:common.workloadDecisions,contractRenewals:common.contractRenewals}:{}),dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
   if(validateCommands(state,commands).length)continue;
   const result=advanceQuarter(state,commands);
-  branchCount++;
+  if(corrected)correctedBranchCount++;else branchCount++;
   if(!result.ok){failures.push({seed:state.seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});continue;}
   counter.feasible++;
   let follow=result.state,followUpQuarters=0;
@@ -94,14 +98,14 @@ function auditChoices(state:GameState,policy:Policy,event:Dilemma){
   // effects are not assessed solely from the initial quarter's cash expense.
   for(let i=0;i<3;i++){
    if(own(follow).status==='liquidated')break;
-   const next=advanceQuarter(follow,plan(follow,policy));
+   const next=advanceQuarter(follow,corrected?financialPlan(follow,policy,'combined'):plan(follow,policy));
    if(!next.ok)break;
    follow=next.state;followUpQuarters++;
   }
   candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state),followUpQuarters,fourQuarterCashCents:cash(follow),equipmentMW:own(follow).capacity.commissionedEquipmentMW,fixedWorkloadMW:own(follow).contracts.filter(c=>c.flexibility==='contracted').reduce((n,c)=>n+c.workloadMW,0)});
  }
  for(const row of candidates){
-  const item=observations[event.family+':'+row.choice]!;
+  const item=stats[event.family+':'+row.choice]!;
   const rivals=candidates.filter(c=>c.choice!==row.choice);
   if(!rivals.length)continue;
   if(rivals.every(c=>row.cashScore>c.cashScore)){item.cashWins++;item.cashWitness??=row;}
@@ -222,6 +226,7 @@ describe('F8B financial diagnostic',()=>{
    for(let n=0;n<horizon;n++){
     const opening=session.state;
     if(own(opening).status==='liquidated'){terminal='liquidated';break;}
+    if(mode==='combined'){const event=getDilemma(opening);if(event)auditChoices(opening,policy,event,true);}
     const commands=financialPlan(opening,policy,mode);
     const result=session.advance(commands);
     if(!result.ok){
@@ -245,11 +250,13 @@ describe('F8B financial diagnostic',()=>{
    }
    rows.push({seed,policy,mode,initial,final:financeSnapshot(session.state),settled:trace.length,terminal,trace});
   }
-  const report={rows,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  const report={rows,problems,correctedObservations,correctedBranchCount,branchFailures:failures,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
   mkdirSync('audit-results',{recursive:true});
   writeFileSync('audit-results/f8b-finance.json',JSON.stringify(report));
-  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length}));
+  console.log('F8B_FINANCE_SUMMARY',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,problems:problems.slice(0,30),problemCount:problems.length,correctedBranchCount}));
   expect(problems).toEqual([]);
+  expect(failures).toEqual([]);
+  expect(correctedBranchCount).toBeGreaterThan(0);
   expect(rows).toHaveLength(72);
  },120_000);
 });
