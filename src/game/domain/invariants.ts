@@ -22,6 +22,7 @@ import { validateGroupHistory } from '../systems/corporateGroup';
 import { validateAcquisitionMarket } from '../systems/acquisitions';
 import { validateExecutiveManagement } from '../systems/executiveManagement';
 import { validateActivistHistory } from '../systems/activistInvestors';
+import {validateMandates} from '../systems/corporateMandates';
 import { validateCorporateHistory } from '../systems/corporateOwnership';
 import { validateCampaignIdentity } from '../campaign/identity';
 import { validateProjectRisks } from '../systems/projectRisk';
@@ -594,7 +595,7 @@ export function validateGameState(state: GameState): ValidationIssue[] {
     workoutIds.add(workout.id);
   }
 
-  issues.push(...validateNewsArchive(state), ...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state), ...validateEconomicIntegration(state), ...validateRivalEconomy(state), ...validatePress(state), ...validateCyber(state), ...validateAlliance(state), ...validateIntelligence(state), ...validateRegulatory(state), ...validateStateProcurement(state), ...validateSovereign(state), ...validatePolicy(state), ...validateStrategicIntel(state));
+  issues.push(...validateNewsArchive(state), ...validateDilemmaHistory(state), ...validateCharacterMemory(state), ...validateQuantaProjects(state), ...validateExclusiveNegotiation(state), ...validateProjectRisks(state), ...validateCampaignIdentity(state), ...validateCorporateHistory(state), ...validateMandates(state), ...validateActivistHistory(state), ...validateExecutiveManagement(state), ...validateAcquisitionMarket(state), ...validateGroupHistory(state), ...validateTender(state), ...validateBankingMarket(state), ...validateCapitalMarket(state), ...validateEnergyMarket(state), ...validateTechnologyResearch(state), ...validateResourceEconomy(state), ...validateEconomicIntegration(state), ...validateRivalEconomy(state), ...validatePress(state), ...validateCyber(state), ...validateAlliance(state), ...validateIntelligence(state), ...validateRegulatory(state), ...validateStateProcurement(state), ...validateSovereign(state), ...validatePolicy(state), ...validateStrategicIntel(state));
   if(state.assemblyVersion!==undefined&&(state.assemblyVersion!==1||state.decisionBalanceVersion!==1))issues.push({code:'corporate.assembly_version_invalid',message:'Shareholder assemblies require revised decision rules.'});
   if(state.progressionVersion!==undefined&&(state.progressionVersion!==1||state.decisionBalanceVersion!==1))issues.push({code:'campaign.progression_version_invalid',message:'Progression requires revised decision rules.'});
   if(state.reputationMemoryVersion!==undefined&&(state.reputationMemoryVersion!==1||state.decisionBalanceVersion!==1))issues.push({code:'character.reputation_version_invalid',message:'Contextual reputation requires revised decision rules.'});

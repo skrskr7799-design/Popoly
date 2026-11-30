@@ -18,6 +18,7 @@ import { executeTender, type TenderAction, type TenderResult } from '../systems/
 import { executeGroupAction, controlsCompany, type GroupAction, type GroupResult } from '../systems/corporateGroup';
 import { executeAcquisition, VELA_ID, type AcquisitionAction, type AcquisitionResult } from '../systems/acquisitions';
 import { executeExecutiveAction, type ExecutiveAction, type ExecutiveResult } from '../systems/executiveManagement';
+import {proposeMandate,type Mandate,type MandateResult} from '../systems/corporateMandates';
 import { executeCorporateAction, type CorporateAction, type CorporateResult } from '../systems/corporateOwnership';
 import { isAmbition, reconcileCampaignClose, withCampaignIdentity, type Ambition } from './identity';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -329,6 +330,16 @@ export class CampaignSession {
     this.stateValue = clone(result.state);
     this.reportValue = buildQuarterReport(this.stateValue);
     return { ...result, state: clone(result.state), record: clone(result.record) };
+  }
+
+  executeMandate(quarter:number,mandate:Mandate):MandateResult{
+    if(this.pulseValue)return pulseFailure('pulse.plan_locked','Complete the active monthly plan before changing corporate ownership.');
+    const result=proposeMandate(this.stateValue,quarter,mandate);
+    if(!result.ok)return result;
+    const issues=validateGameState(result.state);
+    if(issues.length)return {ok:false,issues};
+    this.stateValue=clone(result.state);
+    return {...result,state:clone(result.state),record:clone(result.record)};
   }
 
   executeExecutive(quarter: number, action: ExecutiveAction): ExecutiveResult {

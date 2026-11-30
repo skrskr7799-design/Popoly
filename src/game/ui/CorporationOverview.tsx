@@ -8,6 +8,7 @@ import type { AcquisitionAction } from '../systems/acquisitions';
 import { ExecutiveManagementPanel } from './ExecutiveManagementPanel';
 import type { ExecutiveAction } from '../systems/executiveManagement';
 import { CorporateOwnershipPanel } from './CorporateOwnershipPanel';
+import type {Mandate} from '../systems/corporateMandates';
 import type { CorporateAction } from '../systems/corporateOwnership';
 import { ExclusiveAgreementPanel } from './DilemmaPanel';
 import { gameText } from '../../i18n/game';
@@ -35,6 +36,7 @@ type Props = {
   onExecuteGroup: (quarter:number, companyId:string, action:GroupAction)=>void;
   onExecuteAcquisition: (quarter: number, action: AcquisitionAction) => void;
   onExecuteExecutive: (quarter: number, action: ExecutiveAction) => void;
+  onMandate:(q:number,m:Mandate)=>void;
   onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
@@ -69,7 +71,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, workloadTarget,onWorkloadTargetChange,renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
+  state, report, workloadTarget,onWorkloadTargetChange,renewalDrafts, onRenewalDraftChange, onMandate,onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -146,7 +148,7 @@ export function CorporationOverview({
       <CorporateGroupPanel state={state} report={report} onExecute={onExecuteGroup}/>
     </EmpireSection>
     <EmpireSection id="empire-ownership" description="Share registers, voting control and capital resolutions.">
-      <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate}/>
+      <CorporateOwnershipPanel state={state} onExecute={onExecuteCorporate} onMandate={onMandate}/>
     </EmpireSection>
     <EmpireSection id="empire-board" description="Board mandates, executive retention and technical leadership." empty={!state.executiveManagement}>
       <ExecutiveManagementPanel state={state} onExecute={onExecuteExecutive}/>

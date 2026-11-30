@@ -1,3 +1,5 @@
+import {CorporateMandatePanel} from './CorporateMandatePanel';
+import type {Mandate} from '../systems/corporateMandates';
 import {assemblyRestricted} from '../systems/shareholderAssembly';
 import {SceneArt} from '../art/SceneArt';
 import './world/world-desk.css';
@@ -17,7 +19,7 @@ const labels: Record<CorporateAction,string> = {
   'subscribe-equity':'Subscribe to new equity',
   'distribute-dividend':'Approve dividend distribution',
 };
-export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExecute:(quarter:number,action:CorporateAction)=>void}) {
+export function CorporateOwnershipPanel({state,onExecute,onMandate}:{state:GameState;onExecute:(quarter:number,action:CorporateAction)=>void;onMandate:(q:number,m:Mandate)=>void}) {
   const [choice,setChoice]=useState<CorporateAction|null>(null);
   const own=state.operatingCompanies.find(c=>c.organizationId==='nodeworks');
   if(!own)return null;
@@ -58,6 +60,7 @@ export function CorporateOwnershipPanel({state,onExecute}:{state:GameState;onExe
       <button type="button" className="pop-primary" data-testid="confirm-corporate-action" onClick={()=>{onExecute(state.quarter,selected.action);setChoice(null);}}>{gameText('Confirm corporate transaction')}</button>
       <button type="button" className="pop-secondary-button" onClick={()=>setChoice(null)}>{gameText('Cancel')}</button>
     </article>}
+    <CorporateMandatePanel state={state} onExecute={onMandate}/>
     <h3>{gameText('Capital transaction history')}</h3>
     {(state.corporateHistory??[]).slice().reverse().map(row=><article className="pop-identity-quarter" key={row.quarter} data-testid={'corporate-record-'+row.quarter}><strong>{formatQuarter(row.quarter)} · {gameText(labels[row.action])}</strong>
       {row.transfers.map(t=><p key={t.fromId+':'+t.toId}>{name(t.fromId)} → {name(t.toId)} · {formatMoney(t.cents)}</p>)}

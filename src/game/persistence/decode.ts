@@ -20,6 +20,7 @@ import { isGroupRecord } from '../systems/corporateGroup';
 import { isAcquisitionMarket } from '../systems/acquisitions';
 import { isExecutiveState } from '../systems/executiveManagement';
 import { isActivistPurchase } from '../systems/activistInvestors';
+import {isMandateRecord} from '../systems/corporateMandates';
 import { isCorporateRecord } from '../systems/corporateOwnership';
 import { isCampaignIdentity } from '../campaign/identity';
 import { isProjectRisk } from '../systems/projectRisk';
@@ -62,6 +63,7 @@ export function isGameStateShape(value: unknown): value is GameState {
   if(state.gridExpansionVersion!==undefined&&(state.gridExpansionVersion!==1||state.assetLedgerVersion!==1))return false;
   if(state.gridExpansionProjects!==undefined&&!isGridExpansionProjects(state.gridExpansionProjects))return false;
   if(state.assetLedgerVersion!==undefined&&(state.assetLedgerVersion!==1||state.outageBalanceVersion!==1))return false;
+  if(state.mandateHistory!==undefined&&(!Array.isArray(state.mandateHistory)||!state.mandateHistory.every(isMandateRecord)))return false;
   if(state.assemblyVersion!==undefined&&(state.assemblyVersion!==1||state.decisionBalanceVersion!==1))return false;
   if(state.progressionVersion!==undefined&&(state.progressionVersion!==1||state.decisionBalanceVersion!==1))return false;
   if(state.reputationMemoryVersion!==undefined&&(state.reputationMemoryVersion!==1||state.decisionBalanceVersion!==1))return false;
