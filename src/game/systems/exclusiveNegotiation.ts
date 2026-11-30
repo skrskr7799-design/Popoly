@@ -93,7 +93,7 @@ export function recordExclusiveDecision(opening: GameState, candidate: GameState
   return { packageId: offer.packageId, basePriceCents: offer.basePriceCents, priceCents: offer.priceCents,
     outcome: choiceId.startsWith('accept-') ? 'accepted' : choiceId === 'decline' ? 'declined' : nextOffer ? 'counter-issued' : 'counter-refused',
     ...(choiceId === 'counter' && nextOffer ? { nextPackageId: nextOffer.packageId } : {}),
-    ...(opening.commercialRulesVersion===1&&choiceId==='counter'&&round!==3?{rejectionPercent:counterRisk(opening,round).rejectionPercent,redirectedMW:nextOffer?0:redirectedMW}:{}) };
+    ...(opening.commercialRulesVersion===1&&choiceId==='counter'&&(round===1||round===2)?{rejectionPercent:counterRisk(opening,round).rejectionPercent,redirectedMW:nextOffer?0:redirectedMW}:{}) };
 }
 const record = (value: unknown): value is Record<string,unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const positive = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
@@ -115,7 +115,7 @@ export function validateExclusiveDecision(state: GameState, row: NonNullable<Gam
     if (!parent || parent.outcome !== 'counter-issued' || parent.nextPackageId !== decision.packageId || parent.basePriceCents !== decision.basePriceCents) return false;
   }
   const versionedCounter=state.commercialRulesVersion===1&&row.choiceId==='counter'&&round!==3;
-  if(versionedCounter&&round!==3){
+  if(versionedCounter){
     if(decision.rejectionPercent!==counterRisk(state,round,row.quarter).rejectionPercent||decision.redirectedMW===undefined||counterRefused(state,round,row.quarter)!==(decision.outcome==='counter-refused')||(decision.outcome!=='counter-refused'&&decision.redirectedMW!==0))return false;
   }else if(decision.rejectionPercent!==undefined||decision.redirectedMW!==undefined)return false;
   if (row.choiceId === 'counter') return round < 3 &&
