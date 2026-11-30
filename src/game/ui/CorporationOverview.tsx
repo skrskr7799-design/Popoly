@@ -38,6 +38,8 @@ type Props = {
   onExecuteCorporate: (quarter: number, action: CorporateAction) => void;
   state: GameState;
   report: QuarterReport;
+  workloadTarget:number|null;
+  onWorkloadTargetChange:(target:number|null)=>void;
   renewalDrafts: Record<string, ContractRenewalDraft>;
   onRenewalDraftChange: (contractId: string, draft: ContractRenewalDraft) => void;
   selectedLoanOffers: string[];
@@ -67,7 +69,7 @@ function Metric({ label, value, detail, tone = 'neutral' }: {
 }
 
 export function CorporationOverview({
-  state, report, renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
+  state, report, workloadTarget,onWorkloadTargetChange,renewalDrafts, onRenewalDraftChange, onExecuteCorporate, onExecuteExecutive, onExecuteAcquisition, onExecuteGroup, onTender,
   selectedLoanOffers, onToggleLoanOffer, creditRequest, onCreditRequestChange,
   selectedTurnaroundActionIds, onToggleTurnaroundAction, onFileAdministration, onReorganizeAdministration, onLiquidateAdministration, onProposeWorkout,
 }: Props) {
@@ -200,7 +202,7 @@ export function CorporationOverview({
     </section>
       <ExclusiveAgreementPanel state={state}/>
       <ContractPortfolioPanel company={operating} organizations={state.organizations} report={report}
-      drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
+      workloadTarget={workloadTarget} onWorkloadTargetChange={onWorkloadTargetChange} drafts={renewalDrafts} onDraftChange={onRenewalDraftChange} />
     </EmpireSection>
     <EmpireSection id="empire-treasury" description="Entity-level cash, liabilities, financing and recovery.">
       <section className="pop-corp-section pop-corp-finance">
