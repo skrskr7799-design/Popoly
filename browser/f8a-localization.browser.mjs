@@ -255,3 +255,40 @@ test('F8D opt-in shows dated reputation evidence in both locales and restores it
  await expect(dimensions.first().locator('summary')).toContainText('Reliability · +1 / −0');
  await expect(detail).not.toContainText('relationshipScore');
 });
+
+
+test('F8E earned market disclosure uses actual entry dates and bilingual prerequisites',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8e-browser-entry.json');
+ const progress=page.getByTestId('campaign-progression');
+ await expect(progress).toBeVisible();
+ await progress.locator('summary').click();
+ await expect(progress.getByTestId('progression-0')).toContainText('Opened · Q1 · 2036');
+ await expect(progress.getByTestId('progression-1')).toContainText('Earliest entry · Q2 · 2037');
+ await expect(progress.getByTestId('progression-1')).toContainText('no active or just-closed tender');
+ await expect(progress.getByTestId('progression-2')).toContainText('Earliest entry · Q3 · 2040');
+ await expect(progress.getByTestId('progression-3')).toContainText('Earliest entry · Q4 · 2040');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(progress.getByTestId('progression-0')).toContainText('Открыто · Q1 · 2036');
+ await expect(progress.getByTestId('progression-2')).toContainText('Требуется открытие регуляторной программы.');
+ await page.setViewportSize({width:390,height:844});
+ expect(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByRole('button',{name:'Review acquisition market'}).click();
+ await expect(page.getByTestId('empire-section-empire-acquisitions')).toBeVisible();
+ await page.getByTestId('nav-command').click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await expect(progress).toBeVisible();
+ await progress.locator('summary').click();
+ await expect(progress.getByTestId('progression-0')).toContainText('Opened · Q1 · 2036');
+ await page.goto('/');
+ await page.getByTestId('start-campaign').click();
+ await expect(progress).toHaveCount(0);
+});

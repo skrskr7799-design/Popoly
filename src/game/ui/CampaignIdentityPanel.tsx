@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { GameState } from '../domain/types';
 import { AMBITIONS, AMBITION_COPY, campaignAchievements, campaignGoals, exportCampaignChronicle, measureCampaign, openingProfile, type Ambition, type CampaignGoal, type CampaignMetrics } from '../campaign/identity';
+import { acquisitionEntryQuarter,acquisitionReadiness } from '../systems/acquisitions';
+import { STATE_START } from '../systems/stateContracts';
+import { AURELIA_START } from '../systems/sovereignCapital';
 import { gameText } from '../../i18n/game';
 import { formatMillions, formatPercent, formatQuarter, formatMW } from './format';
 import { Check, Download, Flag, Trophy } from 'lucide-react';
@@ -35,6 +38,18 @@ function ProfileMetrics({ metrics }: { metrics: CampaignMetrics }) {
     <div><small>{gameText('Operational resilience')}</small><strong>{formatPercent(metrics.reliability,2)}</strong></div>
   </div>;
 }
+function Progression({state}:{state:GameState}){
+ const ready=acquisitionReadiness(state);
+ const entries=[
+  ['Mergers & acquisitions',state.acquisitionMarket?.introducedQuarter,acquisitionEntryQuarter(state),'First three quarters: gain 1 MW of effective capacity or record three healthy quarters for entry one quarter earlier.'],
+  ['Capital & equity',state.capitalMarket?.openedQuarter,10,'Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.'],
+  ['PUBLIC PROCUREMENT',state.stateProcurement?.openedQuarter,STATE_START,'Requires the regulatory programme to open.'],
+  ['SOVEREIGN CAPITAL',state.sovereignCapital?.openedQuarter,AURELIA_START,'Requires public procurement to open.'],
+ ] as const;
+ return <details data-testid="campaign-progression"><summary>{gameText('CAMPAIGN PROGRESS')}</summary>
+ {entries.map(([name,opened,earliest,condition],i)=><article key={name} className="pop-identity-quarter" data-testid={'progression-'+i}><strong>{gameText(name)}</strong><small>{opened!==undefined?gameText('Opened')+' · '+formatQuarter(opened):gameText('Earliest entry')+' · '+(i===0&&ready.settled<3&&state.campaignIdentity?.startedQuarter===1?formatQuarter(5)+' – '+formatQuarter(6):formatQuarter(earliest))}</small>{opened===undefined&&<p>{gameText(condition)}</p>}{i===0&&opened===undefined&&<p>{gameText('Effective capacity')}: +{formatMW(1)} · {gameText(ready.growth?'Met':'Not met')} · {gameText('Healthy quarters')}: {ready.healthy}/3 · {ready.settled}/3 {gameText('Settled')}. {gameText('Positive operating contribution, no service credits, arrears, unpaid operating bills or breached covenants; company operating.')}</p>}</article>)}
+ </details>;
+}
 export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { state: GameState; onAdopt?: (id: Ambition) => void; compact?: boolean }) {
   const [choice,setChoice] = useState<Ambition>('scale');
   const [expanded,setExpanded] = useState(false);
@@ -57,6 +72,7 @@ export function CampaignIdentityPanel({ state, onAdopt, compact = false }: { sta
     <h3>{gameText(AMBITION_COPY[identity.ambition].name)}</h3>
     <p>{gameText(AMBITION_COPY[identity.ambition].description)}</p>
     <Goals goals={goals}/>
+    {state.progressionVersion===1&&<Progression state={state}/>}
     {profile && <article className="pop-identity-profile" data-testid="opening-profile">
       <span className="pop-eyebrow">{gameText('EIGHT-QUARTER PROFILE')} · {formatQuarter(8)}</span>
       <h3>{gameText(profile.title)}</h3>

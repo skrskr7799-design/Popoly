@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import {mkdirSync,writeFileSync} from 'node:fs';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
@@ -5,10 +7,10 @@ import { advanceQuarter, validateCommands } from '../engine/advanceQuarter';
 import { withCampaignIdentity } from '../campaign/identity';
 import { CampaignSession, CAMPAIGN_SIMULATION_VERSION } from '../campaign/session';
 import { IndexedDbCampaignSaveRepository } from '../persistence/indexedDbRepository';
-import { createCampaignSave } from '../persistence/save';
+import { createCampaignSave,serializeCampaignSave } from '../persistence/save';
 import { moneyFromCents } from '../domain/money';
 import { validateGameState } from '../domain/invariants';
-import { executeAcquisition, introduceAcquisitionMarket, acquisitionEntryQuarter, velaControl, validateAcquisitionMarket, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_ENTRY_CASH, type AcquisitionAction } from '../systems/acquisitions';
+import { executeAcquisition, introduceAcquisitionMarket, acquisitionEntryQuarter, acquisitionReadiness, velaControl, validateAcquisitionMarket, VELA_ID, VELA_FOUNDER, VELA_INVESTOR, VELA_ENTRY_CASH, type AcquisitionAction } from '../systems/acquisitions';
 import type { GameState } from '../domain/types';
 
 const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
@@ -148,6 +150,10 @@ describe('F8E earned acquisition entry',()=>{
   }
   if(!pair)throw Error('No real earned Q5 entry in the fixed seed set');
   const {early,control}=pair,a=early.state,b=control.state;
+  expect(acquisitionReadiness(a).settled).toBe(3);
+  const fixtureSave=await createCampaignSave(a,{campaignId:'f8e-browser-entry',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+  if(!fixtureSave.ok)throw Error(fixtureSave.error.message);
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8e-browser-entry.json',serializeCampaignSave(fixtureSave.value));
   expect(a.quarter).toBe(5);expect(a.acquisitionMarket?.introducedQuarter).toBe(5);
   expect(b.acquisitionMarket).toBeUndefined();
   expect(cash(a,'meridian-group')).toBe(cash(b,'meridian-group'));
@@ -176,12 +182,15 @@ describe('F8E earned acquisition entry',()=>{
  });
  it('offers alternative growth and operating paths, never uses later observations and retains fallback',()=>{
   const session=start(2035,true);
+  expect(acquisitionReadiness(session.state)).toEqual({settled:0,growth:false,healthy:0});
   for(let q=1;q<=3;q++)close(session);
   // Projection-only controlled history: exercise the independent eligibility predicates.
   const s=structuredClone(session.state),i=s.campaignIdentity!;
   for(const r of i.quarters){r.effectiveMW=i.baseline.effectiveMW;r.operatingContributionCents=1;r.status='operating';r.serviceCreditCents=0;r.arrearsCents=0;r.payablesCents=0;r.covenantBreaches=0;}
+  expect(acquisitionReadiness(s)).toEqual({settled:3,growth:false,healthy:3});
   expect(acquisitionEntryQuarter(s)).toBe(5);
   i.quarters[0]!.serviceCreditCents=1;
+  expect(acquisitionReadiness(s)).toEqual({settled:3,growth:false,healthy:2});
   expect(acquisitionEntryQuarter(s)).toBe(6);
   i.quarters[1]!.effectiveMW=i.baseline.effectiveMW+1;
   expect(acquisitionEntryQuarter(s)).toBe(5);

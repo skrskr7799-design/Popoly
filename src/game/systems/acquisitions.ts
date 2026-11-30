@@ -24,11 +24,15 @@ export const velaControl=(s:GameState)=>!!company(s)&&(stake(s,s.holding.organiz
  * balances and existing grid allocation drawn from the background market.
  * This does not grant Meridian assets, cash, or additional regional power. */
 /** The Q5 entry is earned by Q1–Q3 settled evidence; Q6 remains the ordinary opening. */
+export function acquisitionReadiness(s:GameState){
+ const i=s.campaignIdentity,rows=i?.startedQuarter===1?i.quarters.filter(r=>r.quarter<=3):[];
+ const growth=rows.some(r=>r.effectiveMW>=i!.baseline.effectiveMW+1);
+ const healthy=rows.filter(r=>r.status==='operating'&&r.operatingContributionCents>0&&r.serviceCreditCents===0&&r.arrearsCents===0&&r.payablesCents===0&&r.covenantBreaches===0).length;
+ return {settled:rows.length,growth,healthy};
+}
 export function acquisitionEntryQuarter(s:GameState){
- const i=s.campaignIdentity;
- if(s.progressionVersion!==1||i?.startedQuarter!==1)return 6;
- const rows=i.quarters.filter(r=>r.quarter<=3);
- return rows.length===3&&(rows.some(r=>r.effectiveMW>=i.baseline.effectiveMW+1)||rows.every(r=>r.status==='operating'&&r.operatingContributionCents>0&&r.serviceCreditCents===0&&r.arrearsCents===0&&r.payablesCents===0&&r.covenantBreaches===0))?5:6;
+ const {settled,growth,healthy}=acquisitionReadiness(s);
+ return s.progressionVersion===1&&settled===3&&(growth||healthy===3)?5:6;
 }
 export function introduceAcquisitionMarket(s:GameState):GameState{
   if(s.acquisitionMarket||!s.campaignIdentity||s.quarter<acquisitionEntryQuarter(s))return s;

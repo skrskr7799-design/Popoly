@@ -1742,6 +1742,15 @@ const ru: Record<string, string> = {
   "8% discount only on delivered volume above the binding baseline; four quarters, first 6 MW priority.": "Скидка 8% только на обслуженный объём сверх зафиксированного порога; четыре квартала, приоритет на первые 6 МВт.",
   "Standard-rate volume threshold": "Порог объёма по обычной цене",
   "Discount applies only above this threshold": "Скидка действует только сверх этого порога",
+  "First three quarters: gain 1 MW of effective capacity or record three healthy quarters for entry one quarter earlier.": "В первые три квартала увеличьте эффективную мощность на 1 МВт или завершите три устойчивых квартала, чтобы получить доступ на квартал раньше.",
+  "Operating Vela, group management, no active or just-closed tender, no acquisition this quarter.": "Vela работает, управление группой открыто, нет активного или только что завершённого тендера и сделки приобретения в текущем квартале.",
+  "Requires the regulatory programme to open.": "Требуется открытие регуляторной программы.",
+  "Requires public procurement to open.": "Требуется открытие государственных закупок.",
+  "Earliest entry": "Не ранее",
+  "Opened": "Открыто",
+  "Healthy quarters": "Устойчивые кварталы",
+  "Settled": "Завершено",
+  "Positive operating contribution, no service credits, arrears, unpaid operating bills or breached covenants; company operating.": "Положительный операционный денежный вклад, отсутствие компенсаций за SLA, просрочки, неоплаченных операционных счетов и нарушенных ковенантов; компания продолжает работу.",
 };
 
 export function gameText(source: string, locale?: Locale): string {

@@ -42,12 +42,12 @@ import { getExecutiveCrises } from '../systems/executiveCrises';
 import { getTurnaroundAction } from '../scenario/turnaround';
 
 // Event, strategy and execution workspaces are not needed for the initial command view.
-const QuarterStrategyOverview = lazy(()=>import('./QuarterStrategyOverview').then(m=>({default:m.QuarterStrategyOverview})));
-const ExecutivePlanReview = lazy(()=>import('./ExecutivePlanReview').then(m=>({default:m.ExecutivePlanReview})));
+const QuarterStrategyOverview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterStrategyOverview})));
+const ExecutivePlanReview = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.ExecutivePlanReview})));
 const EventChronicle = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.EventChronicle})));
 const QuantaProjectsPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.QuantaProjectsPanel})));
 const ExclusiveAgreementPanel = lazy(()=>import('./DilemmaPanel').then(m=>({default:m.ExclusiveAgreementPanel})));
-const QuarterPulsePanel = lazy(()=>import('./QuarterPulsePanel').then(m=>({default:m.QuarterPulsePanel})));
+const QuarterPulsePanel = lazy(()=>import('./PlanningWorkspace').then(m=>({default:m.QuarterPulsePanel})));
 const WorldDesk = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldDesk})));
 const WorldNews = lazy(()=>import('./world/WorldDesk').then(m=>({default:m.WorldNews})));
 const CorporationOverview = lazy(()=>import('./CorporationOverview').then(m=>({default:m.CorporationOverview})));
@@ -221,19 +221,23 @@ export default function CampaignApp() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState<string | null>(null);
 
+  const resetPlan = () => {
+    setSelected([]);setSelectedExpediteOrders([]);setSelectedProcurement(null);
+    setSelectedTurnaroundActions([]);setRenewalDrafts({});setWorkloadTarget(null);
+    setSelectedLoanOffers([]);setCreditRequest({borrowerId:'nodeworks',amountDollars:'',termQuarters:'4',collateral:''});
+  };
+  const applyResult = (result:{ok:true}|{ok:false;issues:ValidationIssue[]}) => {
+    if(!result.ok){setIssues(result.issues);return;}
+    setIssues([]);setRevision(v=>v+1);
+  };
+
   const startCampaign = (ambition: Ambition,boundedEvents: boolean,seed:number,autonomousRival:boolean,reputation:boolean) => {
     const next = CampaignSession.start({ seed, ambition, repository: campaignRepository,...(boundedEvents?{eventRulesVersion:1 as const,outageBalanceVersion:1 as const,decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const}:{}) ,...(autonomousRival?{earlyRivalVersion:1 as const,rivalStrategyVersion:1 as const,rivalPowerVersion:1 as const,rivalCrisisVersion:1 as const,rivalCreditVersion:1 as const,rivalRestructureVersion:1 as const,rivalDisposalVersion:1 as const}:{}) ,...(reputation?{reputationMemoryVersion:1 as const}:{}) });
     setSession(next);
     setActiveView('command');
     setReviewMode('plan');
     setNavigationTarget('campaign-view-title');
-    setSelected([]);
-    setSelectedExpediteOrders([]);
-    setSelectedProcurement(null);
-    setSelectedTurnaroundActions([]);
-    setRenewalDrafts({}); setWorkloadTarget(null);
-    setSelectedLoanOffers([]);
-    setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
+    resetPlan();
     setReport(null);
     setIssues([]);
     setStorageMessage(null);
@@ -287,13 +291,7 @@ export default function CampaignApp() {
         setActiveView('command');
         setReviewMode('plan');
         setNavigationTarget('campaign-view-title');
-        setSelected([]);
-        setSelectedExpediteOrders([]);
-        setSelectedProcurement(null);
-        setSelectedTurnaroundActions([]);
-        setRenewalDrafts({}); setWorkloadTarget(null);
-        setSelectedLoanOffers([]);
-        setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
+        resetPlan();
         setReport(null);
         setIssues([]);
         setStorageMessage(result.value.recoveredFromPrevious
@@ -351,13 +349,7 @@ export default function CampaignApp() {
         setActiveView('command');
         setReviewMode('plan');
         setNavigationTarget('campaign-view-title');
-        setSelected([]);
-        setSelectedExpediteOrders([]);
-        setSelectedProcurement(null);
-        setSelectedTurnaroundActions([]);
-        setRenewalDrafts({}); setWorkloadTarget(null);
-        setSelectedLoanOffers([]);
-        setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
+        resetPlan();
         setReport(null);
         setIssues([]);
         setShowStorage(false);
@@ -521,13 +513,7 @@ export default function CampaignApp() {
     setReviewMode('outcome');
     setActiveView('review');
     setNavigationTarget('campaign-view-title');
-    setSelected([]);
-    setSelectedExpediteOrders([]);
-    setSelectedProcurement(null);
-    setSelectedTurnaroundActions([]);
-    setRenewalDrafts({}); setWorkloadTarget(null);
-    setSelectedLoanOffers([]);
-    setCreditRequest({ borrowerId: 'nodeworks', amountDollars: '', termQuarters: '4', collateral: '' });
+    resetPlan();
     setIssues([]);
     setRevision((value) => value + 1);
   };
@@ -635,7 +621,7 @@ export default function CampaignApp() {
         onReorganizeAdministration={completeNodeWorksReorganization}
         onLiquidateAdministration={liquidateNodeWorks}
         onProposeWorkout={proposeNodeWorksWorkout}
-      /> : activeView === 'markets' ? <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined} onStrategicIntel={(quarter,action)=>{const result=session.executeStrategicIntel(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onPolicy={(quarter,action)=>{const result=session.executePolicy(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onSovereign={(quarter,action)=>{const result=session.executeSovereign(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onStateBid={(quarter,bid)=>{const result=session.executeStateBid(quarter,bid);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onRegulatory={(quarter,action)=>{const result=session.executeRegulatory(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onIntelligence={(quarter,action)=>{const result=session.executeIntelligence(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onSignAlliance={quarter=>{const result=session.signAlliance(quarter);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onCyber={(quarter,action)=>{const result=session.executeCyber(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onPress={(quarter,action)=>{const result=session.executePress(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onIntegration={(quarter,action)=>{const result=session.executeIntegrationAuction(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onInvestFactory={quarter=>{const result=session.investFactory(quarter);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onResearch={(quarter,action)=>{const result=session.executeResearch(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onEnergy={(quarter,action)=>{const result=session.executeEnergy(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}} onTrade={(quarter,action)=>{const result=session.executeMarket(quarter,action);if(!result.ok){setIssues(result.issues);return;}setIssues([]);setRevision(v=>v+1);}}/> :
+      /> : activeView === 'markets' ? <MarketsOverview state={state} report={currentReport} activityReport={report ?? undefined} onStrategicIntel={(quarter,action)=>applyResult(session.executeStrategicIntel(quarter,action))} onPolicy={(quarter,action)=>applyResult(session.executePolicy(quarter,action))} onSovereign={(quarter,action)=>applyResult(session.executeSovereign(quarter,action))} onStateBid={(quarter,bid)=>applyResult(session.executeStateBid(quarter,bid))} onRegulatory={(quarter,action)=>applyResult(session.executeRegulatory(quarter,action))} onIntelligence={(quarter,action)=>applyResult(session.executeIntelligence(quarter,action))} onSignAlliance={quarter=>applyResult(session.signAlliance(quarter))} onCyber={(quarter,action)=>applyResult(session.executeCyber(quarter,action))} onPress={(quarter,action)=>applyResult(session.executePress(quarter,action))} onIntegration={(quarter,action)=>applyResult(session.executeIntegrationAuction(quarter,action))} onInvestFactory={quarter=>applyResult(session.investFactory(quarter))} onResearch={(quarter,action)=>applyResult(session.executeResearch(quarter,action))} onEnergy={(quarter,action)=>applyResult(session.executeEnergy(quarter,action))} onTrade={(quarter,action)=>applyResult(session.executeMarket(quarter,action))}/> :
         activeView === 'events' ? <section className="pop-event-workspace pop-world-workspace">
           <WorldDesk state={state} shipments={shipmentCount} quotes={quoteCount}/>
           <section id="world-decisions" className="pop-world-decisions" tabIndex={-1}><h2>{gameText('Decision desk')}</h2>
