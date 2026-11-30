@@ -184,8 +184,9 @@ function updateActor(
       const orderPlacedQuarter = metrics.expansionOrderPlacedQuarter;
       const equipmentDelivered = Number.isFinite(orderPlacedQuarter) && state.equipmentOrders.some((order) =>
         order.buyerId === actorId && order.placedQuarter === orderPlacedQuarter && order.status === 'delivered');
-      if ((immediateFirmPowerHeadroomMW >= 2 || (metrics.auctionReservedPowerMW ?? 0) >= 2) && equipmentDelivered) {
+      if ((state.rivalPowerVersion===1?(metrics.paidReservedPowerMW??0)>=2||(metrics.auctionReservedPowerMW??0)>=2:immediateFirmPowerHeadroomMW >= 2 || (metrics.auctionReservedPowerMW ?? 0) >= 2) && equipmentDelivered) {
         if ((metrics.auctionReservedPowerMW ?? 0) >= 2) metrics.auctionReservedPowerMW = 0;
+        if(state.rivalPowerVersion===1)metrics.paidReservedPowerMW=0;
         metrics.expansionPipelineQuarters = 0;
         metrics.effectiveCapacityMinMW = (metrics.effectiveCapacityMinMW ?? 0) + 2;
         metrics.effectiveCapacityMaxMW = (metrics.effectiveCapacityMaxMW ?? 0) + 2;
@@ -447,7 +448,7 @@ export function advanceAutonomousActors(
   // player's power initiative uses. Player-sponsored projects resolve first.
   const kestrelCompleted = actions.some((action) =>
     action.actorId === 'kestrel-compute' && action.kind === 'capacity-expansion-completed');
-  if (kestrelCompleted && regionalMarkets[0] && (state.actors.find(a=>a.organizationId==='kestrel-compute')?.hiddenMetrics.auctionReservedPowerMW??0)<2) {
+  if (state.rivalPowerVersion!==1 && kestrelCompleted && regionalMarkets[0] && (state.actors.find(a=>a.organizationId==='kestrel-compute')?.hiddenMetrics.auctionReservedPowerMW??0)<2) {
     regionalMarkets = regionalMarkets.map((market, index) => index === 0 ? {
       ...market,
       immediateFirmPowerHeadroomMW: market.immediateFirmPowerHeadroomMW - 2,
