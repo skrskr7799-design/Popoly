@@ -28,6 +28,7 @@ export function CharacterDossiers({ state }: { state: GameState }) {
         <div className="pop-dossier-evidence"><h4>{gameText('Known priorities')}</h4><p>{gameText(current.priority)}</p>
         <h4>{gameText('Intelligence assessment')}</h4>
         {current.signal ? <div className="pop-character-signal"><strong>{gameText(current.signal.label)}</strong><small>{gameText('Estimated')} · {gameText('Confidence')} {Math.round(current.signal.confidence * 100)}% · {formatQuarter(current.signal.observedQuarter)}</small><div className="pop-dossier-confidence" aria-hidden="true"><i style={{width:Math.round(current.signal.confidence*100)+'%'}}/></div></div> : <p className="pop-muted">{gameText('No reliable indication of the next move.')}</p>}
+        {current.dimensions?.map(d=><details key={d.label} data-testid="reputation-dimension"><summary>{gameText(d.label)} · +{d.positive.length} / −{d.negative.length}</summary>{[...d.positive,...d.negative].sort((a,b)=>b.quarter-a.quarter).map((e,i)=><div className="pop-character-memory" key={i}><small>{formatQuarter(e.quarter)}</small><span>{gameText(e.label)}</span></div>)}</details>)}
         <h4>{gameText('Observed interactions')}</h4>
         {current.memories.length ? current.memories.map((entry, index) => <div className="pop-character-memory" key={entry.quarter + ':' + index}><small>{formatQuarter(entry.quarter)}</small><span>{gameText(entry.label)}</span></div>) : <p>{gameText('No recorded interactions yet.')}</p>}
       </div></article>
