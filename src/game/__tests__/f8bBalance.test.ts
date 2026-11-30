@@ -1,0 +1,154 @@
+import {describe,it,expect} from 'vitest';
+import {CampaignSession,CAMPAIGN_SIMULATION_VERSION,isCampaignSimulationCompatible} from '../campaign/session';
+import {advanceQuarter,validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
+import {getDilemma,type Dilemma} from '../systems/dilemmas';
+import {decisionPreview} from '../systems/dilemmaPreview';
+import {getRenewalOpportunities} from '../systems/renewalOpportunities';
+import {quantaFollowOn} from '../systems/quantaForge';
+import {validateGameState} from '../domain/invariants';
+import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
+import {loadCampaignSave} from '../persistence/load';
+import type {GameState} from '../domain/types';
+import type {QuarterReport} from '../systems/quarterReport';
+import {mkdirSync,writeFileSync} from 'node:fs';
+
+const seeds=[1,7,11,19,42,73,99,127,255,511,1024,2035];
+const policies=['cash','growth','resilience'] as const;
+type Policy=typeof policies[number];
+const horizon=24;
+const own=(s:GameState)=>s.operatingCompanies.find(c=>c.organizationId==='nodeworks')!;
+const cash=(s:GameState)=>s.organizations.filter(o=>o.id===s.holding.organizationId||o.id==='nodeworks').reduce((sum,o)=>sum+o.cashCents,0);
+const ops=(r:QuarterReport)=>r.companies.find(c=>c.companyId==='nodeworks')!.operations;
+const closeScore=(r:QuarterReport)=>ops(r).operatingCashContributionCents-(r.dilemmaOutcome?.costCents??0);
+
+function plan(state:GameState,policy:Policy):QuarterCommands{
+ let commands:QuarterCommands={};
+ const add=(candidate:QuarterCommands)=>{if(validateCommands(state,candidate).length===0)commands=candidate;};
+ // Use public expiring agreements, not the customer's confidential price ceiling.
+ for(const opportunity of getRenewalOpportunities(state).filter(x=>x.customerId==='asterion-ai'&&x.companyId==='nodeworks')){
+  const contract=own(state).contracts.find(c=>c.id===opportunity.contractId)!;
+  const offer=contract.renewalCounteroffer;
+  const renewal=offer?.expiresQuarter===state.quarter?{contractId:contract.id,offeredPriceCentsPerMWQuarter:offer.priceCentsPerMWQuarter,offeredWorkloadMW:offer.workloadMW,termQuarters:offer.termQuarters,acceptCounteroffer:true}:{contractId:contract.id,offeredPriceCentsPerMWQuarter:Math.round(contract.priceCentsPerMWQuarter*.95),offeredWorkloadMW:contract.workloadMW,termQuarters:4};
+  add({...commands,contractRenewals:[...(commands.contractRenewals??[]),renewal]});
+ }
+ const event=getDilemma(state);
+ if(event){
+  const order=choices(state,event,policy);
+  for(const id of [...order,event.defaultChoice]){
+   if(!event.choices.some(c=>c.id===id))continue;
+   const next={...commands,dilemmaResponse:{eventId:event.id,choiceId:id}};
+   if(!validateCommands(state,next).length){commands=next;break;}
+  }
+ }
+ const cap=own(state).capacity;
+ const initiatives=policy==='growth'&&state.quarter<=8?['negotiate-firm-power','capacity-expansion-phase-i','secure-equipment-allocation']:policy==='resilience'&&state.quarter<=12&&cap.reliability<.995?['resilience-security-program']:policy==='cash'?[]:[];
+ for(const id of initiatives){
+  if(id==='negotiate-firm-power'&&(state.regionalMarkets[0]?.immediateFirmPowerHeadroomMW??0)<2)continue;
+  if(id==='capacity-expansion-phase-i'&&cap.installedITMW>=30)continue;
+  if(id==='secure-equipment-allocation'&&cap.commissionedEquipmentMW>=30)continue;
+  add({...commands,launchInitiatives:[...(commands.launchInitiatives??[]),id]});
+ }
+ return commands;
+}
+function choices(state:GameState,event:Dilemma,policy:Policy):string[]{
+ if(event.family==='substation-outage'){
+  if(policy==='cash')return ['wait','curtail','reserve'];
+  if(policy==='resilience')return ['curtail','reserve','wait'];
+  return ['reserve','curtail','wait'];
+ }
+ if(event.family==='grid-inspection')return policy==='cash'?['defer','repair']:['repair','defer'];
+ if(event.family==='sla-premium'||event.family==='sla-bargain'){
+  if(policy==='cash')return ['decline'];
+  return event.choices.map(c=>({id:c.id,p:decisionPreview(state,event,c.id)})).sort((a,b)=>{
+   const value=(x:typeof a)=>x.p?.kind==='sla'?(policy==='resilience'?x.p.downsideDeltaCents??x.p.netDeltaCents:x.p.netDeltaCents):0;
+   return value(b)-value(a);
+  }).map(x=>x.id);
+ }
+ if(event.family.startsWith('exclusive-'))return policy==='cash'?['decline']:policy==='growth'?['counter',...event.choices.filter(c=>c.id.startsWith('accept-')).map(c=>c.id),'decline']:[...event.choices.filter(c=>c.id.startsWith('accept-')).map(c=>c.id),'decline'];
+ if(event.family==='quanta-offer')return policy==='cash'?['decline']:policy==='growth'||quantaFollowOn(state)?['full','pilot','decline']:['pilot','decline'];
+ if(event.family==='quanta-recovery')return policy==='cash'?['salvage','abandon']:['rework','salvage','abandon'];
+ if(event.family==='equipment-window')return policy==='growth'?['reserve','decline']:['decline'];
+ return [event.defaultChoice];
+}
+interface Observation {seed:number;quarter:number;policy:Policy;choice:string;cashScore:number;deliveryMW:number;creditsCents:number;leadership:number;costCents:number;nextCashCents:number}
+interface Witness {seen:number;feasible:number;cashWins:number;deliveryWins:number;pareto:number;cashWitness?:Observation;deliveryWitness?:Observation}
+const observations:Record<string,Witness>={};
+const failures:Array<{seed:number;policy:Policy;quarter:number;codes:string[]}>=[];
+let branchCount=0;
+function auditChoices(state:GameState,policy:Policy,event:Dilemma){
+ const candidates:Observation[]=[];
+ for(const choice of event.choices){
+  const key=event.family+':'+choice.id;
+  const counter=observations[key]??(observations[key]={seen:0,feasible:0,cashWins:0,deliveryWins:0,pareto:0});
+  counter.seen++;
+  const commands={dilemmaResponse:{eventId:event.id,choiceId:choice.id}};
+  if(validateCommands(state,commands).length)continue;
+  const result=advanceQuarter(state,commands);
+  branchCount++;
+  if(!result.ok){failures.push({seed:state.seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});continue;}
+  counter.feasible++;
+  candidates.push({seed:state.seed,quarter:state.quarter,policy,choice:choice.id,cashScore:closeScore(result.report),deliveryMW:ops(result.report).deliveredWorkloadMW,creditsCents:ops(result.report).serviceCreditCents,leadership:result.report.dilemmaOutcome?.leadership??0,costCents:result.report.dilemmaOutcome?.costCents??0,nextCashCents:cash(result.state)});
+ }
+ for(const row of candidates){
+  const item=observations[event.family+':'+row.choice]!;
+  const rivals=candidates.filter(c=>c.choice!==row.choice);
+  if(!rivals.length)continue;
+  if(rivals.every(c=>row.cashScore>c.cashScore)){item.cashWins++;item.cashWitness??=row;}
+  if(rivals.every(c=>row.deliveryMW>c.deliveryMW+1e-7)){item.deliveryWins++;item.deliveryWitness??=row;}
+  if(!rivals.some(c=>c.cashScore>=row.cashScore&&c.deliveryMW>=row.deliveryMW-1e-7&&c.creditsCents<=row.creditsCents&&c.leadership<=row.leadership&&
+   (c.cashScore>row.cashScore||c.deliveryMW>row.deliveryMW+1e-7||c.creditsCents<row.creditsCents||c.leadership<row.leadership)))item.pareto++;
+ }
+}
+
+function run(seed:number,policy:Policy,audit:boolean){
+ const session=CampaignSession.start({seed,eventRulesVersion:1,ambition:policy==='cash'?'bottleneck':policy==='growth'?'scale':'resilience'});
+ let settled=0,revenueCents=0,creditsCents=0,commitmentsCents=0,redirectedMW=0;
+ let terminal='horizon';
+ for(let n=0;n<horizon;n++){
+  const state=session.state;
+  if(own(state).status==='liquidated'){terminal='liquidated';break;}
+  const event=getDilemma(state);
+  if(audit&&event)auditChoices(state,policy,event);
+  const result=session.advance(plan(state,policy));
+  if(!result.ok){
+   terminal=result.issues.map(x=>x.code).join(',');
+   if(audit)failures.push({seed,policy,quarter:state.quarter,codes:result.issues.map(x=>x.code)});
+   break;
+  }
+  const next=result.state,o=ops(result.report);
+  const violations=validateGameState(next);
+  if(violations.length&&audit)failures.push({seed,policy,quarter:state.quarter,codes:violations.map(x=>x.code)});
+  if(audit&&(next.quarter!==state.quarter+1||o.grossRevenueCents!==o.revenueCents+o.serviceCreditCents))failures.push({seed,policy,quarter:state.quarter,codes:['audit.accounting_or_chronology']});
+  settled++;revenueCents+=o.revenueCents;creditsCents+=o.serviceCreditCents;commitmentsCents+=result.report.projectCashCommitmentCents??0;redirectedMW+=result.report.dilemmaOutcome?.exclusiveDecision?.redirectedMW??0;
+ }
+ const state=session.state;
+ return {seed,policy,settled,terminal,cashCents:cash(state),revenueCents,creditsCents,commitmentsCents,redirectedMW,state};
+}
+
+describe('F8B campaign balance audit',()=>{
+ it('runs 36 campaign trajectories and evaluates feasible alternatives from actual reached states',async()=>{
+  const rows=[];
+  for(const seed of seeds)for(const policy of policies){
+   const result=run(seed,policy,true);
+   const {state,...row}=result;rows.push(row);
+   // Round-trip completed histories including rule flags and news records.
+   const save=await createCampaignSave(state,{campaignId:'audit-'+seed+'-'+policy,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+   if(!save.ok)failures.push({seed,policy,quarter:state.quarter,codes:[save.error.code]});
+   else {
+    const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+    if(!loaded.ok)failures.push({seed,policy,quarter:state.quarter,codes:[loaded.error.code]});
+    else expect(loaded.value.state).toEqual(state);
+   }
+  }
+  const report={seeds,policies,horizon,rows,settledQuarters:rows.reduce((n,r)=>n+r.settled,0),branchCount,observations,failures};
+  mkdirSync('audit-results',{recursive:true});
+  writeFileSync('audit-results/f8b-balance.json',JSON.stringify(report,null,2));
+  console.log('F8B_BALANCE_SUMMARY',JSON.stringify(report));
+  expect(failures).toEqual([]);
+  expect(rows.reduce((n,r)=>n+r.settled,0)).toBeGreaterThanOrEqual(36*8);
+  expect(branchCount).toBeGreaterThan(0);
+ },120_000);
+ it('replays the same policy and seed without changes to state or aggregate results',()=>{
+  for(const policy of policies)expect(run(42,policy,false)).toEqual(run(42,policy,false));
+ },60_000);
+});
