@@ -14,7 +14,7 @@ export type DecisionPreview =
  | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
  | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number; maxRevenueDeltaCents?:number; revenueBreakEvenPossible?:boolean; baselineMW?:number}
- | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
+ | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number; promisesKept?:number; promisesBroken?:number}
  | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'equipment'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate};
