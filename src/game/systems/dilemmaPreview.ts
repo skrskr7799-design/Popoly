@@ -13,7 +13,7 @@ export type DecisionPreview =
  | {kind:'outage'; reserveAvailableMW:number; reservedMW:number; rateCentsPerMWWeek?:number; contractedMW:number; flexibleMW:number; reliability:number; minCostCents:number; maxCostCents:number; minDeliveredMW:number; maxDeliveredMW:number; minContributionCents:number; maxContributionCents:number; minCreditsCents:number; maxCreditsCents:number; minShortfallMW:number; maxShortfallMW:number}
  | {kind:'operations'; deliveredMW:number; contributionDeltaCents:number; creditsCents:number; contractedShortfallMW:number}
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
- | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number}
+ | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number; maxRevenueDeltaCents?:number; revenueBreakEvenPossible?:boolean}
  | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
  | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate}
@@ -71,7 +71,7 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
   const spareMW=Math.max(0,calculateEffectiveCapacityMW(company)-committed-existing);
   const discountCostCents=Math.round(existing*(offer.basePriceCents-offer.priceCents));
   // Revenue-only break-even, not a profit guarantee. Extra energy and other costs are excluded.
-  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents}:{})};
+  return {kind:'exclusive',priceCents:offer.priceCents,basePriceCents:offer.basePriceCents,priorityMW:terms.priorityMW,term:terms.term,...(state.commercialRulesVersion===1&&flexible?{spareMW,discountCostCents,breakEvenExtraMW:discountCostCents/offer.priceCents,...(state.decisionBalanceVersion===1?{maxRevenueDeltaCents:Math.round(spareMW*offer.priceCents)-discountCostCents,revenueBreakEvenPossible:Math.round(spareMW*offer.priceCents)>=discountCostCents}:{})}:{})};
  }
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
