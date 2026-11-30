@@ -394,18 +394,26 @@ describe('F8C autonomous credit',()=>{
   const flows=rivalOperatingFlows(s),m=s.regionalMarkets[0]!,a=actor(s).hiddenMetrics;
   m.referenceEnergyPriceCentsPerMWh=moneyFromCents(Math.round((flows.receiptsCents-flows.externalCostsDueCents-margin)/(Math.min(a.currentWorkloadMW!,a.effectiveCapacityMW!)*m.quarterHours)));
  }
- function financed(){
+ function financed(fullQuarter=false){
   // Controlled boundary fixture: one expensive operating period consumes
   // savings without crossing the reserve, then a profitable period restores
   // some liquidity but not enough to fund both expansion resources.
   let s=start();actor(s).hiddenMetrics.currentWorkloadMW=24;
   priceForMargin(s,120_000_000-cash(s,RIVAL_ID));
-  s=boundary(s);
+  const close=(state:GameState)=>{
+   if(!fullQuarter)return boundary(state);
+   const result=advanceQuarter(state);
+   if(!result.ok)throw Error(JSON.stringify(result.issues));
+   expect(validateGameState(result.state)).toEqual([]);
+   return result.state;
+  };
+  s=close(s);
   expect(s.rivalEconomy!.history[0]!.orderId).toBeUndefined();
   expect(rivalCrisisPhase(s)).toBe('normal');
   actor(s).hiddenMetrics.currentWorkloadMW=24;
   priceForMargin(s,40_000_000);
-  const next=boundary(s);
+  const next=close(s);
+  expect(next.rivalEconomy!.history.at(-1)!.creditDrawCents).toBeGreaterThan(0);
   return {opening:s,next,row:next.rivalEconomy!.history.at(-1)!};
  }
  it('requires positive coverage and actual bank liquidity',()=>{
@@ -434,7 +442,7 @@ describe('F8C autonomous credit',()=>{
   expect(rivalCreditAmount(next,1,40_000_000)).toBe(0);
  });
  it('persists an active debt and puts missed bank service into workout without forgiveness',async()=>{
-  let {next:s}=financed();
+  let {next:s}=financed(true);
   const repository=new IndexedDbCampaignSaveRepository({databaseName:'f8c-credit-active'});
   const save=await createCampaignSave(s,{campaignId:'f8c-credit-active',simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00.000Z',updatedAt:'2035-01-01T00:00:00.000Z'});
   if(!save.ok)throw Error(save.error.message);
@@ -458,7 +466,7 @@ describe('F8C autonomous credit',()=>{
   expect(validateGameState(s)).toEqual([]);
  });
  it('uses ordinary quarter settlement to repay principal and interest to Northstar',()=>{
-  let {next:s,row}=financed();
+  let {next:s,row}=financed(true);
   const draw=row.creditDrawCents!;
   s.regionalMarkets[0]!.referenceEnergyPriceCentsPerMWh=moneyFromCents(7200);
   let principal=0,interest=0;
