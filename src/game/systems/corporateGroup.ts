@@ -1,3 +1,4 @@
+import {assemblyRestricted,ASSEMBLY_MESSAGE} from './shareholderAssembly';
 import type { GameState, ValidationIssue } from '../domain/types';
 import type { QuarterReport } from './quarterReport';
 import { moneyFromCents } from '../domain/money';
@@ -46,6 +47,7 @@ export function executeGroupAction(s:GameState,quarter:number,id:string,action:G
  const holding=s.holding.organizationId,c=own(s,id)!,transfers:GroupTransfer[]=[];
  if(action==='capital-support')transfers.push({fromId:holding,toId:id,cents:SUPPORT_CENTS});
  if(action==='dividend'){
+   if(assemblyRestricted(s))return fail('corporate.assembly',ASSEMBLY_MESSAGE);
    if(!clear(s,id)||(org(s,id)?.cashCents??0)-DISTRIBUTION_CENTS<RESERVE_CENTS)return fail('group.reserve','Dividend requires clear obligations and a subsidiary cash reserve of USD 600k.');
    transfers.push(...allocate(s,id,DISTRIBUTION_CENTS));
  }
@@ -102,6 +104,7 @@ export function validateGroupHistory(s:GameState):ValidationIssue[]{
   if(row.action==='resilience-upgrade'){if(++upgrades>1||!single(VELA_ID,SUPPLIER,UPGRADE_CENTS)||row.completionQuarter!==row.quarter+2||(row.completedQuarter!==undefined&&(row.completedQuarter<row.completionQuarter||row.completedQuarter>s.quarter)))return bad();}
   else if(row.completionQuarter!==undefined||row.completedQuarter!==undefined)return bad();
   if(row.action==='dividend'){
+    if(assemblyRestricted(s,row.quarter))return bad();
     const matches=valid.some(b=>{
       const owners=[...b].filter(([,n])=>n>0).sort(([a],[b])=>a.localeCompare(b));let used=0;
       const expected=owners.map(([id,n],i)=>{const cents=i===owners.length-1?DISTRIBUTION_CENTS-used:Number(BigInt(DISTRIBUTION_CENTS)*BigInt(n)/BigInt(VELA_SHARES));used+=cents;return {fromId:VELA_ID,toId:id,cents};}).filter(t=>t.cents>0);
