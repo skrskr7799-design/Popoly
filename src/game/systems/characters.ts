@@ -128,26 +128,18 @@ export type ReputationEvidence={quarter:number;label:string};
 export interface ReputationDimension{label:string;positive:ReputationEvidence[];negative:ReputationEvidence[]}
 /** Each dimension is a bounded evidence record, never a private trust score.
  * Neutral transactions and a lack of observations are not failures. */
-export function reputationDimensions(s:GameState,id:CharacterId):ReputationDimension[]{
+function dimensionsFromEvidence(s:GameState,id:CharacterId,observations:ReputationEvidence[]):ReputationDimension[]{
  if(s.reputationMemoryVersion!==1)return [];
- const recent=(quarter:number)=>quarter<s.quarter&&quarter>=s.quarter-12;
- const memory=(kind:MemoryKind)=> (s.characterMemory??[]).filter(m=>m.characterId===id&&m.kind===kind&&recent(m.quarter)).map(m=>({quarter:m.quarter,label:labels[kind]}));
- const service=()=>({label:'Reliability',positive:memory('service-kept'),negative:[...memory('sla-breach'),...memory('service-shortfall')]});
- if(id==='daniel-crow'){
-  const promises=(s.strategicAlliance?.agreement?.observations??[]).filter(o=>recent(o.quarter));
-  return [service(),{label:'Strategic promises',positive:promises.filter(o=>o.kept).map(o=>({quarter:o.quarter,label:'Promise kept'})),negative:promises.filter(o=>!o.kept).map(o=>({quarter:o.quarter,label:'Promise broken'}))}];
- }
+ const recent=observations.filter(o=>o.quarter<s.quarter&&o.quarter>=s.quarter-12).sort((a,b)=>a.quarter-b.quarter);
+ const dimension=(label:string,good:string,bad:string,other?:string)=>({label,positive:recent.filter(o=>o.label===good),negative:recent.filter(o=>o.label===bad||o.label===other)});
+ const service=()=>dimension('Reliability',labels['service-kept'],labels['sla-breach'],labels['service-shortfall']);
+ if(id==='daniel-crow')return [service(),dimension('Strategic promises','Promise kept','Promise broken')];
  if(id==='lena-orlova')return [service()];
- if(id==='inspector-ramos'){
-  const rows=(s.dilemmaHistory??[]).filter(r=>r.family==='grid-inspection'&&recent(r.quarter));
-  return [{label:'Compliance',positive:rows.filter(r=>r.choiceId==='repair').map(r=>({quarter:r.quarter,label:'Corrective work completed'})),negative:rows.filter(r=>r.choiceId==='defer').map(r=>({quarter:r.quarter,label:'Corrective work deferred'}))}];
- }
- if(id==='aurelia-director'){
-  const rows=(s.sovereignCapital?.observations??[]).filter(o=>recent(o.quarter));
-  return [{label:'Strategic promises',positive:rows.filter(o=>o.kept).map(o=>({quarter:o.quarter,label:'Strategic condition fulfilled'})),negative:rows.filter(o=>!o.kept).map(o=>({quarter:o.quarter,label:'Strategic condition breached'}))}];
- }
+ if(id==='inspector-ramos')return [dimension('Compliance','Corrective work completed','Corrective work deferred')];
+ if(id==='aurelia-director')return [dimension('Strategic promises','Strategic condition fulfilled','Strategic condition breached')];
  return [];
 }
+export function reputationDimensions(s:GameState,id:CharacterId){return getPublicCharacters(s).find(d=>d.id===id)?.dimensions??[];}
 export interface PublicCharacterDossier {
   id: CharacterId; name: string; organizationId: string; role: string; reputation: string; priority: string;
   memories: Array<{ quarter: number; label: string }>;
@@ -187,7 +179,7 @@ export function getPublicCharacters(state: GameState): PublicCharacterDossier[] 
     if(entry.id==='mara-voss')for(const e of state.strategicIntelligence?.exposures??[])if(e.pressureApplied)observations.push({quarter:e.quarter,label:'Additional competitive pressure observed'});
     const competition=entry.id==='mara-voss'?maraCompetitionQuarter(state):undefined;
     if(competition!==undefined)observations.push({quarter:competition,label:'NodeWorks won the power auction'});
-    const dimensions=reputationDimensions(state,entry.id);
+    const dimensions=dimensionsFromEvidence(state,entry.id,observations);
     return { id: entry.id, organizationId: entry.organizationId, name: entry.name, role: entry.role, reputation: entry.reputation,...(dimensions.length?{dimensions}:{}),
       priority: entry.priority, memories: observations.sort((a,b)=>b.quarter-a.quarter).slice(0,6), ...(signal ? { signal } : {}) };
   });
