@@ -54,6 +54,7 @@ export interface CampaignSessionOptions {
   eventRulesVersion?: 1;
   outageBalanceVersion?: 1;
   assetLedgerVersion?: 1;
+  gridExpansionVersion?: 1;
   campaignId?: string;
   repository?: CampaignSaveRepository;
   now?: () => Date;
@@ -147,7 +148,7 @@ export class CampaignSession {
     if (!campaignId.trim()) throw new Error('Campaign ID must not be empty.');
 
     const initial = initializeGame(options.seed);
-    if(options.eventRulesVersion===1){initial.eventRulesVersion=1;initial.commercialRulesVersion=1;initial.scenarioRulesVersion=1;if(options.outageBalanceVersion===1){initial.outageBalanceVersion=1;if(options.assetLedgerVersion===1)initial.assetLedgerVersion=1;}}
+    if(options.eventRulesVersion===1){initial.eventRulesVersion=1;initial.commercialRulesVersion=1;initial.scenarioRulesVersion=1;if(options.outageBalanceVersion===1){initial.outageBalanceVersion=1;if(options.assetLedgerVersion===1){initial.assetLedgerVersion=1;if(options.gridExpansionVersion===1)initial.gridExpansionVersion=1;}}}
     return new CampaignSession({
       state: options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,
