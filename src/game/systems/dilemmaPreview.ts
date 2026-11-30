@@ -1,3 +1,5 @@
+import {equipmentInvestmentEstimate,type EquipmentInvestmentEstimate} from './equipmentInvestment';
+import {getInitiativeDefinition} from '../scenario/initiatives';
 import type {GameState} from '../domain/types';
 import {buildQuarterReport} from './quarterReport';
 import {dilemmaOperatingState, premiumTerms, type Dilemma} from './dilemmas';
@@ -13,9 +15,9 @@ export type DecisionPreview =
  | {kind:'sla'; deliveredMW:number; reliability:number; target:number; grossCents:number; creditsCents:number; netDeltaCents:number; marginPP?:number; downsideDeltaCents?:number; compliantDeltaCents?:number; downsideReliability?:number}
  | {kind:'exclusive'; priceCents:number; basePriceCents:number; priorityMW:number; term:number; spareMW?:number; discountCostCents?:number; breakEvenExtraMW?:number}
  | {kind:'counter'; rejectionPercent:number; maximumRedirectMW:number; kept:number; setbacks:number}
- | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number}
+ | {kind:'technology'; quantity:number; riskPercent:number; salvageQuantity:number; recoveryCostCents:number; deliveryQuarter:number; optionSavingsCents?:number; optionExpiresQuarter?:number; investment?:EquipmentInvestmentEstimate}
  | {kind:'recovery'; quantity:number; deliveryQuarter:number}
- | {kind:'equipment'; quantity:number; deliveryQuarter:number};
+ | {kind:'equipment'; quantity:number; deliveryQuarter:number; investment?:EquipmentInvestmentEstimate};
 
 export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,plannedMW?:number):DecisionPreview|undefined{
  const opening=state;
@@ -74,7 +76,7 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
  if(event.family==='quanta-offer'&&(choiceId==='pilot'||choiceId==='full')){
   const terms=QUANTA_TERMS[choiceId];
   const option=choiceId==='full'?quantaFollowOn(state):undefined;
-  return {kind:'technology',quantity:terms.quantity,riskPercent:terms.riskPercent,salvageQuantity:terms.quantity/2,recoveryCostCents:terms.recoveryCostCents,deliveryQuarter:event.quarter+2,...(option?{optionSavingsCents:terms.costCents-option.costCents,optionExpiresQuarter:option.expiresQuarter}:{})};
+  return {kind:'technology',quantity:terms.quantity,riskPercent:terms.riskPercent,salvageQuantity:terms.quantity/2,recoveryCostCents:terms.recoveryCostCents,deliveryQuarter:event.quarter+2,investment:equipmentInvestmentEstimate(state,terms.quantity,choice.costCents),...(option?{optionSavingsCents:terms.costCents-option.costCents,optionExpiresQuarter:option.expiresQuarter}:{})};
  }
  if(event.family==='quanta-recovery'){
   const project=state.quantaProjects?.find(p=>p.id===event.targetId);
@@ -82,6 +84,6 @@ export function decisionPreview(state:GameState,event:Dilemma,choiceId:string,pl
   const terms=QUANTA_TERMS[project.mode];
   return {kind:'recovery',quantity:choiceId==='abandon'?0:choiceId==='salvage'?terms.quantity/2:terms.quantity,deliveryQuarter:project.deliveryQuarter+(choiceId==='rework'?1:0)};
  }
- if(event.family==='equipment-window'&&choiceId==='reserve')return {kind:'equipment',quantity:6,deliveryQuarter:event.quarter+2};
+ if(event.family==='equipment-window'&&choiceId==='reserve')return {kind:'equipment',quantity:6,deliveryQuarter:event.quarter+2,investment:equipmentInvestmentEstimate(state,6,choice.costCents+(getInitiativeDefinition('secure-equipment-allocation')?.upfrontCostCents??0))};
  return undefined;
 }
