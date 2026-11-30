@@ -310,6 +310,7 @@ export interface GameState {
   /** Revised emergency pricing and bounded corrective-work consequences. */
   outageBalanceVersion?: 1;
   decisionBalanceVersion?: 1;
+  exclusiveTierVersion?: 1;
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
