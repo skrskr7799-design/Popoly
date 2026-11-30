@@ -641,7 +641,15 @@ describe('F8C distressed capital comparison',()=>{
   const selected=Array.from({length:100},(_,i)=>i+1).filter(seed=>rivalPosture({seed,rivalStrategyVersion:1})==='scale').slice(0,6);
   const modes=['credit','restructure','disposal'] as const;
   const scenarios=['ordinary','temporary-distress','persistent-distress'] as const;
-  const rows=[],problems:Array<{seed:number;mode:string;scenario:string;quarter:number;codes:string[]}>=[];
+  type DistressTrace={
+   quarter:number;settlement:import('../systems/rivalEconomy').RivalSettlement;
+   phase:ReturnType<typeof rivalCrisisPhase>;cashCents:number;debtCents:number;
+   loan:GameState['debts'][number]|null;capacityMW:number|undefined;workloadMW:number|undefined;
+   regionalSupplyMW:number;committedMW:number;headroomMW:number;playerMW:number;
+   playerCashCents:number;bankCashCents:number;supplierCashCents:number;energyPrice:number;
+  };
+  type DistressRow={seed:number;mode:typeof modes[number];scenario:typeof scenarios[number];settled:number;playerStatus:GameState['operatingCompanies'][number]['status'];trace:DistressTrace[]};
+  const rows:DistressRow[]=[],problems:Array<{seed:number;mode:string;scenario:string;quarter:number;codes:string[]}>=[];
   const rival=(s:GameState)=>s.actors.find(a=>a.organizationId==='kestrel-compute')!.hiddenMetrics;
   const org=(s:GameState,id:string)=>s.organizations.find(o=>o.id===id)!;
   const loan=(s:GameState)=>s.debts.find(d=>d.id===RIVAL_LOAN_ID);
@@ -652,7 +660,7 @@ describe('F8C distressed capital comparison',()=>{
    for(const mode of modes){
     let state=CampaignSession.start({seed,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,...(mode!=='credit'?{rivalRestructureVersion:1 as const}:{}),...(mode==='disposal'?{rivalDisposalVersion:1 as const}:{})}).state;
     if(scenario!=='ordinary')state.regionalMarkets[0]!.immediateFirmPowerHeadroomMW=3;
-    const trace=[],snapshots:Array<{quarter:number;state:GameState}>=[];
+    const trace:DistressTrace[]=[],snapshots:Array<{quarter:number;state:GameState}>=[];
     let firstSale=false;
     for(let i=0;i<16;i++){
      if(own(state).status==='liquidated')break;
