@@ -27,7 +27,7 @@ export function actualRivalPowerBid(s:GameState,quarter:number){
  const a=rival(s),firm=org(s,KESTREL_ID);
  if(!a||!firm||!s.rivalEconomy||s.rivalEconomy.arrearsCents>0)return 0;
  const cap=Math.max(1,a.hiddenMetrics.effectiveCapacityMW??0),work=a.hiddenMetrics.currentWorkloadMW??0;
- if(work/cap<strategy.expansionUtilization||(a.hiddenMetrics.auctionReservedPowerMW??0)>0)return 0;
+ if(work/cap<strategy.expansionUtilization||(a.hiddenMetrics.auctionReservedPowerMW??0)>0||(s.rivalPowerVersion===1&&(a.hiddenMetrics.paidReservedPowerMW??0)>0))return 0;
  const equipmentAllowance=(a.hiddenMetrics.expansionPipelineQuarters??0)>0?0:Math.round(60_000_000*(s.resourceEconomy?.quotes.at(-1)?.unitPriceIndexBps??10000)/10000);
  const amount=Math.min(quote,strategy.auctionCeilingCents);
  return firm.cashCents-amount-equipmentAllowance>=rivalReserve(s)?amount:0;
