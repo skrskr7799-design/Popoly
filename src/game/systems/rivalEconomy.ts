@@ -163,8 +163,8 @@ export function advanceRivalEconomy(s:GameState,opening:GameState,report?:Quarte
  if(next.rivalDisposalVersion===1)next.assets=[...(next.assets??[]).filter(a=>!a.id.startsWith(LOT_PREFIX)),...rivalAssets(next)];
  return next;
 }
-/** Public evidence only: confirmed supplier booking, or an observable unpaid
- * grid invoice. Never publish cash, private stance, bid or profit. */
+/** Public evidence only: supplier bookings, observable grid delays and settled
+ * equipment sales. Never publish cash, private stance, bid or profit. */
 export type RivalPublicSignal={quarter:number;kind:'equipment-booked'|'payment-delay'|'equipment-sold'};
 export function rivalEvidence(s:GameState,quarter=s.quarter,earliest=1):RivalPublicSignal[]{
  return (s.rivalEconomy?.history??[]).filter(row=>row.quarter<=Math.min(quarter,s.quarter)&&row.quarter>=earliest).flatMap(row=>{
