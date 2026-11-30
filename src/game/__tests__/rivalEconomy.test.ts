@@ -184,7 +184,7 @@ describe('F8C seeded competitive postures',()=>{
  const start=(posture:RivalPosture)=>CampaignSession.start({seed:seedFor(posture),ambition:'scale',earlyRivalVersion:1,rivalStrategyVersion:1}).state;
  it('has stable distinct postures and preserves the previous opt-in',()=>{
   for(const p of ['scale','capital','technology'] as const){
-   const s=start(p);expect(rivalPosture(s)).toBe(p);expect(rivalPosture({...s,quarter:20})).toBe(p);
+   const s=start(p);expect(rivalPosture(s)).toBe(p);const later:GameState={...s,quarter:20};expect(rivalPosture(later)).toBe(p);
    expect(rivalReserve(s)).toBe(RIVAL_POSTURES[p].reserveCents);expect(validateGameState(s)).toEqual([]);
    const altered=structuredClone(s);org(altered,'nodeworks').cashCents=moneyFromCents(0);
    expect(kestrelPolicy(s,actor(s))).toEqual(kestrelPolicy(altered,actor(altered)));
