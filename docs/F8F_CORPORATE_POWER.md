@@ -10,3 +10,7 @@ Tests: actual NodeWorks quarter progression with secondary purchase on Q1, equit
 
 ## Next passes
 F8F.2: persistent assembly mandates (growth, distribution, financial recovery), competing shareholder positions and transparent voting; avoid arbitrary restrictions and single-vote control loss. F8F.3: escalation and credible negotiated responses including activist pressure, actual ownership and board powers, minority rights; define mandate time windows and extraordinary resolutions. F8F final acceptance: independent experimental activation, integrated browser and long-run paired scenarios, full CI and actual outcome report. No global redesign, main unchanged.
+
+
+## Payload correction
+FAST #2272, #2273 and #2275 stopped at aggregate gzip budget (330120, 330026, 330011 bytes respectively; limit 330000), after lint and build succeeded. Small refactors were insufficient. The active campaign's common locale store imported the original prototype's 22,638-character translation source, although campaign strings are handled by the separate gameText catalog. Separate legacy lookup/interpolation into an adapter imported by the prototype App and gameStore only; retain shared locale and persistence key, every translation value, existing campaign dictionary and all checks. Add a legacy adapter test. No asset/functionality removal, no budget change. Actual production savings and all regression results require exact-head CI.
