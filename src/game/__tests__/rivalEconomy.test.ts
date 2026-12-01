@@ -1,4 +1,3 @@
-import {projectNews} from '../news/projectNews';
 /// <reference types="node" />
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {projectNews} from '../news/projectNews';
