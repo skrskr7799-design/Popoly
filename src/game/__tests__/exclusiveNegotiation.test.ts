@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import {storyThreads} from '../systems/storyThreads';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
@@ -91,6 +92,11 @@ describe('Asterion preferential exclusivity', () => {
     expect(accepted.state.exclusiveAgreement).toMatchObject({ packageId:'short', startQuarter:5, endQuarter:6 });
     expect(accepted.state.dilemmaHistory?.slice(-3).map((row) => row.exclusiveDecision?.outcome)).toEqual(['counter-issued','counter-issued','accepted']);
     expect(accepted.report.dilemmaOutcome?.parentEventId).toBe(counter.id);
+    expect(storyThreads({...second.state,narrativeVersion:1}).find(t=>t.id===event.id)?.offer).toEqual(second.state.exclusiveOffer);
+    const story=storyThreads({...accepted.state,narrativeVersion:1}).find(t=>t.id===event.id)!;
+    expect(story.events.map(e=>e.eventId)).toEqual([event.id,counter.id,final.id]);
+    expect(story.events.map(e=>e.exclusiveDecision?.outcome)).toEqual(['counter-issued','counter-issued','accepted']);
+    expect(story.offer).toBeUndefined();
     expect(validateDilemmaHistory(accepted.state)).toEqual([]);
   });
 
