@@ -556,3 +556,40 @@ test('F8G private intelligence shows a paid dated hypothesis without publishing 
  await page.getByTestId('nav-events').click();
  await expect(intel).toContainText('Awaiting observed evidence');
 });
+
+
+test('F8G fresh narrative opt-in is independent and preserves the forecast after reload',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ const opt=page.getByTestId('narrative-opt-in');
+ await expect(opt).toHaveCount(0);
+ await page.getByTestId('bounded-events-opt-in').check();
+ await expect(opt).not.toBeChecked();
+ await opt.check();
+ for(const id of ['autonomous-rival-opt-in','reputation-opt-in','progression-opt-in','assembly-opt-in'])await expect(page.getByTestId(id)).not.toBeChecked();
+ await page.getByTestId('start-campaign').click();
+ await page.getByTestId('nav-events').click();
+ await page.getByTestId('world-jump-world-forecast').click();
+ const panel=page.getByTestId('world-forecast');
+ await expect(panel).toBeVisible();
+ await expect(panel.getByTestId('forecast-renewal-window').first()).toContainText('Q2 · 2035');
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Export',exact:true}).click();
+ const download=await pending;
+ const save=JSON.parse(readFileSync(await download.path(),'utf8'));
+ expect(save.state.narrativeVersion).toBe(1);
+ for(const flag of ['earlyRivalVersion','reputationMemoryVersion','progressionVersion','assemblyVersion'])expect(save.state[flag]).toBeUndefined();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await expect(panel.getByTestId('forecast-renewal-window').first()).toContainText('Q2 · 2035');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(panel).toContainText('Приближается окно продления');
+ await page.goto('/');
+ await page.getByTestId('start-campaign').click();
+ await page.getByTestId('nav-events').click();
+ await expect(panel).toHaveCount(0);
+});
