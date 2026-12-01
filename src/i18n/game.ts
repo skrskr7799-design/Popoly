@@ -7,6 +7,8 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Private intelligence assessment": "Закрытая разведывательная оценка",
+  "An analyst hypothesis is not a guarantee. Repeated coverage of the same observation is not independent evidence.": "Гипотеза аналитика не является гарантией. Повторные публикации об одном наблюдении не считаются независимыми свидетельствами.",
   "Linked event stories": "Связанные истории событий",
   "Recorded quarter results": "Зафиксированные результаты квартала",
   "No linked event stories yet.": "Связанных историй событий пока нет.",
