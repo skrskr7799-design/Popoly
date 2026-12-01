@@ -493,3 +493,37 @@ test('F8G forward watch reveals evidence and preparation windows without promisi
  await page.getByTestId('nav-events').click();
  await expect(panel).toHaveCount(0);
 });
+
+
+test('F8G linked event stories retain actual outage and inspection evidence',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8g-story-browser.json');
+ await page.getByTestId('nav-events').click();
+ await page.getByTestId('world-jump-event-chronicle').click();
+ const stories=page.getByTestId('story-threads');
+ await stories.locator('summary').click();
+ const thread=stories.getByTestId('story-thread').filter({hasText:'Post-incident inspection'});
+ await expect(thread).toHaveCount(1);
+ const steps=thread.getByTestId('story-step');
+ await expect(steps).toHaveCount(2);
+ await expect(steps.first()).toContainText('Substation interruption');
+ await expect(steps.last()).toContainText('Fund corrective work');
+ await expect(steps.last()).toHaveAttribute('data-parent',await steps.first().getAttribute('data-event'));
+ await expect(steps.last()).toContainText('Recorded quarter results');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(stories.locator('summary')).toContainText('Связанные истории событий');
+ await page.setViewportSize({width:390,height:844});
+ expect(await stories.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await stories.locator('summary').click();
+ await expect(steps).toHaveCount(2);
+});
