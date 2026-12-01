@@ -68,6 +68,7 @@ export interface CampaignSessionOptions {
   progressionVersion?: 1;
   assemblyVersion?: 1;
   narrativeVersion?: 1;
+  grandTenderVersion?: 1;
   assetLedgerVersion?: 1;
   gridExpansionVersion?: 1;
   campaignId?: string;
@@ -169,6 +170,7 @@ export class CampaignSession {
     if(options.progressionVersion===1&&initial.decisionBalanceVersion===1)initial.progressionVersion=1;
     if(options.assemblyVersion===1&&initial.decisionBalanceVersion===1)initial.assemblyVersion=1;
     if(options.narrativeVersion===1&&initial.decisionBalanceVersion===1)initial.narrativeVersion=1;
+    if(options.grandTenderVersion===1&&initial.decisionBalanceVersion===1&&initial.rivalStrategyVersion===1)initial.grandTenderVersion=1;
     return new CampaignSession({
       state: options.earlyRivalVersion===1?initializeEarlyRival(options.ambition ? withCampaignIdentity(initial, options.ambition) : initial):options.ambition ? withCampaignIdentity(initial, options.ambition) : initial,
       campaignId,

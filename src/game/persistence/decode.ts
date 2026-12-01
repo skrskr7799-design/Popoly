@@ -64,6 +64,7 @@ export function isGameStateShape(value: unknown): value is GameState {
   if(state.gridExpansionProjects!==undefined&&!isGridExpansionProjects(state.gridExpansionProjects))return false;
   if(state.assetLedgerVersion!==undefined&&(state.assetLedgerVersion!==1||state.outageBalanceVersion!==1))return false;
   if(state.mandateHistory!==undefined&&(!Array.isArray(state.mandateHistory)||!state.mandateHistory.every(isMandateRecord)))return false;
+  if(state.grandTenderVersion!==undefined&&(state.grandTenderVersion!==1||state.decisionBalanceVersion!==1||state.rivalStrategyVersion!==1))return false;
   if(state.narrativeVersion!==undefined&&(state.narrativeVersion!==1||state.decisionBalanceVersion!==1))return false;
   if(state.assemblyVersion!==undefined&&(state.assemblyVersion!==1||state.decisionBalanceVersion!==1))return false;
   if(state.progressionVersion!==undefined&&(state.progressionVersion!==1||state.decisionBalanceVersion!==1))return false;
