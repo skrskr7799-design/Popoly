@@ -7,6 +7,7 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Experimental corporate governance (F8F)": "Экспериментальное корпоративное управление (F8F)",
   "Shareholder confidence dispute": "Конфликт доверия акционеров",
   "Affected investors withhold support for discretionary growth and ordinary directed equity. Sovereign equity voting terms are unchanged.": "Недовольные инвесторы не поддерживают необязательные инвестиции в рост и обычный целевой выпуск акций. Условия голосования суверенного фонда по выпуску акций не меняются.",
   "Pressure expires": "Давление прекращается",
