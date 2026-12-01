@@ -527,3 +527,32 @@ test('F8G linked event stories retain actual outage and inspection evidence',asy
  await stories.locator('summary').click();
  await expect(steps).toHaveCount(2);
 });
+
+
+test('F8G private intelligence shows a paid dated hypothesis without publishing it',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8g-intelligence-browser.json');
+ await page.getByTestId('nav-events').click();
+ await page.getByTestId('world-jump-world-forecast').click();
+ const intel=page.getByTestId('forecast-intelligence');
+ await expect(intel).toBeVisible();
+ await expect(intel).toContainText('Private intelligence assessment');
+ await expect(intel).toContainText('Awaiting observed evidence');
+ await expect(intel).toContainText('Q3 · 2041');
+ await expect(page.getByTestId('world-news')).not.toContainText('Private intelligence assessment');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(intel).toContainText('Закрытая разведывательная оценка');
+ await page.setViewportSize({width:390,height:844});
+ expect(await intel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await expect(intel).toContainText('Awaiting observed evidence');
+});
