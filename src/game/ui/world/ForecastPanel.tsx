@@ -32,7 +32,7 @@ export function ForecastPanel({state}:{state:GameState}){
  {intel.report&&<p>{gameText(assessments[intel.report.assessment])} · {gameText(intel.report.confidence==='moderate'?'Moderate confidence':'Limited confidence')} · {formatQuarter(intel.report.quarter)}</p>}
  {intel.forecast&&<p>{gameText('Forecast for')} {formatQuarter(intel.forecast.quarter+1)} · {gameText(evidenceLabels[intel.forecast.prediction])} · {gameText(intel.forecast.confidence==='moderate'?'Moderate confidence':'Limited confidence')} · {gameText(intel.forecast.resolution?(intel.forecast.resolution.matched?'Forecast matched':'Forecast missed'):'Awaiting observed evidence')}</p>}
  <p>{gameText('An analyst hypothesis is not a guarantee. Repeated coverage of the same observation is not independent evidence.')}</p>
- {intel.evidence.map(e=><small key={e.publicationId} data-publication-id={e.publicationId}>{gameText(evidenceLabels[e.kind])} · {formatQuarter(e.quarter)}</small>)}
+ {intel.evidence.map(e=><small key={e.publicationId} data-publication-id={e.publicationId}>{e.kind==='payment-delay'?'Grid Bulletin':'Industrial Ledger'} · {gameText(evidenceLabels[e.kind])} · {formatQuarter(e.quarter)}</small>)}
  {intel.evidence.length>0&&<a href="#world-news">{gameText('Published news')}</a>}
  </article>}
  </section>;
