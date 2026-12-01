@@ -1,4 +1,4 @@
-import {rivalEvidence} from '../systems/rivalEconomy';
+import {rivalEvidence,type RivalPublicSignal} from '../systems/rivalEconomy';
 import type {GameState} from '../domain/types';
 import type {ArtId} from '../art/assets';
 import type {GameMessageId} from '../../i18n/gameMessages';
@@ -40,6 +40,7 @@ const routing:Record<typeof actorNewsKinds[ActorNewsId],Editorial>={
 const pressArt:Record<StoryKind,ArtId>={
  'cyber-incident':'event-cyber-incident','service-leak':'event-press-leak','supplier-booking':'industrial-complex','grid-payment-delay':'event-rival-distress','factory-expansion':'industrial-complex',
 };
+export const rivalPublicationId=(e:RivalPublicSignal)=>e.kind==='equipment-sold'?'rival:sale:'+e.quarter:'bulletin:'+e.kind+':'+e.quarter;
 /** No invented old actor events. Existing press archive is already persisted and verified. */
 export function projectNews(state:GameState):NewsItem[]{
  const actors:NewsItem[]=(state.newsArchive?.records??[]).map(r=>({
@@ -52,5 +53,10 @@ export function projectNews(state:GameState):NewsItem[]{
   {id:'rival:sale:'+e.quarter,templateId:'rival.equipment-sale',...industry('event-rival-distress'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
   {id:'rival:power:'+e.quarter,templateId:'rival.power-release',...grid('energy-infrastructure'),publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed'},
  ]);
- return [...actors,...press,...sales].sort((a,b)=>b.publishedQuarter-a.publishedQuarter||(a.id<b.id?-1:a.id>b.id?1:0));
+ const bulletins:NewsItem[]=state.narrativeVersion===1?rivalEvidence(state,state.quarter,state.quarter-31).flatMap<NewsItem>(e=>e.kind==='equipment-sold'?[]:[{
+  id:rivalPublicationId(e),templateId:e.kind==='equipment-booked'?'rival.booking-bulletin':'rival.payment-bulletin',
+  ...(e.kind==='equipment-booked'?industry('industrial-complex'):grid('energy-infrastructure')),
+  publishedQuarter:e.quarter,evidenceQuarter:e.quarter,subjectId:'kestrel-compute',status:'confirmed',
+ }]):[];
+ return [...actors,...press,...sales,...bulletins].sort((a,b)=>b.publishedQuarter-a.publishedQuarter||(a.id<b.id?-1:a.id>b.id?1:0));
 }

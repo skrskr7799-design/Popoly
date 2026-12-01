@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto';
+import {projectNews,rivalPublicationId} from '../news/projectNews';
+import {narrativeIntelligence} from '../systems/narrativeIntelligence';
 import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
@@ -47,6 +49,18 @@ describe('market intelligence',()=>{
   expect(executeIntelligence(n,20,'research').ok).toBe(false);
   const altered=structuredClone(s);org(altered,RIVAL_ID).cashCents=moneyFromCents(99_000_000_000);
   expect(latestDossier(act(altered,'research'))).toEqual(d);
+  // Pure projection of the actual paid report in this controlled settlement.
+  const watch={...n,narrativeVersion:1 as const};
+  const bulletin=projectNews(watch).find(x=>x.id===rivalPublicationId(d.evidence[0]!));
+  expect(bulletin).toMatchObject({templateId:'rival.payment-bulletin',sourceId:'grid-bulletin',publishedQuarter:20,evidenceQuarter:20,status:'confirmed'});
+  expect(projectNews({...s,narrativeVersion:1})).toEqual(projectNews(watch));
+  expect(narrativeIntelligence(watch)).toMatchObject({report:d,evidence:[{...d.evidence[0],publicationId:bulletin!.id}]});
+  expect(narrativeIntelligence({...watch,quarter:21})).toBeUndefined();
+  expect(narrativeIntelligence(n)).toBeUndefined();
+  expect(projectNews(n).some(x=>x.templateId==='rival.payment-bulletin')).toBe(false);
+  expect(projectNews({...watch,quarter:52}).some(x=>x.id===bulletin!.id)).toBe(false);
+  const hidden=structuredClone(watch);hidden.seed=11;org(hidden,RIVAL_ID).cashCents=moneyFromCents(99_000_000_000);
+  expect(projectNews(hidden)).toEqual(projectNews(watch));expect(narrativeIntelligence(hidden)).toEqual(narrativeIntelligence(watch));
  });
  it('does not promise actionable information without relevant evidence and expires old reports',()=>{
   const calm=act(fixture(false),'research');

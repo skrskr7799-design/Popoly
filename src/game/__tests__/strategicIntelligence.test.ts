@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto';
+import {narrativeIntelligence} from '../systems/narrativeIntelligence';
+import {projectNews} from '../news/projectNews';
 import {describe,expect,it} from 'vitest';
 import {initializeGame} from '../engine/initialize';
 import {withCampaignIdentity} from '../campaign/identity';
@@ -61,6 +63,13 @@ describe('strategic intelligence',()=>{
  it('settles a forecast from actual public observations and keeps protection one quarter',()=>{
   const s=act('protect',act('forecast')),r=turn(s),t=r.state.strategicIntelligence!;
   expect(t.forecasts[0]?.resolution?.quarter).toBe(27);
+  const openingWatch={...s,narrativeVersion:1 as const},closedWatch={...r.state,narrativeVersion:1 as const};
+  expect(narrativeIntelligence(openingWatch)?.forecast).toEqual(s.strategicIntelligence!.forecasts[0]);
+  expect(narrativeIntelligence(closedWatch)?.forecast).toEqual(t.forecasts[0]);
+  expect(narrativeIntelligence({...closedWatch,quarter:28})).toBeUndefined();
+  const noPrivate=structuredClone(openingWatch);delete noPrivate.strategicIntelligence;
+  expect(projectNews(openingWatch)).toEqual(projectNews(noPrivate));
+  expect(narrativeIntelligence(noPrivate)).toBeUndefined();
   expect(t.forecasts[0]?.resolution?.matched).toBe(t.forecasts[0]?.resolution?.signals.length===0);
   expect(t.protections[0]?.resolution).toMatchObject({quarter:27,protected:true,pressureApplied:false});
   expect(t.exposures).toHaveLength(1);expect(protectionActive(r.state)).toBe(false);
