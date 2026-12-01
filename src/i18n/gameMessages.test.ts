@@ -15,6 +15,7 @@ describe('F8A bilingual public messages',()=>{
    'actor.customer-allocation','actor.energy-tight','actor.energy-adjusted','actor.regulatory-review',
    'press.cyber-incident','press.service-leak','press.supplier-booking','press.grid-payment-delay',
    'press.factory-expansion','rival.equipment-sale','rival.power-release',
+   'rival.booking-bulletin','rival.payment-bulletin',
   ];
   expect(entries.map(([id])=>id).sort()).toEqual(expected.sort());
   expect(new Set(entries.map(([,m])=>m.en)).size).toBe(entries.length);
