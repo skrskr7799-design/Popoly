@@ -7,11 +7,38 @@ import {projectNews} from '../news/projectNews';
 import {createCampaignSave,serializeCampaignSave} from '../persistence/save';
 import {loadCampaignSave} from '../persistence/load';
 import {validateGameState} from '../domain/invariants';
+import {getRenewalOpportunities} from '../systems/renewalOpportunities';
+import {validateCommands,type QuarterCommands} from '../engine/advanceQuarter';
+import {RESEARCH_FEE} from '../systems/marketIntelligence';
+import {FORECAST_FEE} from '../systems/strategicIntelligence';
 
 describe('F8G private intelligence integration',()=>{
  it('shows a real paid next-quarter hypothesis without creating public disclosures',async()=>{
   const session=CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,narrativeVersion:1});
-  for(let i=1;i<26;i++){const r=session.advance();if(!r.ok)throw Error(JSON.stringify(r.issues));}
+  // Maintain actual contracts using only their published terms; idle turns
+  // would let the initial fixed revenue expire without replacement.
+  for(let i=1;i<26;i++){
+   const state=session.state;
+   let commands:QuarterCommands={};
+   for(const opportunity of getRenewalOpportunities(state).filter(o=>o.companyId==='nodeworks'&&o.customerId==='asterion-ai')){
+    const contract=state.operatingCompanies.find(c=>c.organizationId==='nodeworks')!.contracts.find(c=>c.id===opportunity.contractId)!;
+    const offer=contract.renewalCounteroffer;
+    const renewal=offer?.expiresQuarter===state.quarter?
+     {contractId:contract.id,offeredPriceCentsPerMWQuarter:offer.priceCentsPerMWQuarter,offeredWorkloadMW:offer.workloadMW,termQuarters:offer.termQuarters,acceptCounteroffer:true}:
+     {contractId:contract.id,offeredPriceCentsPerMWQuarter:contract.priceCentsPerMWQuarter,offeredWorkloadMW:contract.workloadMW,termQuarters:4};
+    const candidate={...commands,contractRenewals:[...(commands.contractRenewals??[]),renewal]};
+    if(!validateCommands(state,candidate).length)commands=candidate;
+   }
+   const r=session.advance(commands);if(!r.ok)throw Error(JSON.stringify(r.issues));
+  }
+  const cash=()=>session.state.organizations.find(o=>o.id==='nodeworks')!.cashCents;
+  if(cash()<RESEARCH_FEE+FORECAST_FEE){
+   const before=session.state.organizations.reduce((n,o)=>n+o.cashCents,0);
+   const funded=session.executeCorporate(26,'subscribe-equity');
+   if(!funded.ok)throw Error(JSON.stringify(funded.issues));
+   expect(session.state.organizations.reduce((n,o)=>n+o.cashCents,0)).toBe(before);
+  }
+  expect(cash()).toBeGreaterThanOrEqual(RESEARCH_FEE+FORECAST_FEE);
   const s=session.state;expect(s.quarter).toBe(26);
   expect(narrativeIntelligence(s)).toBeUndefined();
   const before=projectNews(s);
