@@ -461,3 +461,35 @@ test('F8F fresh governance opt-in is independent and persists through ordinary a
  await page.getByTestId('jump-empire-ownership').click();
  await expect(panel).toHaveCount(0);
 });
+
+
+test('F8G forward watch reveals evidence and preparation windows without promising outcomes',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8g-forecast-browser.json');
+ await page.getByTestId('nav-events').click();
+ await page.getByTestId('world-jump-world-forecast').click();
+ const panel=page.getByTestId('world-forecast');
+ await expect(panel).toBeFocused();
+ await expect(panel.getByTestId('forecast-renewal-window').first()).toContainText('Q2 · 2035');
+ await expect(panel.getByTestId('forecast-renewal-window').nth(1)).toContainText('Q3 · 2035');
+ await expect(panel).toContainText('not guaranteed future events');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(panel).toContainText('Приближается окно продления');
+ await page.setViewportSize({width:390,height:844});
+ expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await expect(panel.getByTestId('forecast-renewal-window').first()).toContainText('Q2 · 2035');
+ await page.goto('/');
+ await page.getByTestId('start-campaign').click();
+ await page.getByTestId('nav-events').click();
+ await expect(panel).toHaveCount(0);
+});
