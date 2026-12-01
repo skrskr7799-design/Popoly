@@ -7,6 +7,7 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Evidence": "Основание прогноза",
   "World forecasts require revised decision rules.": "Прогнозы мира требуют обновлённых правил решений.",
   "Renewal window approaching": "Приближается окно продления",
   "Prepare contract pricing and capacity before negotiations open.": "Подготовьте цены и мощности до открытия переговоров.",
