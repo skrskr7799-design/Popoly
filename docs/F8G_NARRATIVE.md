@@ -1,6 +1,6 @@
 # F8G — Narrative and foreshadowing
 
-Baseline: F8F.4 PR #84, exact head 24f726a83834ade13e1d9226214b6d4e8fe5ec42. FULL #2283 engine and balance shards passed; remaining full gates must pass before accepting this parent.
+Baseline: F8F.4 PR #84, exact head 24f726a83834ade13e1d9226214b6d4e8fe5ec42. FULL #2283 passed all six jobs (553 unit tests, one skipped; 69 browser tests; 72 campaigns / 1728 quarters / 216 roundtrips; zero invariant failures). F8F accepted. Aggregate gzip 323656/330000.
 
 ## F8G.1 — Forward watch
 
