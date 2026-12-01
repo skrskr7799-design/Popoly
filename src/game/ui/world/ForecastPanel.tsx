@@ -1,4 +1,5 @@
 import type {GameState} from '../../domain/types';
+import {getInitiativeDefinition} from '../../scenario/initiatives';
 import {worldForecasts,type ForecastKind} from '../../systems/worldForecast';
 import {gameText} from '../../../i18n/game';
 import {formatQuarter,formatMoney,formatMW,formatEquipment} from '../format';
@@ -19,7 +20,7 @@ export function ForecastPanel({state}:{state:GameState}){
  {signals.length===0?<p>{gameText('No verified near-term signals.')}</p>:signals.map(s=><article className="pop-identity-quarter" data-testid={'forecast-'+s.kind} key={s.id}>
  <strong>{gameText(copy[s.kind][0])}</strong><small>{formatQuarter(s.fromQuarter)}{s.toQuarter!==s.fromQuarter?' – '+formatQuarter(s.toQuarter):''} · {gameText(confidence[s.confidence])}</small>
  <p>{gameText(copy[s.kind][1])}</p>
- <small>{gameText('Evidence')}: {state.organizations.find(o=>o.id===s.sourceId)?.name??gameText(s.sourceId)} · {formatQuarter(s.evidenceQuarter)}</small>
+ <small>{gameText('Evidence')}: {state.organizations.find(o=>o.id===s.sourceId)?.name??gameText(getInitiativeDefinition(s.sourceId)?.name??s.sourceId)} · {formatQuarter(s.evidenceQuarter)}</small>
  {s.workloadMW!==undefined&&<small>{s.kind==='shipment-arrival'?formatEquipment(s.workloadMW):formatMW(s.workloadMW)}</small>}
  {s.riskPercent!==undefined&&<small>{gameText('Published checkpoint risk')}: {s.riskPercent}% · {gameText('Potential corrective cost')}: {formatMoney(s.reserveCents??0)}</small>}
  </article>)}
