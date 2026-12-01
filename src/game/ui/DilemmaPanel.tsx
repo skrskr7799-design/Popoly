@@ -13,6 +13,7 @@ import { validateCommands } from '../engine/advanceQuarter';
 import { EXPEDITE_COST_CENTS } from '../systems/worldEvents';
 import { dilemmaChoiceTotal, dilemmaDescription } from '../systems/dilemmas';
 import { decisionPreview } from '../systems/dilemmaPreview';
+import {storyThreads} from '../systems/storyThreads';
 import { inspectionContext } from '../systems/inspectionContext';
 import { DecisionPreview } from './DecisionPreview';
 import { formatMoney, formatQuarter, formatMW, formatEquipment, formatTerm, formatUnit, formatPP } from './format';
@@ -75,8 +76,22 @@ export function EventChronicle({ state }: { state: GameState }) {
     })),
   ].sort((a, b) => b.quarter - a.quarter || a.id.localeCompare(b.id));
   const visible=entries.filter(e=>filter==="all"||e.category===filter);
+  const threads=storyThreads(state);
   return <section className="pop-panel pop-dilemma pop-world-chronicle" id="event-chronicle">
     <span className="pop-eyebrow">{gameText('CAMPAIGN HISTORY')}</span><h3>{gameText('Event chronicle')}</h3>
+    {state.narrativeVersion===1&&<details data-testid="story-threads"><summary>{gameText('Linked event stories')}</summary>
+      {threads.map(thread=><article className="pop-identity-quarter" key={thread.id} data-testid="story-thread" data-root={thread.id}>
+        <strong>{gameText(dilemmaDescription(thread.events[0]!).title)} · {formatQuarter(thread.events[0]!.quarter)}</strong>
+        {thread.events.map(row=>{const copy=dilemmaDescription(row),observation=thread.observations.find(o=>o.eventId===row.eventId);return <div className="pop-pulse-row" key={row.eventId} data-testid="story-step" data-event={row.eventId} data-parent={row.parentEventId}><div><small>{formatQuarter(row.quarter)}</small><strong>{gameText(copy.title)} · {gameText(copy.label)}</strong>
+          {row.outage&&<small>{gameText('Actual repair duration')}: {row.outage.weeks} {gameText('weeks')}</small>}
+          {row.exclusiveDecision&&<small>{gameText('Negotiation result: '+row.exclusiveDecision.outcome)} · {formatMoney(row.exclusiveDecision.priceCents)}</small>}
+          {observation&&<small>{gameText('Recorded quarter results')}: {formatMW(observation.deliveredMW)} · {gameText('Service credits')}: {formatMoney(observation.serviceCreditCents)}</small>}</div><small>{formatMoney(row.costCents)}</small></div>;})}
+        {thread.offer&&<p>{gameText('Pending binding counteroffer')} · {formatQuarter(thread.offer.quarter)}</p>}
+        {thread.project&&<p>{gameText('Quanta status: '+thread.project.status)} · {gameText('Delivery')}: {formatQuarter(thread.project.deliveryQuarter)} · {gameText('Commissioned equipment')}: {formatEquipment(thread.project.deliveredMW)}</p>}
+        {thread.order&&<p>{gameText(thread.order.status==='delivered'?'Delivered':thread.order.status==='cancelled'?'Cancelled':'Awaiting delivery')} · {formatEquipment(thread.order.quantityMWEquivalent)} · {formatQuarter(thread.order.disruption?.arrivalQuarter??thread.order.deliveryQuarter)}</p>}
+      </article>)}
+      {!threads.length&&<p>{gameText('No linked event stories yet.')}</p>}
+    </details>}
     <div className="pop-world-filters" role="group" aria-label={gameText("Chronicle filter")}>{(["all","dilemma","supply"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} data-testid={"chronicle-filter-"+f} onClick={()=>setFilter(f)}>{gameText(f==="all"?"All records":f==="dilemma"?"Resolved dilemmas":"Supply records")}</button>)}</div>
     {visible.length ? visible.map((entry) => <article className="pop-world-record" key={entry.id}><div className="pop-world-record-art"><SceneArt id={entry.art} sizes="120px"/></div><div><small>{formatQuarter(entry.quarter)}</small><strong>{gameText(entry.title)}</strong><p>{entry.detail}</p></div><small>{formatMoney(entry.cost)}</small></article>) : <p>{gameText(entries.length?'No records match this filter.':'No resolved events yet.')}</p>}
   </section>;
