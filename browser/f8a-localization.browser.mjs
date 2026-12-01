@@ -374,3 +374,36 @@ test('F8F shareholder mandate ballot and settled history survive locale and save
  await page.getByTestId('jump-empire-ownership').click();
  await expect(panel.getByTestId('mandate-4')).toContainText('Mandate active');
 });
+
+
+test('F8F confidence dispute shows actual investor pressure and negotiated alternative',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8f-confidence-browser.json');
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('jump-empire-ownership').click();
+ const panel=page.getByTestId('corporate-mandates'),pressure=panel.getByTestId('mandate-pressure');
+ await expect(pressure).toContainText('Shareholder confidence dispute');
+ await expect(pressure).toContainText('Pressure expires');
+ await expect(panel.getByTestId('mandate-2')).toContainText('Mandate missed');
+ await panel.getByRole('button',{name:'Stability mandate',exact:true}).click();
+ await panel.getByTestId('confirm-mandate').click();
+ await expect(panel.getByTestId('mandate-4')).toContainText('Mandate active');
+ await expect(pressure).toBeVisible();
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(pressure).toContainText('Конфликт доверия акционеров');
+ await page.setViewportSize({width:390,height:844});
+ expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-corporation').click();
+ await page.getByTestId('jump-empire-ownership').click();
+ await expect(pressure).toBeVisible();
+ await expect(panel.getByTestId('mandate-4')).toContainText('Mandate active');
+});

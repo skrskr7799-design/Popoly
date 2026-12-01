@@ -7,6 +7,11 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Shareholder confidence dispute": "Конфликт доверия акционеров",
+  "Affected investors withhold support for discretionary growth and ordinary directed equity. Sovereign equity voting terms are unchanged.": "Недовольные инвесторы не поддерживают необязательные инвестиции в рост и обычный целевой выпуск акций. Условия голосования суверенного фонда по выпуску акций не меняются.",
+  "Pressure expires": "Давление прекращается",
+  "Resolve the missed objective with actual delivery, or fulfill a new stability mandate supported by the affected investors. A new vote alone is not a remedy.": "Выполните прежнюю цель фактически или исполните новый мандат устойчивости, поддержанный недовольными инвесторами. Одного нового голосования недостаточно.",
+  "Unresolved shareholder promises can reduce support for growth. Technical and retention votes are unchanged.": "Невыполненные обещания акционерам могут снизить поддержку роста. Голосования по техническим решениям и удержанию руководства не меняются.",
   "Distribution mandate": "Дивидендный мандат",
   "Stability mandate": "Мандат устойчивости",
   "Fund a capacity, equipment or firm-power initiative within two quarters.": "Профинансируйте проект мощности, оборудования или гарантированного энергоснабжения за два квартала.",

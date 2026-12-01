@@ -1,3 +1,4 @@
+import {mandatePressure} from './corporateMandates';
 import {assemblyRestricted,ASSEMBLY_MESSAGE,clearObligations,distributionTransfers} from './shareholderAssembly';
 import { sovereignDistributionRestricted, sovereignVote } from './sovereignCapital';
 import { OPTION_NET_SHARES } from './executiveManagement';
@@ -33,9 +34,10 @@ export function hasVotingControl(state: GameState): boolean {
 const financiallyClear=(state:GameState)=>clearObligations(state,ownId);
 function ballot(state: GameState, action: CorporateAction): CorporateVote[] {
   if(action!=='subscribe-equity' && action!=='distribute-dividend') return [];
+  const strained=new Set(action==='subscribe-equity'?mandatePressure(state).map(p=>p.ownerId):[]);
   return state.ownership.filter(s=>s.companyId===ownId && s.votingShares>0).map(s=>({
     ownerId:s.ownerId,votes:s.votingShares,
-    support:s.ownerId===state.holding.organizationId || (sovereignVote(state,s.ownerId,action) ?? activistVote(state,s.ownerId,action) ?? (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state))),
+    support:s.ownerId===state.holding.organizationId || (sovereignVote(state,s.ownerId,action) ?? (!strained.has(s.ownerId)&&(activistVote(state,s.ownerId,action) ?? (action==='subscribe-equity' ? s.ownerId===founders : s.ownerId===fund && financiallyClear(state))))),
   }));
 }
 /** A single negotiated block or shareholder resolution per quarter. The first
