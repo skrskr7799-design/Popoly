@@ -1,4 +1,7 @@
 /// <reference types="node" />
+import {mandatePressure,mandateStatus,type Mandate} from '../systems/corporateMandates';
+import {boardBallot,boardApproved} from '../systems/executiveManagement';
+import {executeCorporateAction,hasVotingControl,type CorporateAction} from '../systems/corporateOwnership';
 import {RIVAL_LOAN_ID,RIVAL_CREDIT_RATE} from '../systems/rivalCredit';
 import {getPublicCharacters,maraCompetitionQuarter,kestrelPolicy} from '../systems/characters';
 import {counterRisk} from '../systems/commercialRisk';
@@ -961,5 +964,87 @@ describe('F8E final progression acceptance',()=>{
   expect(rows.every(r=>r.settled===28||r.terminal==='liquidated')).toBe(true);
   expect(rows.every(r=>r.roundTrips>0)).toBe(true);
   expect(groups.filter(g=>g.enabled).some(g=>g.early>0)).toBe(true);
+ },180_000);
+});
+
+
+describe('F8F final corporate governance acceptance',()=>{
+ it('compares actual shareholder actions and two-quarter promises in matched campaigns',async()=>{
+  type Row={seed:number;policy:Policy;enabled:boolean;settled:number;terminal:string;roundTrips:number;adopted:number;fulfilled:number;missed:number;active:number;pressureQuarters:number;maxGrievances:number;reliefQuarters:number;growthBlocked:number;equityBlocked:number;dividends:number;issues:number;secondary:number;closing:ReturnType<typeof financeSnapshot>;votingShare:number};
+  const rows:Row[]=[],problems:Array<{seed:number;policy:Policy;enabled:boolean;quarter:number;code:string}>=[];
+  const total=(s:GameState)=>s.organizations.reduce((n,o)=>n+o.cashCents,0);
+  for(const seed of seeds)for(const policy of policies)for(const enabled of [false,true]){
+   const session=CampaignSession.start({seed,ambition:policy==='growth'?'scale':policy==='resilience'?'resilience':'bottleneck',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1,exclusiveTierVersion:1,assetLedgerVersion:1,gridExpansionVersion:1,earlyRivalVersion:1,rivalStrategyVersion:1,rivalPowerVersion:1,rivalCrisisVersion:1,rivalCreditVersion:1,rivalRestructureVersion:1,rivalDisposalVersion:1,reputationMemoryVersion:1,progressionVersion:1,...(enabled?{assemblyVersion:1 as const}:{})});
+   let settled=0,terminal='horizon',roundTrips=0,pressureQuarters=0,maxGrievances=0,reliefQuarters=0,growthBlocked=0,equityBlocked=0,dividends=0,issues=0,secondary=0,priorPressure=0;
+   const flag=(quarter:number,code:string)=>problems.push({seed,policy,enabled,quarter,code});
+   for(let i=0;i<24;i++){
+    let state=session.state;const q=state.quarter;
+    if(own(state).status==='liquidated'){terminal='liquidated';break;}
+    const p=mandatePressure(state);
+    if(p.length)pressureQuarters++;
+    if(priorPressure&&!p.length)reliefQuarters++;
+    priorPressure=p.length;maxGrievances=Math.max(maxGrievances,p.length);
+    // Isolate the influence of confidence, retaining actual ownership, cash and calendar.
+    const neutral=structuredClone(state);delete neutral.mandateHistory;
+    if(boardApproved(boardBallot(neutral,'growth'))&&!boardApproved(boardBallot(state,'growth')))growthBlocked++;
+    if(q%2===0&&executeCorporateAction(neutral,q,'subscribe-equity').ok&&!executeCorporateAction(state,q,'subscribe-equity').ok)equityBlocked++;
+    if(JSON.stringify(boardBallot(state,'technical'))!==JSON.stringify(boardBallot(neutral,'technical'))||JSON.stringify(boardBallot(state,'retention'))!==JSON.stringify(boardBallot(neutral,'retention')))flag(q,'audit.protected_board_votes');
+    if(p.some(g=>q<g.quarter+2||q>=g.expiresQuarter||!state.ownership.some(o=>o.ownerId===g.ownerId&&o.companyId==='nodeworks'&&o.votingShares>0)))flag(q,'audit.pressure_window');
+    if(!enabled&&p.length)flag(q,'audit.legacy_pressure');
+    let commands=policy==='growth'?disciplinedPlan(state):financialPlan(state,policy,'combined');
+    // Public-information agendas: growth follows feasible funded expansion,
+    // resilience seeks distributions when affordable, cash policy stresses
+    // a broken growth promise followed by stability negotiations.
+    if(enabled&&q%2===0&&hasVotingControl(state)&&(own(state).status??'operating')==='operating'){
+     const mandate:Mandate=p.length?'stability':policy==='cash'&&q%6===2?'growth':policy==='resilience'&&executeCorporateAction(state,q,'distribute-dividend').ok?'distribution':policy==='growth'&&commands.launchInitiatives?.some(id=>['capacity-expansion-phase-i','secure-equipment-allocation','negotiate-firm-power'].includes(id))?'growth':'stability';
+     const before=total(state),ownership=JSON.stringify(state.ownership);
+     const r=session.executeMandate(q,mandate);
+     if(r.ok){state=session.state;if(total(state)!==before||JSON.stringify(state.ownership)!==ownership)flag(q,'audit.mandate_created_assets');}
+     else flag(q,'audit.mandate_refused:'+r.issues.map(x=>x.code).join(','));
+    }
+    // Actual secondary sales can reduce control, but never bypass existing
+    // reserves or option commitments. Apply the same policy in both arms.
+    let action:CorporateAction|undefined;
+    if(policy==='cash'&&[1,3,5,7].includes(q))action='sell-fund';
+    else if(q%4===2&&policy==='growth')action='subscribe-equity';
+    else if(q%2===0&&policy==='resilience')action='distribute-dividend';
+    if(action){
+     const before=total(state),result=session.executeCorporate(q,action);
+     if(result.ok){state=session.state;if(total(state)!==before)flag(q,'audit.transaction_cash');if(!hasVotingControl(state))flag(q,'audit.control_loss');
+      if(action==='distribute-dividend')dividends++;else if(action==='subscribe-equity')issues++;else secondary++;
+     }
+    }
+    // Recompute against the actual post-transaction budget and board ballot.
+    commands=policy==='growth'?disciplinedPlan(state):financialPlan(state,policy,'combined');
+    const r=session.advance(commands);
+    if(!r.ok){for(const issue of r.issues)flag(q,issue.code);terminal='invalid';break;}
+    state=r.state;settled++;
+    for(const issue of validateGameState(state))flag(state.quarter,issue.code);
+    if(enabled&&(state.corporateHistory??[]).some(r=>['subscribe-equity','distribute-dividend'].includes(r.action)&&r.quarter%2!==0))flag(state.quarter,'audit.assembly_cadence');
+    if(i===3||i===11||i===23||own(state).status==='liquidated'){
+     const save=await createCampaignSave(state,{campaignId:'f8f-'+seed+'-'+policy+'-'+enabled,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+     if(!save.ok)throw Error(save.error.message);
+     const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+     if(!loaded.ok)throw Error(loaded.error.message);
+     expect(loaded.value.state).toEqual(state);expect(mandatePressure(loaded.value.state)).toEqual(mandatePressure(state));expect(boardBallot(loaded.value.state,'growth')).toEqual(boardBallot(state,'growth'));roundTrips++;
+    }
+   }
+   const s=session.state,h=s.mandateHistory??[],statuses=h.map(r=>mandateStatus(s,r));
+   if(own(s).status==='liquidated')terminal='liquidated';
+   rows.push({seed,policy,enabled,settled,terminal,roundTrips,adopted:h.length,fulfilled:statuses.filter(v=>v==='fulfilled').length,missed:statuses.filter(v=>v==='missed').length,active:statuses.filter(v=>v==='active').length,pressureQuarters,maxGrievances,reliefQuarters,growthBlocked,equityBlocked,dividends,issues,secondary,closing:financeSnapshot(s),votingShare:s.ownership.filter(o=>o.companyId==='nodeworks'&&o.ownerId===s.holding.organizationId).reduce((n,o)=>n+o.votingShares,0)/own(s).issuedShares});
+  }
+  const groups=[false,true].flatMap(enabled=>policies.map(policy=>{
+   const g=rows.filter(r=>r.enabled===enabled&&r.policy===policy);
+   const sum=(key:'settled'|'roundTrips'|'adopted'|'fulfilled'|'missed'|'active'|'pressureQuarters'|'reliefQuarters'|'growthBlocked'|'equityBlocked'|'dividends'|'issues'|'secondary')=>g.reduce((n,r)=>n+r[key],0);
+   return {enabled,policy,campaigns:g.length,quarters:sum('settled'),roundTrips:sum('roundTrips'),liquidations:g.filter(r=>r.terminal==='liquidated').length,adopted:sum('adopted'),fulfilled:sum('fulfilled'),missed:sum('missed'),active:sum('active'),pressureQuarters:sum('pressureQuarters'),maxGrievances:Math.max(...g.map(r=>r.maxGrievances)),reliefQuarters:sum('reliefQuarters'),growthBlocked:sum('growthBlocked'),equityBlocked:sum('equityBlocked'),dividends:sum('dividends'),equityIssues:sum('issues'),secondary:sum('secondary'),closingCashCents:g.map(r=>r.closing.holdingCashCents+r.closing.operatingCashCents),closingCapacityMW:g.map(r=>r.closing.effectiveMW),votingShares:g.map(r=>r.votingShare)};
+  }));
+  const report={rows,groups,problems,settledQuarters:rows.reduce((n,r)=>n+r.settled,0)};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8f-final-acceptance.json',JSON.stringify(report));
+  console.log('F8F_FINAL_ACCEPTANCE',JSON.stringify({trajectories:rows.length,settledQuarters:report.settledQuarters,groups,problems:problems.slice(0,30)}));
+  expect(problems).toEqual([]);expect(rows).toHaveLength(72);
+  expect(rows.every(r=>r.settled===24||r.terminal==='liquidated')).toBe(true);
+  expect(rows.every(r=>r.roundTrips>0)).toBe(true);
+  expect(groups.filter(g=>g.enabled).some(g=>g.fulfilled>0)).toBe(true);
+  expect(groups.filter(g=>g.enabled).some(g=>g.missed>0&&g.pressureQuarters>0&&g.reliefQuarters>0)).toBe(true);
  },180_000);
 });
