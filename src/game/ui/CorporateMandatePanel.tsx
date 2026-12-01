@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {GameState} from '../domain/types';
-import {MANDATES,mandateBallot,mandateStatus,proposeMandate,type Mandate} from '../systems/corporateMandates';
+import {MANDATES,mandateBallot,mandateStatus,mandatePressure,proposeMandate,type Mandate} from '../systems/corporateMandates';
 import {gameText} from '../../i18n/game';
 import {formatPercent,formatQuarter} from './format';
 const labels={growth:'Growth mandate',distribution:'Distribution mandate',stability:'Stability mandate'} as const;
@@ -10,11 +10,13 @@ export function CorporateMandatePanel({state,onExecute}:{state:GameState;onExecu
  const [choice,setChoice]=useState<Mandate>('growth');
  if(state.assemblyVersion!==1)return null;
  const history=state.mandateHistory??[],preview=proposeMandate(state,state.quarter,choice),votes=mandateBallot(state,choice);
+ const pressure=mandatePressure(state);
  const total=votes.reduce((n,v)=>n+v.votes,0),support=votes.reduce((n,v)=>n+(v.support?v.votes:0),0);
  const name=(id:string)=>state.organizations.find(o=>o.id===id)?.name??id;
  return <section className="pop-identity-profile" data-testid="corporate-mandates">
   <h3>{gameText('Shareholder mandates')}</h3>
   <p>{gameText('One optional strategic mandate per assembly. Ordinary transactions remain separate.')}</p>
+  {pressure.length>0&&<article className="pop-identity-quarter" data-testid="mandate-pressure"><h4>{gameText('Shareholder confidence dispute')}</h4><p>{gameText('Affected investors withhold support for discretionary growth and ordinary directed equity. Sovereign equity voting terms are unchanged.')}</p>{pressure.map(p=><div className="pop-pulse-row" key={p.ownerId+':'+p.quarter}><div><strong>{name(p.ownerId)}</strong><small>{gameText(labels[p.mandate])} · {formatQuarter(p.quarter)}</small></div><small>{gameText('Pressure expires')} · {formatQuarter(p.expiresQuarter)}</small></div>)}<p>{gameText('Resolve the missed objective with actual delivery, or fulfill a new stability mandate supported by the affected investors. A new vote alone is not a remedy.')}</p></article>}
   <div className="pop-identity-goals">{MANDATES.map(m=><button type="button" className="pop-secondary-button" key={m} aria-pressed={choice===m} onClick={()=>setChoice(m)}>{gameText(labels[m])}</button>)}</div>
   <p>{gameText(goals[choice])}</p><strong>{gameText('Shareholder vote')} · {formatPercent(total?support/total:0,2)}</strong>
   {votes.map(v=><div className="pop-pulse-row" key={v.ownerId}><span>{name(v.ownerId)} · {v.votes.toLocaleString()}</span><strong>{gameText(v.support?'In favor':'Against')}</strong></div>)}

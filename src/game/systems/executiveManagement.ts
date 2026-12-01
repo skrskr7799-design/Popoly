@@ -1,3 +1,4 @@
+import {mandatePressure} from './corporateMandates';
 import { AURELIA_ID } from './sovereignCapital';
 import { canManageCompany } from './corporateGroup';
 import type { GameState, ValidationIssue } from '../domain/types';
@@ -32,9 +33,10 @@ export function boardSeats(state:GameState) {
   return entries.filter(o=>o.seats>0).map(({ownerId,seats})=>({ownerId,seats}));
 }
 export function boardBallot(state:GameState, proposal:'growth'|'technical'|'retention'):BoardVote[] {
-  return boardSeats(state).map(o=>({...o,support:o.ownerId===state.holding.organizationId||o.ownerId==='founders-employees'||
+  const strained=new Set(proposal==='growth'?mandatePressure(state).map(p=>p.ownerId):[]);
+  return boardSeats(state).map(o=>({...o,support:o.ownerId===state.holding.organizationId||(!strained.has(o.ownerId)&&(o.ownerId==='founders-employees'||
     (proposal==='technical'&&(o.ownerId==='regional-infrastructure-fund'||o.ownerId===AURELIA_ID))||
-    (proposal==='growth'&&recentDistribution(state)&&(o.ownerId===HALDEN_ID||o.ownerId==='regional-infrastructure-fund'))}));
+    (proposal==='growth'&&recentDistribution(state)&&(o.ownerId===HALDEN_ID||o.ownerId==='regional-infrastructure-fund'))))}));
 }
 export const boardApproved=(votes:BoardVote[])=>votes.reduce((n,v)=>n+(v.support?v.seats:0),0)>BOARD_SEATS/2;
 export function validateBoardPlan(state:GameState,initiatives:readonly string[]):ValidationIssue[]{

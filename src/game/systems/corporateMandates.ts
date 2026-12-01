@@ -11,10 +11,11 @@ export type MandateResult={ok:true;state:GameState;record:MandateRecord}|{ok:fal
 const company=(s:GameState)=>s.operatingCompanies.find(c=>c.organizationId==='nodeworks');
 const holdingVotes=(s:GameState)=>s.ownership.find(o=>o.companyId==='nodeworks'&&o.ownerId===s.holding.organizationId)?.votingShares??0;
 export function mandateBallot(s:GameState,mandate:Mandate):CorporateVote[]{
+ const strained=new Set(mandatePressure(s).map(p=>p.ownerId));
  return s.ownership.filter(o=>o.companyId==='nodeworks'&&o.votingShares>0).map(o=>{
   const id=o.ownerId;
   const priority=id==='founders-employees'?'growth':id===HALDEN_ID?'distribution':id==='regional-infrastructure-fund'?(clearObligations(s,'nodeworks')?'distribution':'stability'):id===AURELIA_ID?'stability':undefined;
-  return {ownerId:id,votes:o.votingShares,support:id===s.holding.organizationId||priority===mandate};
+  return {ownerId:id,votes:o.votingShares,support:id===s.holding.organizationId||priority===mandate||(mandate==='stability'&&strained.has(id))};
  });
 }
 const fail=(code:string,message:string):MandateResult=>({ok:false,issues:[{code,message}]});
@@ -30,15 +31,37 @@ export function proposeMandate(s:GameState,q:number,mandate:Mandate):MandateResu
 }
 const growthProjects=['capacity-expansion-phase-i','secure-equipment-allocation','negotiate-firm-power'];
 export type MandateStatus='active'|'fulfilled'|'missed';
-/** The window is the assembly quarter and the following quarter. No credit
- * for uncommitted plans; assess only settled facts, never future projections. */
+const settled=(s:GameState,from:number,to:number)=>s.campaignIdentity?.quarters.filter(q=>q.quarter>=from&&q.quarter<to)??[];
+const healthy=(q:ReturnType<typeof settled>[number])=>q.status==='operating'&&q.operatingContributionCents>0&&!q.arrearsCents&&!q.payablesCents&&!q.covenantBreaches;
+function delivered(s:GameState,mandate:Mandate,from:number,to:number){
+ const rows=settled(s,from,to);
+ if(mandate==='growth')return rows.some(q=>q.investmentCents>0&&q.projectsLaunched.some(id=>growthProjects.includes(id)));
+ if(mandate==='distribution')return (s.corporateHistory??[]).some(q=>q.action==='distribute-dividend'&&q.quarter>=from&&q.quarter<to);
+ return rows.some((q,i)=>healthy(q)&&rows[i+1]?.quarter===q.quarter+1&&healthy(rows[i+1]!));
+}
+/** Only actual two-quarter results, never uncommitted plans. */
 export function mandateStatus(s:GameState,r:MandateRecord):MandateStatus{
- const rows=s.campaignIdentity?.quarters.filter(q=>q.quarter>=r.quarter&&q.quarter<r.quarter+2)??[];
- if(rows.length<2)return company(s)?.status==='liquidated'?'missed':'active';
- const met=r.mandate==='growth'?rows.some(q=>q.investmentCents>0&&q.projectsLaunched.some(id=>growthProjects.includes(id))):
- r.mandate==='distribution'?(s.corporateHistory??[]).some(q=>q.action==='distribute-dividend'&&q.quarter>=r.quarter&&q.quarter<r.quarter+2):
- rows.every(q=>q.status==='operating'&&q.operatingContributionCents>0&&!q.arrearsCents&&!q.payablesCents&&!q.covenantBreaches);
- return met?'fulfilled':'missed';
+ if(settled(s,r.quarter,r.quarter+2).length<2)return company(s)?.status==='liquidated'?'missed':'active';
+ return delivered(s,r.mandate,r.quarter,r.quarter+2)?'fulfilled':'missed';
+}
+export const PRESSURE_QUARTERS=4;
+export interface MandateGrievance{ownerId:string;mandate:Mandate;quarter:number;expiresQuarter:number}
+/** Current minority supporters only. No hidden reputation score, no automatic
+ * sale or dilution. A later real delivery or a fulfilled, supported stability
+ * mandate can resolve a missed promise; merely voting again cannot. */
+export function mandatePressure(s:GameState):MandateGrievance[]{
+ if(s.assemblyVersion!==1||company(s)?.status==='liquidated')return [];
+ const history=s.mandateHistory??[],result:MandateGrievance[]=[];
+ for(const r of history){
+  const deadline=r.quarter+2,expiresQuarter=deadline+PRESSURE_QUARTERS;
+  if(s.quarter<deadline||s.quarter>=expiresQuarter||mandateStatus(s,r)!=='missed'||delivered(s,r.mandate,deadline,s.quarter+1))continue;
+  for(const v of r.votes){
+   if(!v.support||v.ownerId===s.holding.organizationId||!s.ownership.some(o=>o.companyId==='nodeworks'&&o.ownerId===v.ownerId&&o.votingShares>0))continue;
+   if(history.some(l=>l.quarter>=deadline&&l.mandate==='stability'&&l.votes.some(b=>b.ownerId===v.ownerId&&b.support)&&mandateStatus(s,l)==='fulfilled'))continue;
+   result.push({ownerId:v.ownerId,mandate:r.mandate,quarter:r.quarter,expiresQuarter});
+  }
+ }
+ return result;
 }
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const pos=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
