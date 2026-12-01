@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import {storyThreads} from '../systems/storyThreads';
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from '../engine/initialize';
 import { advanceQuarter, type QuarterCommands } from '../engine/advanceQuarter';
@@ -63,6 +64,13 @@ describe('Quanta Forge risk projects', () => {
     const delayed = resolve(rework.state);
     expect(equipment(delayed.state)).toBe(equipment(state));
     expect(equipment(resolve(delayed.state).state)).toBe(equipment(state) + 6);
+    // Projection-only opt-in on actual settled legacy-rule witnesses. No
+    // synthetic changes to the project or decision ledger.
+    const witness=resolve(delayed.state).state;
+    const story=storyThreads({...witness,narrativeVersion:1}).find(t=>t.id===event.id)!;
+    expect(story.events.map(e=>e.eventId)).toEqual([event.id,recovery.id]);
+    expect(story.project).toMatchObject({status:'delivered',deliveredMW:6,deliveryQuarter:5});
+    expect(storyThreads({...abandon.state,narrativeVersion:1}).find(t=>t.id===event.id)?.project?.status).toBe('abandoned');
     expect(equipment(resolve(abandon.state).state)).toBe(equipment(state));
     expect(abandon.state.quantaProjects?.[0]?.status).toBe('abandoned');
     expect(resolve(ordered.state, response(recovery, 'rework'))).toEqual(rework);

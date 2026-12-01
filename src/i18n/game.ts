@@ -7,6 +7,9 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Linked event stories": "Связанные истории событий",
+  "Recorded quarter results": "Зафиксированные результаты квартала",
+  "No linked event stories yet.": "Связанных историй событий пока нет.",
   "Evidence": "Основание прогноза",
   "World forecasts require revised decision rules.": "Прогнозы мира требуют обновлённых правил решений.",
   "Renewal window approaching": "Приближается окно продления",
