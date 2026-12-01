@@ -1,3 +1,4 @@
+import {projectNews} from '../news/projectNews';
 /// <reference types="node" />
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {projectNews} from '../news/projectNews';
@@ -58,6 +59,9 @@ describe('autonomous rival economy',()=>{
   const next=advanceRivalEconomy(quoted,s),row=next.rivalEconomy!.history[0]!;
   expect(row.stance).toBe('expand');
   expect(row.orderId).toBe('kestrel-equipment-q15');
+  const bulletin=projectNews({...next,narrativeVersion:1}).find(n=>n.id==='bulletin:equipment-booked:15');
+  expect(bulletin).toMatchObject({templateId:'rival.booking-bulletin',sourceId:'industrial-ledger',publishedQuarter:15,evidenceQuarter:15,status:'confirmed'});
+  expect(projectNews(next).some(n=>n.id===bulletin!.id)).toBe(false);
   expect(row.equipmentCostCents).toBe(Math.round(60_000_000*quoted.resourceEconomy!.quotes[0]!.unitPriceIndexBps/10000));
   expect(cash(next,'silicon-vein')-cash(s,'silicon-vein')).toBe(row.equipmentCostCents);
   expect(cash(next,RIVAL_ID)).toBeGreaterThanOrEqual(RIVAL_RESERVE);
