@@ -93,9 +93,9 @@ jobs:
       - name: Browser smoke tests (fast)
         if: env.POPOLY_FULL_CI == 'false'
         run: |
-          pattern='desktop: plan|mobile: Russian navigation|character dossiers: observed memory|F8C fresh campaign|F8C real distressed sale|F8E earned market disclosure|F8F shareholder mandate ballot|F8F confidence dispute|F8G forward watch|F8G linked event stories|F8G private intelligence'
+          pattern='desktop: plan|mobile: Russian navigation|character dossiers: observed memory|F8C fresh campaign|F8C real distressed sale|F8E earned market disclosure|F8F shareholder mandate ballot|F8F confidence dispute|F8G forward watch|F8G linked event stories|F8G private intelligence|F8H grand tender brief'
           npx playwright test browser/game-experience.browser.mjs browser/f8a-localization.browser.mjs --grep "$pattern" --list | tee /tmp/popoly-smoke-list.txt
-          grep -Fq 'Total: 11 tests in 2 files' /tmp/popoly-smoke-list.txt
+          grep -Fq 'Total: 12 tests in 2 files' /tmp/popoly-smoke-list.txt
           npx playwright test browser/game-experience.browser.mjs browser/f8a-localization.browser.mjs --grep "$pattern"
       - name: Browser experience tests (full)
         if: env.POPOLY_FULL_CI == 'true'

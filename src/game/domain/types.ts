@@ -328,6 +328,7 @@ export interface GameState {
   progressionVersion?: 1;
   assemblyVersion?: 1;
   narrativeVersion?: 1;
+  grandTenderVersion?: 1;
   mandateHistory?: import('../systems/corporateMandates').MandateRecord[];
   /** Delivered equipment cost register with deterministic depreciation. */
   assetLedgerVersion?: 1;

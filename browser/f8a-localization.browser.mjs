@@ -593,3 +593,36 @@ test('F8G fresh narrative opt-in is independent and preserves the forecast after
  await page.getByTestId('nav-events').click();
  await expect(panel).toHaveCount(0);
 });
+
+
+test('F8H grand tender brief exposes actual qualification and remains stable after reload',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('popoly-tech-dominion-locale','en'));
+ await page.goto('/');
+ await page.getByRole('button',{name:'Resume a saved campaign'}).click();
+ await page.locator('input[type=file]').setInputFiles('audit-results/f8h-brief-browser.json');
+ await page.getByTestId('nav-events').click();
+ const brief=page.getByTestId('grand-tender');
+ await expect(brief).toBeVisible();
+ await expect(brief).toContainText('Tender announced');
+ await expect(brief.getByTestId('grand-qualification')).toContainText('Current requirements met');
+ await expect(brief.getByTestId('grand-check-capacity')).toContainText('6.7');
+ await expect(brief.getByTestId('grand-check-reliability')).toContainText('98.5');
+ await expect(brief).toContainText('Qualification is not an award');
+ await page.getByRole('button',{name:'Change language'}).click();
+ await expect(brief).toContainText('Большой тендер');
+ await page.setViewportSize({width:390,height:844});
+ expect(await brief.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByRole('button',{name:'Сменить язык'}).click();
+ await page.getByTestId('campaign-save').click();
+ await expect(page.locator('.pop-storage-message')).toContainText('Campaign snapshot saved locally.');
+ await page.getByTestId('campaign-archive').click();
+ await page.getByRole('button',{name:'Reload',exact:true}).click();
+ await page.getByTestId('nav-events').click();
+ await expect(brief.getByTestId('grand-qualification')).toContainText('Current requirements met');
+ await page.goto('/');
+ await page.getByTestId('start-campaign').click();
+ await page.getByTestId('nav-events').click();
+ await expect(brief).toHaveCount(0);
+});
