@@ -1,3 +1,7 @@
+import {worldForecasts} from '../systems/worldForecast';
+import {storyThreads} from '../systems/storyThreads';
+import {narrativeIntelligence} from '../systems/narrativeIntelligence';
+import {rivalPublicationId} from '../news/projectNews';
 /// <reference types="node" />
 import {mandatePressure,mandateStatus,type Mandate} from '../systems/corporateMandates';
 import {boardBallot,boardApproved} from '../systems/executiveManagement';
@@ -1047,4 +1051,91 @@ describe('F8F final corporate governance acceptance',()=>{
   expect(groups.filter(g=>g.enabled).some(g=>g.fulfilled>0)).toBe(true);
   expect(groups.filter(g=>g.enabled).some(g=>g.missed>0&&g.pressureQuarters>0&&g.reliefQuarters>0)).toBe(true);
  },180_000);
+});
+
+
+describe('F8G final narrative acceptance',()=>{
+ it('preserves exact matched simulation results while projecting only observed evidence',async()=>{
+  const rows:Array<{seed:number;policy:Policy;settled:number;roundTrips:number;forecastRows:number;forecastKinds:string[];storySteps:number;linkedSteps:number;storyFamilies:string[];bulletins:number;bulletinKinds:string[];research:number;paidForecasts:number;resolvedForecasts:number;matchedForecasts:number;liquidated:boolean}>=[];
+  const same=(a:unknown,b:unknown)=>expect(a).toEqual(b);
+  const neutral=(s:GameState)=>{const n=structuredClone(s);delete n.narrativeVersion;return n;};
+  for(const seed of seeds)for(const policy of policies){
+   const options={seed,ambition:policy==='growth'?'scale' as const:policy==='resilience'?'resilience' as const:'bottleneck' as const,eventRulesVersion:1 as const,outageBalanceVersion:1 as const,decisionBalanceVersion:1 as const,exclusiveTierVersion:1 as const,assetLedgerVersion:1 as const,gridExpansionVersion:1 as const,earlyRivalVersion:1 as const,rivalStrategyVersion:1 as const,rivalPowerVersion:1 as const,rivalCrisisVersion:1 as const,rivalCreditVersion:1 as const,rivalRestructureVersion:1 as const,rivalDisposalVersion:1 as const,reputationMemoryVersion:1 as const,progressionVersion:1 as const,assemblyVersion:1 as const};
+   const control=CampaignSession.start(options),enabled=CampaignSession.start({...options,narrativeVersion:1});
+   let settled=0,roundTrips=0,forecastRows=0,research=0,paidForecasts=0;
+   const forecasts=new Set<string>(),families=new Set<string>(),storySteps=new Set<string>(),linked=new Set<string>(),bulletins=new Map<string,string>();
+   for(let i=0;i<32;i++){
+    let s=enabled.state;const q=s.quarter;
+    same(neutral(s),control.state);
+    if(own(s).status==='liquidated')break;
+    // Identical paid actions in both arms. No private information used to choose them.
+    if(q>=20&&q%2===0&&s.marketIntelligence){
+     const a=control.executeIntelligence(q,'research'),b=enabled.executeIntelligence(q,'research');same(a.ok,b.ok);
+     if(b.ok)research++;s=enabled.state;
+    }
+    if(q>=26&&q%2===0&&s.strategicIntelligence){
+     const a=control.executeStrategicIntel(q,'forecast'),b=enabled.executeStrategicIntel(q,'forecast');same(a.ok,b.ok);
+     if(b.ok)paidForecasts++;s=enabled.state;
+    }
+    same(neutral(s),control.state);
+    const watch=worldForecasts(s),stories=storyThreads(s),news=projectNews(s),intel=narrativeIntelligence(s);
+    const baseNews=projectNews(control.state);
+    same(news.filter(n=>!n.id.startsWith('bulletin:')),baseNews);
+    expect(worldForecasts(control.state)).toEqual([]);expect(storyThreads(control.state)).toEqual([]);expect(narrativeIntelligence(control.state)).toBeUndefined();
+    expect(new Set(news.map(n=>n.id)).size).toBe(news.length);
+    expect(news.every(n=>n.evidenceQuarter<=n.publishedQuarter&&n.publishedQuarter<=q)).toBe(true);
+    const changed=structuredClone(s);changed.seed=seed+999999;for(const a of changed.actors)a.hiddenMetrics={unseen:999};
+    same(worldForecasts(changed),watch);same(storyThreads(changed),stories);same(projectNews(changed),news);same(narrativeIntelligence(changed),intel);
+    for(const f of watch){
+     forecasts.add(f.kind);forecastRows++;
+     expect(f.evidenceQuarter<=q&&f.fromQuarter>=q&&f.toQuarter<=q+2).toBe(true);
+     if(f.kind==='grid-watch')expect(f.riskPercent).toBeUndefined();
+    }
+    for(const t of stories){
+     families.add(t.events[0]!.family);
+     for(const e of t.events){
+      storySteps.add(e.eventId);expect(e.quarter).toBeLessThan(q);
+      expect(s.dilemmaHistory).toContainEqual(e);
+      if(e.parentEventId){linked.add(e.eventId);expect(t.events.some(p=>p.eventId===e.parentEventId&&p.quarter<e.quarter)).toBe(true);}
+     }
+     for(const o of t.observations)expect(s.campaignIdentity?.quarters.some(r=>r.eventId===o.eventId&&r.quarter===o.quarter&&r.deliveredMW===o.deliveredMW&&r.serviceCreditCents===o.serviceCreditCents)).toBe(true);
+    }
+    const evidence=intelligenceEvidence(s);
+    for(const n of news.filter(n=>n.id.startsWith('bulletin:'))){
+     bulletins.set(n.id,n.templateId);
+     expect(n.publishedQuarter).toBeGreaterThan(q-32);
+     // The original public signal function has a three-quarter view when
+     // queried at its own evidence quarter.
+     expect(intelligenceEvidence(s,n.evidenceQuarter).some(e=>e.quarter===n.evidenceQuarter&&rivalPublicationId(e)===n.id)).toBe(true);
+    }
+    if(intel){
+     expect(new Set(intel.evidence.map(e=>e.publicationId)).size).toBe(intel.evidence.length);
+     expect(intel.evidence.every(e=>news.some(n=>n.id===e.publicationId))).toBe(true);
+     if(intel.forecast?.quarter===q)same(intel.forecast.evidence,evidence);
+    }
+    if(i===0||i===11||i===23||i===31){
+     for(const [arm,state] of [['control',control.state],['enabled',s]] as const){
+      const save=await createCampaignSave(state,{campaignId:'f8g-'+seed+'-'+policy+'-'+arm,simulationVersion:CAMPAIGN_SIMULATION_VERSION,createdAt:'2035-01-01T00:00:00Z',updatedAt:'2035-01-01T00:00:00Z'});
+      if(!save.ok)throw Error(save.error.message);
+      const loaded=await loadCampaignSave(serializeCampaignSave(save.value),{isSimulationCompatible:isCampaignSimulationCompatible,isScenarioCompatible:()=>true});
+      if(!loaded.ok)throw Error(loaded.error.message);
+      same(loaded.value.state,state);same(worldForecasts(loaded.value.state),worldForecasts(state));same(storyThreads(loaded.value.state),storyThreads(state));same(projectNews(loaded.value.state),projectNews(state));same(narrativeIntelligence(loaded.value.state),narrativeIntelligence(state));roundTrips++;
+     }
+    }
+    const commands=policy==='growth'?disciplinedPlan(s):financialPlan(s,policy,'combined');
+    const a=control.advance(commands),b=enabled.advance(commands);
+    if(!a.ok||!b.ok)throw Error(JSON.stringify({seed,policy,q,a:a.ok?'ok':a.issues,b:b.ok?'ok':b.issues}));
+    same(neutral(b.state),a.state);same(b.report,a.report);same(validateGameState(b.state),[]);settled++;
+   }
+   const end=enabled.state,records=end.strategicIntelligence?.forecasts??[];
+   rows.push({seed,policy,settled,roundTrips,forecastRows,forecastKinds:[...forecasts],storySteps:storySteps.size,linkedSteps:linked.size,storyFamilies:[...families],bulletins:bulletins.size,bulletinKinds:[...new Set(bulletins.values())],research,paidForecasts,resolvedForecasts:records.filter(r=>r.resolution).length,matchedForecasts:records.filter(r=>r.resolution?.matched).length,liquidated:own(end).status==='liquidated'});
+  }
+  const sum=(key:'settled'|'roundTrips'|'forecastRows'|'storySteps'|'linkedSteps'|'bulletins'|'research'|'paidForecasts'|'resolvedForecasts'|'matchedForecasts')=>rows.reduce((n,r)=>n+r[key],0);
+  const summary={campaigns:rows.length*2,settledQuarters:sum('settled')*2,roundTrips:sum('roundTrips'),forecastRows:sum('forecastRows'),forecastKinds:[...new Set(rows.flatMap(r=>r.forecastKinds))],storySteps:sum('storySteps'),linkedSteps:sum('linkedSteps'),storyFamilies:[...new Set(rows.flatMap(r=>r.storyFamilies))],bulletins:sum('bulletins'),bulletinKinds:[...new Set(rows.flatMap(r=>r.bulletinKinds))],research:sum('research'),paidForecasts:sum('paidForecasts'),resolvedForecasts:sum('resolvedForecasts'),matchedForecasts:sum('matchedForecasts'),liquidations:rows.filter(r=>r.liquidated).length*2};
+  mkdirSync('audit-results',{recursive:true});writeFileSync('audit-results/f8g-final-acceptance.json',JSON.stringify({summary,rows}));
+  console.log('F8G_FINAL_ACCEPTANCE',JSON.stringify(summary));
+  expect(rows).toHaveLength(36);expect(rows.every(r=>r.settled===32||r.liquidated)).toBe(true);
+  expect(summary.forecastRows).toBeGreaterThan(0);expect(summary.linkedSteps).toBeGreaterThan(0);expect(summary.bulletins).toBeGreaterThan(0);
+  expect(summary.paidForecasts).toBeGreaterThan(0);expect(summary.resolvedForecasts).toBeGreaterThan(0);
+ },240_000);
 });

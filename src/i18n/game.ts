@@ -7,6 +7,7 @@ import { recordMissingGameText } from './localizationAudit';
  * organization names intentionally remain unchanged in both locales.
  */
 const ru: Record<string, string> = {
+  "Experimental narrative (F8G)": "Экспериментальный нарратив (F8G)",
   "Private intelligence assessment": "Закрытая разведывательная оценка",
   "An analyst hypothesis is not a guarantee. Repeated coverage of the same observation is not independent evidence.": "Гипотеза аналитика не является гарантией. Повторные публикации об одном наблюдении не считаются независимыми свидетельствами.",
   "Linked event stories": "Связанные истории событий",

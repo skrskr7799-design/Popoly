@@ -86,6 +86,7 @@ jobs:
             audit-results/f8d-final-acceptance.json
             audit-results/f8e-final-acceptance.json
             audit-results/f8f-final-acceptance.json
+            audit-results/f8g-final-acceptance.json
           if-no-files-found: warn
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
