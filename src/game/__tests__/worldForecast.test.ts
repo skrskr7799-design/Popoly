@@ -52,6 +52,25 @@ describe('F8G evidence-only forward watch',()=>{
   expect(worldForecasts(state).find(s=>s.kind==='grid-watch')).toMatchObject({fromQuarter:9,toQuarter:10,confidence:'watch'});
   expect(worldForecasts(state).find(s=>s.kind==='grid-watch')?.riskPercent).toBeUndefined();
  });
+ it('tracks a genuinely funded equipment order and leaves the underlying simulation unchanged',()=>{
+  const session=start(),control=CampaignSession.start({seed:2035,ambition:'scale',eventRulesVersion:1,outageBalanceVersion:1,decisionBalanceVersion:1});
+  for(let q=1;q<=5;q++){
+   const commands=q===2?{launchInitiatives:['secure-equipment-allocation']}:{};
+   const a=session.advance(commands),b=control.advance(commands);
+   if(!a.ok||!b.ok)throw Error(JSON.stringify({a:a.ok?'ok':a.issues,b:b.ok?'ok':b.issues}));
+   const neutral=structuredClone(a.state);delete neutral.narrativeVersion;
+   expect(neutral).toEqual(b.state);
+   expect(a.report).toEqual(b.report);
+   const rows=worldForecasts(a.state);
+   if(q===2){
+    const order=a.state.equipmentOrders.find(o=>o.buyerId==='nodeworks'&&o.placedQuarter===2&&o.status==='reserved');
+    expect(order).toBeDefined();
+    expect(rows.find(s=>s.subjectId===order!.id)).toMatchObject({kind:'shipment-arrival',fromQuarter:order!.deliveryQuarter,evidenceQuarter:2});
+   }
+   if(q===4)expect(rows.some(s=>s.kind==='shipment-arrival'&&s.evidenceQuarter===2)).toBe(false);
+   expect(validateGameState(a.state)).toEqual([]);
+  }
+ });
  it('does not opt in old saves or allow malformed flags',()=>{
   const classic=CampaignSession.start({seed:2035,ambition:'scale'}).state;
   expect(worldForecasts(classic)).toEqual([]);
